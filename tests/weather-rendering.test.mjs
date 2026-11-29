@@ -47,12 +47,78 @@ test('snow glow fades with precipitation and star visibility',()=>{
 });
 test('ground palette converges after a day-to-night transition',()=>{
   let now=0;
-  const context={groundCurrentColors:[[200,200,200],[180,180,180],[160,160,160]],lastGroundPalettePaint:0,performance:{now:()=>now+=100},ground:{style:{}},groundPaletteFor:()=>[[15,29,44],[8,19,33],[3,9,18]]};
+  const context={groundCurrentColors:[[200,200,200],[180,180,180],[160,160,160]],lastGroundPalettePaint:0,groundPaletteSignature:'',performance:{now:()=>now+=100},ground:{style:{}},groundPaletteFor:()=>[[15,29,44],[8,19,33],[3,9,18]],clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};
   vm.createContext(context);
-  vm.runInContext(sourceBetween('  function updateGroundPalette(', '  function paintGrassTexture('),context);
+  vm.runInContext(sourceBetween('  function blendSceneryColors(', '  function mountainPaletteFor(')+sourceBetween('  function updateGroundPalette(', '  function paintGrassTexture('),context);
   for(let i=0;i<300;i++)context.updateGroundPalette('night',{kind:'none',amount:0},100);
   assert.equal(context.ground.style.background,'linear-gradient(180deg,rgb(15 29 44) 0%,rgb(8 19 33) 22%,rgb(3 9 18) 100%)');
 });
+test('resuming after a long pause preserves the visible terrain color transition',()=>{
+  const context={clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};vm.createContext(context);
+  vm.runInContext(sourceBetween('  function blendSceneryColors(', '  function mountainPaletteFor('),context);
+  const current=[[100,100,100]],target=[[0,0,0]];
+  const resumed=context.blendSceneryColors(current,target,60000);
+  assert.ok(resumed[0][0]>90&&resumed[0][0]<100,'Hidden time must not jump directly to the target');
+  for(let i=0;i<200;i++)context.blendSceneryColors(current,target,100);
+  assert.equal(current[0][0],0);
+});
+
+test('terrain palettes respond continuously to the start and end of precipitation',()=>{
+  const context={state:{skyBrightness:.8},clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};vm.createContext(context);
+  vm.runInContext(sourceBetween('  function groundPaletteFor(', '  function updateGroundPalette(')
+    +sourceBetween('  function mountainPaletteFor(', '  function updateMountainPalette('),context);
+  for(const phase of ['day','night','dawn','sunset'])for(const kind of ['rain','snow'])for(const name of ['groundPaletteFor','mountainPaletteFor']) {
+    const dry=context[name](phase,{kind:'none',amount:0}),starting=context[name](phase,{kind,amount:.0001}),wet=context[name](phase,{kind,amount:80});
+    for(let i=0;i<dry.length;i++)for(let j=0;j<dry[i].length;j++)assert.ok(Math.abs(starting[i][j]-dry[i][j])<.001);
+    assert.notDeepEqual(dry,wet);
+  }
+});
+
+test('static mountain geometry is reused and identical colors cause no extra drawing or pixel readback',()=>{
+  let paths=0,fills=0;
+  const context={width:1440,height:900,dpr:1,mountainGeometryCache:null,mountainCurrentColors:null,mountainPaintKey:'',
+    solarPhase:()=> 'day',weatherVisualState:()=>({kind:'none',amount:0}),clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),document:{body:{classList:{contains:()=>false}}},
+    Path2D:class{constructor(){paths++;}moveTo(){}lineTo(){}closePath(){}rect(){}},
+    mountainCtx:{clearRect(){},save(){},restore(){},fill(){fills++;},getImageData(){throw Error('Unexpected synchronous terrain readback');}}};
+  vm.createContext(context);vm.runInContext(sourceBetween('  function mountainCurvature(', '  let groundCurrentColors='),context);
+  context.drawMountains();assert.equal(paths,4);assert.equal(fills,4);
+  context.drawMountains();assert.equal(paths,4);assert.equal(fills,4);
+  context.mountainCurrentColors[0][0]+=20;context.drawMountains();assert.equal(paths,4);assert.equal(fills,8);
+  context.width=1280;context.drawMountains();assert.equal(paths,8);assert.equal(fills,12);
+});
+
+test('grass crossfades preserve the current picture when interrupted and release temporary textures',()=>{
+  let now=1000;
+  function canvas(){
+    const value={width:100,height:100,pixel:[0,0,0,0]},stack=[];
+    const ctx={globalAlpha:1,globalCompositeOperation:'source-over',setTransform(){},clearRect(){value.pixel=[0,0,0,0];},
+      save(){stack.push([this.globalAlpha,this.globalCompositeOperation]);},restore(){[this.globalAlpha,this.globalCompositeOperation]=stack.pop();},
+      drawImage(source){const pixel=source.pixel.map(v=>v*this.globalAlpha);value.pixel=pixel.map((v,i)=>v+value.pixel[i]*(this.globalCompositeOperation==='lighter'?1:1-pixel[3]));}};
+    value.getContext=()=>ctx;return value;
+  }
+  const display=canvas(),context={grassCanvas:display,grassCtx:display.getContext('2d'),document:{createElement:canvas},performance:{now:()=>now},sceneryTransitionDuration:2600,clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};
+  vm.createContext(context);vm.runInContext(sourceBetween('  const grassTransition=', '  function paintGrassFallback(')+';globalThis.transition=grassTransition;',context);
+  const texture=pixel=>({pixel,closed:false,close(){assert.equal(this.closed,false,'Texture closed twice');this.closed=true;}});
+  const advance=ms=>{for(let elapsed=0;elapsed<ms;elapsed+=50){now+=50;context.paintGrassTransition(now);}};
+  const first=texture([0,0,0,.5]);context.presentGrassTexture(first);assert.ok(first.closed);
+  const snow=texture([.5,.5,.5,.5]);context.presentGrassTexture(snow);advance(1300);
+  for(let i=0;i<3;i++)assert.ok(Math.abs(display.pixel[i]-.25)<1e-9);assert.equal(display.pixel[3],.5);
+  const middle=display.pixel.slice(),rain=texture([.1,.2,.1,.5]);context.presentGrassTexture(rain);
+  assert.deepEqual(display.pixel,middle,'An interrupted transition must start from the visible picture');assert.ok(snow.closed);
+  context.transition.lastAt=0;now+=60000;context.paintGrassTransition(now,true);assert.deepEqual(display.pixel,middle);
+  advance(2600);assert.deepEqual(display.pixel,rain.pixel);assert.ok(rain.closed);
+  assert.equal(context.transition.from,null);assert.equal(context.transition.target,null);
+});
+
+test('sun visibility still works when hidden terrain buffers are released in low-power mode',()=>{
+  const context={width:100,height:100,dpr:1,cloudCanvas:{width:100,height:100},mountainCanvas:{width:0,height:0},
+    mountainCtx:{getImageData(){throw Error('Hidden terrain must not be read');}},
+    cloudCtx:{getImageData(x,y,width,height){return {data:new Uint8ClampedArray(width*height*4)};}},
+    clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};
+  vm.createContext(context);vm.runInContext(sourceBetween('  function visibleDiscArea(', '  function drawCelestial('),context);
+  assert.equal(context.visibleDiscArea(50,40,10),1);
+});
+
 test('automatic API refresh stops after switching to manual mode',()=>{
   let callback,fetches=0,cleared=false;
   const context={state:{mode:'live'},document:{documentElement:{dataset:{theme:'weather'}}},weatherFetchIntervalId:0,fetchWeather:()=>fetches++,window:{setInterval:fn=>{callback=fn;return 1;},clearInterval:()=>{cleared=true;}}};
@@ -64,6 +130,77 @@ test('automatic API refresh stops after switching to manual mode',()=>{
 test('weather request status has a visible destination',()=>{
   assert.match(html,/<p\b[^>]*id="weather-detail"[^>]*role="status"/);
 });
+function timelineCloudScene({duration=1,precipitation='none',seed=1700000000000}={}) {
+  let now=seed;
+  const state={mode:'manual',time:'timeline',kind:'none',amount:0,sunrise:'06:00',sunset:'18:00',
+    timelineDuration:duration,timelineStartedAt:seed,timelinePrecipitation:precipitation,cloud:20,cloudHigh:10,cloudMid:20,cloudLow:30};
+  const context={state,window:{},frameVisualContext:null,Date:{now:()=>now},clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};
+  vm.createContext(context);
+  vm.runInContext(sourceBetween('  function parseBoundedNumber(', '  function clockFromApi(')
+    +sourceBetween('  function timeNumber(', '  function computeSolarPhase(')
+    +sourceBetween('  function computeWeatherVisualState(', '  function mountainCurvature(')
+    +sourceBetween('  function cloudMorphology(', '  function cloudGeometry('),context);
+  return {context,state,at(ms){now=seed+ms;return context.cloudVisualState();},atHour(hour,cycle=0){return this.at(((hour-context.timeNumber(state.sunrise)+24)%24)/24*duration*60000+cycle*duration*60000);}};
+}
+
+test('dry timeline clouds vary independently by layer without changing saved weather',()=>{
+  const scene=timelineCloudScene(),saved=JSON.stringify(scene.state),samples=[];
+  for(let ms=0;ms<=120000;ms+=500) {
+    const coverage=scene.at(ms);samples.push(coverage);
+    for(const value of Object.values(coverage))assert.ok(Number.isFinite(value)&&value>=0&&value<=100);
+    assert.equal(scene.context.computeWeatherVisualState().amount,0);
+  }
+  for(const key of ['cloudHigh','cloudMid','cloudLow'])assert.ok(new Set(samples.map(value=>value[key])).size>10,`${key} stayed fixed`);
+  assert.ok(samples.some(value=>value.cloudHigh!==value.cloudMid&&value.cloudMid!==value.cloudLow));
+  assert.equal(JSON.stringify(scene.state),saved);
+  assert.deepEqual(scene.at(45000),scene.at(45000),'Repainting the same instant must not rerandomize clouds');
+  const other=timelineCloudScene({seed:1700000012345});
+  assert.notDeepEqual(scene.at(45000),other.at(45000),'Separate timeline runs should have different weather variation');
+});
+
+test('cloud coverage stays continuous through random knots, precipitation changes and day wrap',()=>{
+  for(const precipitation of ['auto','none']) {
+    const scene=timelineCloudScene({precipitation});let previous=scene.at(0);
+    for(let ms=10;ms<=120000;ms+=10) {
+      const next=scene.at(ms);
+      for(const key of Object.keys(next))assert.ok(Math.abs(next[key]-previous[key])<=2,`${precipitation}: ${key} jumped at ${ms}ms`);
+      previous=next;
+    }
+  }
+});
+
+test('continental daily tendencies survive random variation and solar times follow sunrise and sunset',()=>{
+  const sums={dawn:0,afternoon:0,evening:0,highNoon:0,highNight:0};
+  for(let seed=1;seed<=64;seed++) {
+    const scene=timelineCloudScene({seed:1700000000000+seed*7919});
+    sums.dawn+=scene.atHour(6).cloudLow;sums.afternoon+=scene.atHour(14).cloudLow;sums.evening+=scene.atHour(21).cloudLow;
+    sums.highNoon+=scene.atHour(12).cloudHigh;sums.highNight+=scene.atHour(22).cloudHigh;
+  }
+  assert.ok(sums.afternoon>sums.dawn&&sums.dawn>sums.evening);
+  assert.ok(sums.highNight>sums.highNoon);
+  const scene=timelineCloudScene();scene.state.sunrise='08:00';scene.state.sunset='16:00';
+  scene.atHour(8);assert.equal(scene.context.timelineSolarHour(),6);
+  scene.atHour(12);assert.equal(scene.context.timelineSolarHour(),12);
+  scene.atHour(16);assert.equal(scene.context.timelineSolarHour(),18);
+});
+
+test('timeline cloud model preserves manual, live and developer coverage and precipitation strength',()=>{
+  const scene=timelineCloudScene({precipitation:'auto'}),{context,state}=scene;
+  for(const [hour,kind] of [[10,'rain'],[14,'snow']]) {
+    const wet=scene.atHour(hour);assert.equal(context.computeWeatherVisualState().kind,kind);assert.equal(context.computeWeatherVisualState().amount,80);
+    state.timelinePrecipitation='none';assert.ok(scene.atHour(hour).cloudLow<wet.cloudLow);state.timelinePrecipitation='auto';
+  }
+  for(const mode of ['manual','live']) {
+    state.mode=mode;state.time='auto';
+    assert.deepEqual(JSON.parse(JSON.stringify(scene.at(45000))),{cloud:20,cloudHigh:10,cloudMid:20,cloudLow:30});
+  }
+  state.time='timeline';context.window.__dashboardDeveloperSceneOverride={active:true,cloud:80,cloudHigh:90,cloudMid:70,cloudLow:60};
+  assert.deepEqual(JSON.parse(JSON.stringify(scene.at(45000))),{cloud:80,cloudHigh:90,cloudMid:70,cloudLow:60});
+  delete context.window.__dashboardDeveloperSceneOverride;
+  scene.atHour(6);assert.equal(context.cloudMorphology('low',{kind:'none',amount:0}),'stratus');
+  scene.atHour(14);assert.equal(context.cloudMorphology('low',{kind:'none',amount:0}),'cumulus');
+});
+
 test('offline resource hashes and downloadable package match current files',async()=>{
   const context={window:{}};
   vm.runInNewContext(await readFile(new URL('adk-assets/resource-list.js',root),'utf8'),context);

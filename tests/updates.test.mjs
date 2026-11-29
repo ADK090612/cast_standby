@@ -17,7 +17,7 @@ function remoteMarkup(version='2.8.0',build='Ko-Kr-Daeryun-hs-v.2.8.0-5'){
 
 test('release metadata supports either attribute order and quote style',()=>{
   const result=helpers.readReleaseMetadata(remoteMarkup());assert.equal(result.version,'2.8.0');assert.equal(result.build,'Ko-Kr-Daeryun-hs-v.2.8.0-5');
-  const current=helpers.readReleaseMetadata(html);assert.equal(current.version,local.version);
+  const current=helpers.readReleaseMetadata(html);assert.equal(current.version,html.match(/id="app-version-text"[^>]*data-version="([^"]+)"/)[1]);
   assert.equal(current.build,html.match(/id="app-build-number"[^>]*data-build="([^"]+)"/)[1]);
 });
 

@@ -840,7 +840,7 @@ body.low-performance-mode #weather-pill-precip{opacity:.82}
 :root:not([data-theme="weather"]) .weather-water-lens{display:none}
 body.low-performance-mode .weather-water-lens{-webkit-backdrop-filter:blur(.7px) saturate(1.2);backdrop-filter:blur(.7px) saturate(1.2)}
 
-#weather-timeline-controls[hidden]{display:none!important}.weather-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.weather-settings-panel .weather-control-grid>label{text-align:center}.weather-settings-panel .weather-control-grid .glass-input:not([type="range"]){text-align:center;text-align-last:center}.weather-settings-panel>.glass-checkbox-label{justify-content:center}@media(max-width:700px){.weather-control-grid{grid-template-columns:1fr}}
+#weather-kind-control[hidden],#weather-timeline-kind-control[hidden],#weather-timeline-controls[hidden]{display:none!important}.weather-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.weather-settings-panel .weather-control-grid>label{text-align:center}.weather-settings-panel .weather-control-grid .glass-input:not([type="range"]){text-align:center;text-align-last:center}.weather-settings-panel>.glass-checkbox-label{justify-content:center}@media(max-width:700px){.weather-control-grid{grid-template-columns:1fr}}
 body.low-performance-mode #weather-scene canvas{display:none}body.low-performance-mode #weather-scene #weather-sky{display:block}body.low-performance-mode #weather-precip{display:block;opacity:.82}body.low-performance-mode #weather-scene #weather-stars,body.low-performance-mode #weather-scene #weather-celestial,body.low-performance-mode #weather-scene #weather-clouds{display:block!important}
 :root[data-theme="weather"] .screen .glass-card,:root[data-theme="weather"] .screen .glass-section{background:linear-gradient(145deg,rgba(7,13,21,.32),rgba(13,22,31,.22))!important;backdrop-filter:blur(7px) saturate(125%)!important;-webkit-backdrop-filter:blur(7px) saturate(125%)!important;border-color:rgba(226,237,248,.22);box-shadow:0 12px 32px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.12)}
 @media(prefers-reduced-motion:reduce){#weather-scene canvas{animation:none!important}}
@@ -1248,7 +1248,7 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">2.8.0</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">2.8.1</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1294,6 +1294,23 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
+                                <!-- release-v2.8.1-start -->
+                                <div>
+                                    <h5 class="font-bold text-blue-300 text-lg">v2.8.1</h5>
+                                    <p class="text-xs text-gray-400 mt-1">2026.11.29 · 빌드 Ko-Kr-Daeryun-hs-v.2.8.1-1</p>
+                                    <ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1">
+                                        <li>날씨 테마에서 학교 로고를 밝은 버전으로 표시</li>
+                                        <li>타임라인의 비·눈 강도를 80%로 조정하고 강수 옵션을 자동·없음으로 구분하여 선택값 저장</li>
+                                        <li>구름 관측 문헌의 일변화 경향을 참고하여 타임라인의 상·중·하층 구름량이 강수 없는 시간에도 부드럽게 변화하도록 개선</li>
+                                        <li>일출 무렵 층운과 오후 적운, 완만한 중·상층 구름 변화에 층별 무작위 변동을 더하고 강수 전후 구름량을 자연스럽게 연결</li>
+                                        <li>날씨·시간대 전환 시 땅·산 색상을 강수 강도에 맞춰 부드럽게 보간하고 설정창·비활성 화면 복귀 시 급격한 색상 변경 방지</li>
+                                        <li>잔디 색상을 약 2.6초에 걸쳐 전환하고 전환 도중 설정을 바꿔도 현재 화면에서 자연스럽게 연결, 잔디 색상의 RGB·투명도 계산 수정</li>
+                                        <li>지형 모양을 캐시해 묶어서 그리고 불필요한 동기식 픽셀 읽기 제거, 잔디 작업 스레드의 캔버스 재사용 및 미지원 환경의 연산량 제한</li>
+                                        <li>고해상도 화면의 잔디 해상도를 제한하고 저사양 모드의 숨김 지형·잔디 연산 생략, 날씨 테마 종료 시 작업 스레드·임시 이미지·캔버스 버퍼 해제</li>
+                                        <li>캐시 무결성 정보와 오프라인 ZIP 패키지를 이번 버전으로 갱신</li>
+                                    </ul>
+                                </div>
+                                <!-- release-v2.8.1-end -->
                                 <!-- release-v2.8.0-start -->
                                 <div>
                                     <h5 class="font-bold text-blue-300 text-lg">v2.8.0</h5>
@@ -1697,7 +1714,8 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
                                     <p id="weather-detail" class="text-sm text-white/70" role="status" aria-live="polite"></p>
                                     <div class="weather-control-grid">
                                       <label class="block space-y-1 text-sm">수동 시간대<select id="weather-time" class="glass-input w-full"><option value="auto">현재 시간</option><option value="dawn">새벽</option><option value="sunrise">일출</option><option value="day">낮</option><option value="sunset">일몰</option><option value="night">밤</option><option value="timeline">타임라인</option></select></label>
-                                      <label class="block space-y-1 text-sm">강수<select id="weather-kind" class="glass-input w-full"><option value="none">없음</option><option value="rain">비</option><option value="snow">눈</option></select></label>
+                                      <label id="weather-kind-control" class="block space-y-1 text-sm">강수<select id="weather-kind" class="glass-input w-full"><option value="none">없음</option><option value="rain">비</option><option value="snow">눈</option></select></label>
+                                      <label id="weather-timeline-kind-control" class="block space-y-1 text-sm" hidden>강수<select id="weather-timeline-kind" class="glass-input w-full"><option value="auto">자동</option><option value="none">없음</option></select></label>
                                     </div>
                                     <div id="weather-timeline-controls" class="weather-control-grid" hidden><label class="block space-y-1 text-sm">타임라인 한 바퀴 (분)<input id="weather-timeline-duration" class="glass-input w-full" type="number" min="1" max="1440" step="1" value="120"></label></div>
                                     <label class="block space-y-1 text-sm">천구 회전 속도 <span id="weather-rotation-value">10%</span><input id="weather-rotation-speed" type="range" min="0" max="300" step="10" value="10" aria-label="천구 회전 속도 조절" class="glass-input w-full"></label>
@@ -2000,13 +2018,13 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">2.8.0</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">2.8.1</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.8.0">2.8.0</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.8.0-10">Ko-Kr-Daeryun-hs-v.2.8.0-10</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.8.1">2.8.1</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.8.1-1">Ko-Kr-Daeryun-hs-v.2.8.1-1</p></div>
                                     <div class="software-info-row"><span>기반</span><span>HTML5</span></div>
                                     <div class="software-info-row"><span>플랫폼</span><span>웹 애플리케이션</span></div>
                                     <div class="software-info-row"><span>실행 환경</span><span id="software-runtime-info">브라우저</span></div>
@@ -3981,13 +3999,13 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
             if(schoolLogoBackgroundCache&&schoolLogoBackgroundCache.url!==imageURL){schoolLogoBackgroundCache.image.src='';schoolLogoBackgroundCache=null;}
             const geometry=imageURL?[innerWidth,innerHeight,Math.round(rect.left),Math.round(rect.top),Math.round(rect.width),Math.round(rect.height)].join(':'):'';
             const signature=[theme,pillColor.join(','),backdrop.join(','),geometry,document.body.classList.contains('bg-darken'),schoolLogoWhiteFailed].join('|');
-            if(signature===schoolLogoContrastSignature&&imageURL===schoolLogoContrastImageURL)return;
+            if(signature===schoolLogoContrastSignature&&imageURL===schoolLogoContrastImageURL&&logo.src===(pill.dataset.schoolLogoVariant==='white'?whiteURL:normalURL))return;
             // Opaque-enough surfaces have a determinate text color without sampling any image.
             const darkest=schoolLogoTextShouldBeWhite(pillColor,[0,0,0]),lightest=schoolLogoTextShouldBeWhite(pillColor,[255,255,255]);
             if(imageURL&&darkest!==lightest){try{backdrop=await schoolLogoBackdropSample(imageURL,rect,backdrop);}catch(error){/* Keep the theme estimate for unreadable external images. */}}
             if(generation!==schoolLogoContrastGeneration)return;
             if(document.body.classList.contains('bg-darken'))backdrop=backdrop.map(value=>value*.65);
-            const white=!schoolLogoWhiteFailed&&schoolLogoTextShouldBeWhite(pillColor,backdrop,pill.dataset.schoolLogoVariant);
+            const white=!schoolLogoWhiteFailed&&(theme==='weather'||schoolLogoTextShouldBeWhite(pillColor,backdrop,pill.dataset.schoolLogoVariant));
             const desired=white?SCHOOL_LOGO_WHITE_URL:DEFAULT_LOGO_URL;
             schoolLogoContrastSignature=signature;schoolLogoContrastImageURL=imageURL;pill.dataset.schoolLogoVariant=white?'white':'original';
             if(logo.getAttribute('src')!==desired)logo.src=desired;
@@ -6692,17 +6710,19 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
   const scene = $('weather-scene'), sky = $('weather-sky'), ground = $('weather-ground');
   const starCanvas = $('weather-stars'), celestialCanvas = $('weather-celestial'), cloudCanvas = $('weather-clouds'), mountainCanvas = $('weather-mountains'), grassCanvas = $('weather-grass'), effectCanvas = $('weather-precip');
   if (!scene || !sky || !ground || !starCanvas || !celestialCanvas || !cloudCanvas || !mountainCanvas || !grassCanvas || !effectCanvas) return;
-  const starCtx = starCanvas.getContext('2d'), celestialCtx = celestialCanvas.getContext('2d'), cloudCtx = cloudCanvas.getContext('2d'), mountainCtx = mountainCanvas.getContext('2d',{willReadFrequently:true}), grassCtx = grassCanvas.getContext('2d',{willReadFrequently:true}), effectCtx = effectCanvas.getContext('2d');
+  const starCtx = starCanvas.getContext('2d'), celestialCtx = celestialCanvas.getContext('2d'), cloudCtx = cloudCanvas.getContext('2d'), mountainCtx = mountainCanvas.getContext('2d',{willReadFrequently:false}), grassCtx = grassCanvas.getContext('2d'), effectCtx = effectCanvas.getContext('2d');
   const pillCanvas = $('weather-pill-precip'), pillCtx = pillCanvas.getContext('2d'), bottomPillId = 'dynamic-bottom-bar';
   const state = {
-    mode: 'live', kind: 'none', amount: 0, cloud: 20, rotationSpeed: 10, time: 'auto', timelineDuration: 120, timelineStartedAt: 0, reflectWeather: true, reflectTime: true, aurora: true, weatherBackup: null, sunrise: '06:00', sunset: '18:00',
+    mode: 'live', kind: 'none', amount: 0, cloud: 20, rotationSpeed: 10, time: 'auto', timelineDuration: 120, timelineStartedAt: 0, timelinePrecipitation: 'auto', reflectWeather: true, reflectTime: true, aurora: true, weatherBackup: null, sunrise: '06:00', sunset: '18:00',
     lat: 35.8714, lon: 128.6014, windSpeed: 8, windDir: 240, temperature: null, weatherTime: null, weatherFetchedAt: 0,
     location: '대구', detail: '', isDay: null, cloudLow: 20, cloudMid: 20, cloudHigh: 20, radiation: null, precipitationData: null
   };
   let width = 0, height = 0, dpr = 1, sunVisibleArea = 0, sunDiscCheckAt = 0, sunDiscCheckX = NaN, clouds = [], cloudLayers = {high:[],mid:[],low:[]}, stars = [], shootingStars = [], nextShootingStarAt = 0, starRotation = 0, lastStarRotationAt = 0, rain = [], splashes = [], flakes = [], beads = [], snowPatches = [], snowClumps = [], shelves = [], snowBeds = new Map(), lastShelfScan = 0, lastFrame = 0, lastGrassPhase = '', lastSkyPaint = 0, lastSkyValue = '', lastWeatherVisualSignature = '', weatherRequestId = 0, frameErrorNotified = false, starVisibility = 0, visualPrecipitation = 0, visualPrecipitationKind = 'none', precipitationFadeRemaining = 0;
   // A lower render cadence cuts repeated canvas and particle work while keeping motion time-based.
   let nextFrameAt = 0, previousFrameCost = 0, weatherFrameRunning = false, weatherFrameRequestId = null, weatherFrameTimerId = 0, weatherFrameGeneration = 0, weatherFrameWatchdogId = 0, weatherFrameStartedAt = 0, weatherFetchIntervalId = 0;
-  let grassGeometryCache={key:'',paths:null};
+  let grassGeometryCache={key:'',paths:null},grassDpr=1;
+  const sceneryTransitionDuration=2600;
+  let mountainGeometryCache=null,mountainCurrentColors=null,mountainPaintKey='';
   let frameVisualContext=null, safeInsetsCache={left:0,right:0,top:0,bottom:0}, nextSafeInsetsRefresh=0, weatherLensCount=0;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -6714,7 +6734,7 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
   const lightningMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
   const lightning={atlas:null,built:0,bag:[],lastVariant:-1,active:[],nextAt:0,lastPaint:0,pending:false,kind:'none'};
   const lightningCanvas=document.createElement('canvas'),lightningCtx=lightningCanvas.getContext('2d');
-  lightningCanvas.id='weather-lightning';lightningCanvas.width=lightningTileWidth;lightningCanvas.height=lightningTileHeight;
+  lightningCanvas.id='weather-lightning';lightningCanvas.width=0;lightningCanvas.height=0;
   lightningCanvas.className='weather-lightning';
   lightningCanvas.setAttribute('aria-hidden','true');lightningCanvas.hidden=true;
   scene.insertBefore(lightningCanvas,cloudCanvas);
@@ -6780,6 +6800,7 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
       const canvas=document.createElement('canvas');canvas.className='weather-lightning';canvas.width=lightningTileWidth;canvas.height=lightningTileHeight;canvas.hidden=true;canvas.setAttribute('aria-hidden','true');
       scene.insertBefore(canvas,cloudCanvas);slot={canvas,ctx:canvas.getContext('2d')};lightningPool.push(slot);
     }
+    if(!slot.canvas.width){slot.canvas.width=lightningTileWidth;slot.canvas.height=lightningTileHeight;}
     // Select a visible cloud body so the channel actually originates behind the cloud layer.
     let source=null,seen=0;
     for(const pool of [stormClouds,cloudLayers.low,cloudLayers.mid]){
@@ -6884,6 +6905,7 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     state.rotationSpeed=boundedNumber(state.rotationSpeed,10,0,300);
     state.timelineDuration=boundedNumber(state.timelineDuration,120,1,1440);
     state.timelineStartedAt=boundedNumber(state.timelineStartedAt,0,0,Number.MAX_SAFE_INTEGER);
+    state.timelinePrecipitation=state.timelinePrecipitation==='none'?'none':'auto';
     state.sunrise=validClock(state.sunrise)?state.sunrise:'06:00';
     state.sunset=validClock(state.sunset)?state.sunset:'18:00';
     state.lat=boundedNumber(state.lat,35.8714,-90,90);
@@ -6924,10 +6946,10 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     p.vy += (gravity-drag*relativeY*Math.abs(relativeY))*dt;
   }
   const sunriseFallback = { night: ['#071329','#152641','#26334a',.52], bluehour: ['#111a45','#344a88','#62a9d6',.67], dawn: ['#252a50','#9c667b','#d99b82',.78], sunrise: ['#4a7099','#d39a83','#ffdda9',.92], day: ['#397db6','#9ed0df','#d6e8d9',1], sunset: ['#292844','#9b5570','#ffb85c',.83] };
-  function setCanvasSize(canvas, ctx) {
-    canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+  function setCanvasSize(canvas, ctx, pixelRatio=dpr) {
+    canvas.width = Math.round(width * pixelRatio); canvas.height = Math.round(height * pixelRatio);
     canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   }
   function cloudProjection(cloud) {
     const profile=cloudLayerProfiles[cloud.level], horizon=height*.42;
@@ -6948,6 +6970,10 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     if(level==='high')return 'cirrus';
     if(wet&&([80,81,82,85,86,95,96,99].includes(code)||data?.showersRate>0))return level==='low'?'congestus':'altostratus';
     if(wet)return level==='low'&&[51,53,55,56,57].includes(code)?'stratus':'nimbostratus';
+    if(level==='low'&&state.time==='timeline'&&!override?.active) {
+      const hour=timelineSolarHour();
+      if(hour<9||hour>=21)return 'stratus';
+    }
     return level==='mid'?'altocumulus':'cumulus';
   }
   function cloudGeometry(cloud,lowPower,type=cloudMorphology(cloud.level,weatherVisualState())) {
@@ -7056,55 +7082,115 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     const developerOverride=window.__dashboardDeveloperSceneOverride;
     if(developerOverride?.active) return {kind:developerOverride.kind,amount:developerOverride.kind==='none'?0:developerOverride.amount};
     if(state.time!=='timeline') return {kind:state.kind,amount:state.amount};
+    if(state.timelinePrecipitation==='none') return {kind:'none',amount:0};
     const rise=timeNumber(state.sunrise), set=timeNumber(state.sunset), dayLength=(set-rise+24)%24;
     if(dayLength<=0) return {kind:'none',amount:0};
     const dayProgress=((currentHour()-rise+24)%24)/dayLength;
     if(dayProgress>=1) return {kind:'none',amount:0};
     const sequence=['none','rain','none','snow','none'];
     const kind=sequence[Math.min(4,Math.floor(dayProgress*sequence.length))];
-    return {kind,amount:kind==='none'?0:50};
+    return {kind,amount:kind==='none'?0:80};
   }
   function weatherVisualState() { return frameVisualContext?.weather||computeWeatherVisualState(); }
+  // Illustrative continental diurnal cycle, not measured local hourly cloud percentages.
+  // WMO: daytime cumulus grows into the afternoon and decays toward evening.
+  // https://cloudatlas.wmo.int/en/explanatory-remarks-and-special-clouds-cumulus.html
+  // Eastman & Warren (2014): stratiform cloud maxima near sunrise, cumuliform maxima in the afternoon.
+  // https://doi.org/10.1175/JCLI-D-13-00352.1
+  // Noel et al. (2018): weaker mid-level cycle; high clouds can persist/increase into the night.
+  // Regional/seasonal differences prevent treating these tendencies as a universal climatology.
+  // https://acp.copernicus.org/articles/18/9457/2018/acp-18-9457-2018.html
+  function timelineSolarHour() {
+    const rise=timeNumber(state.sunrise),dayLength=(timeNumber(state.sunset)-rise+24)%24||12;
+    const elapsed=(currentHour()-rise+24)%24;
+    return (elapsed<dayLength?6+elapsed/dayLength*12:18+(elapsed-dayLength)/(24-dayLength)*12)%24;
+  }
+  function timelineCloudNoise(position,channel) {
+    const step=Math.floor(position),fraction=position-step,blend=fraction*fraction*(3-2*fraction);
+    const sample=index=>{
+      let seed=(Number(state.timelineStartedAt)^Math.imul(index,0x9e3779b1)^Math.imul(channel+1,0x85ebca6b))>>>0;
+      seed=Math.imul(seed^(seed>>>16),0x7feb352d);seed=Math.imul(seed^(seed>>>15),0x846ca68b);
+      return ((seed^(seed>>>16))>>>0)/4294967296;
+    };
+    const from=sample(step);
+    return from+(sample(step+1)-from)*blend;
+  }
+  function cloudVisualState() {
+    if(frameVisualContext?.clouds)return frameVisualContext.clouds;
+    const override=window.__dashboardDeveloperSceneOverride,source=override?.active?override:state;
+    if(override?.active||state.time!=='timeline')return {cloud:source.cloud,
+      cloudHigh:boundedNumber(source.cloudHigh,source.cloud,0,100),cloudMid:boundedNumber(source.cloudMid,source.cloud,0,100),cloudLow:boundedNumber(source.cloudLow,source.cloud,0,100)};
+    const hour=timelineSolarHour(),bell=(peak,width)=>Math.exp(-.5*Math.pow(Math.min(Math.abs(hour-peak),24-Math.abs(hour-peak))/width,2));
+    const duration=clamp(Number(state.timelineDuration)||120,1,1440)*60000;
+    const elapsed=Math.max(0,Date.now()-(Number(state.timelineStartedAt)||Date.now()));
+    const drift=elapsed/clamp(duration/36,8000,60000),noise=(speed,channel)=>timelineCloudNoise(drift*speed,channel)*2-1;
+    let high=18+16*bell(22,4)+8*bell(4,3)+noise(.45,0)*10;
+    let mid=24+7*bell(5,4)+5*bell(21,4)+noise(.7,1)*12;
+    let low=10+24*bell(6,2)+46*bell(14,2.8)+noise(1,2)*15;
+    const dayProgress=(hour-6)/12,smooth=value=>{const t=clamp(value,0,1);return t*t*(3-2*t);};
+    const wetPeriod=(start,end)=>smooth((dayProgress-start+.05)/.05)*(1-smooth((dayProgress-end)/.05));
+    const wet=state.timelinePrecipitation==='none'?0:Math.max(wetPeriod(.2,.4),wetPeriod(.6,.8));
+    high+=(48-high)*wet;mid+=(78-mid)*wet;low+=(92-low)*wet;
+    const cloudHigh=Math.round(clamp(high,0,100)),cloudMid=Math.round(clamp(mid,0,100)),cloudLow=Math.round(clamp(low,0,100));
+    // Overlapping layers share sky area; keep total coverage bounded without summing percentages.
+    return {cloud:Math.max(cloudLow,cloudMid,cloudHigh),cloudHigh,cloudMid,cloudLow};
+  }
   function mountainCurvature(seed) {
     const value=Math.sin(seed*12.9898+78.233)*43758.5453;
     return 1.72+(value-Math.floor(value))*.56;
   }
-  function fillMountainPeak(x,baseY,rx,ry,color,roundness=1.92) {
+  function fillMountainPeak(path,x,baseY,rx,ry,roundness=1.92) {
     const centerY=baseY-ry, exponent=clamp(roundness,1.72,2.28), segments=64;
-    mountainCtx.beginPath();
+    path.moveTo(x-rx,centerY);
     for(let i=0;i<=segments;i++) {
       const angle=Math.PI-(i/segments)*Math.PI;
       const cosine=Math.cos(angle), sine=Math.sin(angle);
       const px=x+rx*Math.sign(cosine)*Math.pow(Math.abs(cosine),2/exponent);
       const py=centerY-ry*Math.pow(Math.max(0,sine),2/exponent);
-      if(i===0) mountainCtx.moveTo(px,py); else mountainCtx.lineTo(px,py);
+      if(i===0) path.moveTo(px,py); else path.lineTo(px,py);
     }
-    mountainCtx.lineTo(x+rx,baseY); mountainCtx.lineTo(x-rx,baseY);
-    mountainCtx.closePath(); mountainCtx.fillStyle=color; mountainCtx.fill();
+    path.lineTo(x+rx,baseY); path.lineTo(x-rx,baseY);path.closePath();
+  }
+  function blendSceneryColors(current,target,deltaMs) {
+    if(!current)return target.map(row=>row.slice());
+    // Time in a hidden tab or settings panel must not skip the visible transition.
+    const blend=1-Math.exp(-clamp(Number(deltaMs)||0,0,150)/1750);
+    for(let i=0;i<target.length;i++)for(let j=0;j<target[i].length;j++) {
+      const distance=target[i][j]-current[i][j];
+      current[i][j]=Math.abs(distance)<.03?target[i][j]:current[i][j]+distance*blend;
+    }
+    return current;
+  }
+  function mountainPaletteFor(phase,weather) {
+    const night=phase==='night'||phase==='bluehour',warm=phase==='sunset'||phase==='sunrise'||phase==='dawn';
+    const dry=night?[[77,95,130],[47,64,102],[26,41,69],[163,184,213]]
+      :warm?[[116,127,140],[63,80,87],[30,47,48],[91,119,114]]:[[111,139,140],[58,88,80],[25,51,40],[91,119,114]];
+    const wet=weather.kind==='rain'?(night?[[68,85,106],[40,56,78],[22,36,57],[163,184,213]]:[[94,113,117],[55,75,78],[25,48,48],[137,158,161]])
+      :weather.kind==='snow'?(night?[[104,128,160],[66,92,128],[36,59,94],[163,184,213]]:[[138,161,178],[96,125,144],[57,84,105],[164,184,198]]):dry;
+    const strength=clamp((Number(weather.amount)||0)/80,0,1);
+    return dry.map((row,i)=>row.map((value,j)=>value+(wet[i][j]-value)*strength));
+  }
+  function updateMountainPalette(phase,weather,deltaMs) {
+    mountainCurrentColors=blendSceneryColors(mountainCurrentColors,mountainPaletteFor(phase,weather),deltaMs);
+    drawMountains();
   }
   function drawMountains() {
-    mountainCtx.clearRect(0, 0, width, height);
-    const weather=weatherVisualState(), horizon=height*.42, phase=solarPhase(), night=phase==='night'||phase==='bluehour';
-    const wet=weather.kind==='rain'&&weather.amount>0, snow=weather.kind==='snow'&&weather.amount>0;
-    const palette=night
-      ? wet ? ['68,85,106','40,56,78','22,36,57']
-      : snow ? ['104,128,160','66,92,128','36,59,94']
-      : ['77,95,130','47,64,102','26,41,69']
-      : wet ? ['94,113,117','55,75,78','25,48,48']
-      : snow ? ['138,161,178','96,125,144','57,84,105']
-      : phase==='sunset'||phase==='sunrise'||phase==='dawn'
-        ? ['116,127,140','63,80,87','30,47,48']
-        : ['111,139,140','58,88,80','25,51,40'];
+    if(!width||!height||document.body.classList.contains('low-performance-mode'))return;
+    if(!mountainCurrentColors)mountainCurrentColors=mountainPaletteFor(solarPhase(),weatherVisualState());
+    const palette=mountainCurrentColors.map(row=>row.map(Math.round).join(','));
+    const key=width+':'+height+':'+dpr+':'+palette.join(':');
+    if(key===mountainPaintKey)return;
+    mountainPaintKey=key;
+    const horizon=height*.42;
+    if(!mountainGeometryCache||mountainGeometryCache.width!==width||mountainGeometryCache.height!==height) {
+    const paths=Array.from({length:4},()=>new Path2D());
     // Distant ridge: preserve its existing height and ridge layout as overlapping rounded ridges.
-    mountainCtx.save();
-    mountainCtx.filter='blur(2.2px)';
     for(let i=0;i<33;i++) {
       const x=width*(i/32);
       const rx=width*(.012+(i%5)*.0022), ry=height*(.004+(i%4)*.0015);
       const cy=horizon+height*(.006+(i%3)*.003);
-      fillMountainPeak(x,cy+ry,rx,ry,'rgba('+palette[0]+',1)',mountainCurvature(i+1));
+      fillMountainPeak(paths[0],x,cy+ry,rx,ry,mountainCurvature(i+1));
     }
-    mountainCtx.restore();
     // Side hills keep their existing below-horizon centers and rise toward the screen edges.
     for(const side of [-1,1]) for(let i=0;i<9;i++) {
       const distance=(i+1)/9, offset=.08+distance*.5, x=width*(.5+side*offset);
@@ -7112,7 +7198,7 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
       const widthVariation=.72+(widthSeed-Math.floor(widthSeed))*.56;
       const rx=width*(.045+distance*.09)*widthVariation, ry=height*(.028+distance*.1);
       const crownOffset=.01-distance*.07, cy=horizon+ry+height*crownOffset;
-      fillMountainPeak(x,cy+ry,rx,ry,'rgba('+palette[1]+',1)',mountainCurvature(i+1+(side<0?41:73)));
+      fillMountainPeak(paths[1],x,cy+ry,rx,ry,mountainCurvature(i+1+(side<0?41:73)));
     }
     // Near framing hills keep their broad, low layout while the curved crowns keep a rounded, gently tapered profile.
     const nearHills=[
@@ -7121,7 +7207,7 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     ];
     for(let hillIndex=0;hillIndex<nearHills.length;hillIndex++) {
       const [px,py,rx,ry]=nearHills[hillIndex];
-      fillMountainPeak(width*px,horizon+height*(py+ry),width*rx,height*ry,'rgba('+palette[2]+',1)',mountainCurvature(hillIndex+121));
+      fillMountainPeak(paths[2],width*px,horizon+height*(py+ry),width*rx,height*ry,mountainCurvature(hillIndex+121));
     }
     // Removed the clipped horizon haze rectangle that created a thick horizontal band.
 
@@ -7135,51 +7221,55 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
       const bldgWidth=2.3+unit(73.156,42.271)*2;
       return [offset,bldgHeight,bldgWidth];
     });
-    mountainCtx.save(); mountainCtx.filter='blur(.45px)';
     for(const [offset,bldgHeight,bldgWidth] of skyline) {
       const x=width*(.5+offset), base=horizon+height*.006, h=bldgHeight*scale, w=bldgWidth*scale;
-      mountainCtx.fillStyle=night?'rgba(163,184,213,1)':wet?'rgba(137,158,161,1)':snow?'rgba(164,184,198,1)':'rgba(91,119,114,1)';
-      mountainCtx.fillRect(x,base-h,w,h);
-      if(bldgHeight>8) mountainCtx.fillRect(x+w*.4,base-h-1.5*scale,w*.17,1.5*scale);
+      paths[3].rect(x,base-h,w,h);
+      if(bldgHeight>8) paths[3].rect(x+w*.4,base-h-1.5*scale,w*.17,1.5*scale);
+    }
+    mountainGeometryCache={width,height,paths};
+    }
+    mountainCtx.clearRect(0,0,width,height);
+    // Batch each ridge into one cached path; per-peak blur caused long synchronous raster flushes.
+    mountainCtx.save();
+    for(let i=0;i<4;i++) {
+      mountainCtx.filter=i===0?'blur(2.2px)':i===3?'blur(.45px)':'none';
+      mountainCtx.fillStyle='rgb('+palette[i]+')';mountainCtx.fill(mountainGeometryCache.paths[i]);
     }
     mountainCtx.restore();
-    // Resolve this static display list once, before backdrop compositing can retain its filtered paths.
-    mountainCtx.getImageData(0,0,1,1);
   }
-  let groundCurrentColors=null, lastGroundPalettePaint=0;
+  let groundCurrentColors=null, lastGroundPalettePaint=0,groundPaletteSignature='';
   function groundPaletteFor(phase,weather) {
     const rainWet=weather.kind==='rain'&&weather.amount>0, snowCover=weather.kind==='snow'&&weather.amount>0;
     const nightScene=phase==='night'||phase==='bluehour', nightSnow=snowCover&&nightScene;
     const warm=phase==='sunset'||phase==='sunrise'||phase==='dawn';
     const exposure=.58+(state.skyBrightness??.72)*.42;
+    const dry=nightScene?[[15,29,44],[8,19,33],[3,9,18]]:warm?[[55,59,43],[28,39,27],[8,27,21]]:[[35,72,48],[21,58,36],[8,27,21]];
     const stops=nightSnow?[[56,76,103],[32,46,69],[9,16,30]]
       :snowCover?[[37,70,52],[24,49,38],[8,26,21]]
       :rainWet?[[17,43,34],[10,35,27],[5,21,18]]
       :nightScene?[[15,29,44],[8,19,33],[3,9,18]]
       :warm?[[55,59,43],[28,39,27],[8,27,21]]
       :[[35,72,48],[21,58,36],[8,27,21]];
-    return stops.map(row=>row.map(value=>Math.round(value*exposure)));
+    const strength=clamp((Number(weather.amount)||0)/80,0,1);
+    return stops.map((row,i)=>row.map((value,j)=>(dry[i][j]+(value-dry[i][j])*strength)*exposure));
   }
   function updateGroundPalette(phase,weather,deltaMs) {
     const target=groundPaletteFor(phase,weather);
-    if(!groundCurrentColors) groundCurrentColors=target.map(row=>row.slice());
-    else {
-      const blend=1-Math.exp(-Math.max(0,deltaMs)/1750);
-      // Preserve fractional progress so small frame steps still converge to the target palette.
-      groundCurrentColors=target.map((row,i)=>row.map((value,j)=>groundCurrentColors[i][j]+(value-groundCurrentColors[i][j])*blend));
-    }
+    groundCurrentColors=blendSceneryColors(groundCurrentColors,target,deltaMs);
     const color=row=>`rgb(${row.map(value=>Math.round(value)).join(' ')})`;
     const now=performance.now();
-    if(now-lastGroundPalettePaint>=32) {
+    const signature=groundCurrentColors.flat().map(Math.round).join(',');
+    if((now-lastGroundPalettePaint>=80||!groundPaletteSignature)&&signature!==groundPaletteSignature) {
       ground.style.background=`linear-gradient(180deg,${color(groundCurrentColors[0])} 0%,${color(groundCurrentColors[1])} 22%,${color(groundCurrentColors[2])} 100%)`;
       lastGroundPalettePaint=now;
+      groundPaletteSignature=signature;
     }
   }
-  function paintGrassTexture(grassCtx,width,height,weather,phase,lowPower,grassGeometryCache) {
+  function paintGrassTexture(grassCtx,width,height,weather,phase,lowPower,grassGeometryCache,maxBlades=150000) {
     grassCtx.clearRect(0, 0, width, height);
     const horizon = height * .42, rainWet = weather.kind === 'rain' && weather.amount > 0, snowCover = weather.kind === 'snow' && weather.amount > 0;
     const nightScene=phase==='night'||phase==='bluehour', nightSnow=snowCover && nightScene;
-    const count = Math.min(lowPower?90000:150000, Math.round(width * height / 7.2));
+    const count = Math.min(maxBlades,lowPower?90000:150000, Math.round(width * height / 7.2));
     // Reuse the large, deterministic blade geometry when only sky colors or lighting change.
     const bands=8, shades=3, widths=2, geometryKey=`${Math.round(width)}:${Math.round(height)}:${count}`;
     let paths=grassGeometryCache.key===geometryKey?grassGeometryCache.paths:null;
@@ -7200,7 +7290,8 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     const ranges=snowCover?(nightSnow?[[90,133],[112,153],[148,188]]:[[25,43],[40,67],[61,96]]):rainWet?[[12,25],[23,42],[34,59]]:nightScene?[[4,10],[9,20],[17,31]]:[[28,49],[52,88],[83,133]];
     for(let band=0;band<bands;band++) for(let shade=0;shade<shades;shade++) for(let widthBand=0;widthBand<widths;widthBand++) {
       const range=ranges[shade], tone=(band+.5)/bands, alpha=snowCover?(nightSnow?.24:.22)+tone*(nightSnow?.24:.27):(nightScene?.13:.22)+tone*(nightScene?.2:.38);
-      const color=range.map(v=>Math.round(v+(band-3.5)*(snowCover?1.1:shade===1?1.4:.8))).join(',');
+      const blue=snowCover?(nightSnow?range[1]+18:range[0]*.6):range[0]*.45;
+      const color=[...range,blue].map(v=>Math.max(0,Math.round(v+(band-3.5)*(snowCover?1.1:shade===1?1.4:.8)))).join(',');
       grassCtx.strokeStyle=`rgba(${color},${alpha})`; grassCtx.lineWidth=(.28+widthBand*.22)*(.32+tone*.68); grassCtx.stroke(paths[(band*shades+shade)*widths+widthBand]);
     }
     if (rainWet) {
@@ -7216,16 +7307,66 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     const vignette=grassCtx.createRadialGradient(width*.5,height*.48,height*.13,width*.5,height*.48,Math.max(width,height)*.78);
     vignette.addColorStop(0,'rgba(1,5,12,0)'); vignette.addColorStop(.68,'rgba(1,5,12,.08)'); vignette.addColorStop(1,'rgba(1,4,10,.5)');
     grassCtx.fillStyle=vignette; grassCtx.fillRect(0,0,width,height);
-    // Flush the dense blade paths here, including in the worker, instead of retaining deferred vector work.
-    grassCtx.getImageData(0,0,1,1);
+    // transferToImageBitmap / drawImage resolves the raster without a synchronous pixel readback.
+  }
+  const grassTransition={from:null,target:null,elapsed:0,lastAt:0,lastPaint:0,painted:false};
+  function releaseGrassTexture(texture) {
+    if(!texture)return;
+    if(typeof texture.close==='function')texture.close();else {texture.width=0;texture.height=0;}
+  }
+  function clearGrassTransition() {
+    releaseGrassTexture(grassTransition.from);releaseGrassTexture(grassTransition.target);
+    grassTransition.from=null;grassTransition.target=null;grassTransition.lastAt=0;
+  }
+  function paintGrassTransition(now,force=false) {
+    if(!grassTransition.target)return;
+    grassTransition.elapsed+=grassTransition.lastAt?clamp(now-grassTransition.lastAt,0,100):0;
+    grassTransition.lastAt=now;
+    if(!force&&now-grassTransition.lastPaint<50&&grassTransition.elapsed<sceneryTransitionDuration)return;
+    const fraction=clamp(grassTransition.elapsed/sceneryTransitionDuration,0,1),blend=fraction*fraction*(3-2*fraction);
+    grassCtx.save();grassCtx.setTransform(1,0,0,1,0,0);
+    grassCtx.clearRect(0,0,grassCanvas.width,grassCanvas.height);
+    if(grassTransition.from) {
+      grassCtx.globalAlpha=1-blend;grassCtx.drawImage(grassTransition.from,0,0);
+    }
+    // Add premultiplied colors to keep transparent blades from fading out halfway through a blend.
+    grassCtx.globalCompositeOperation='lighter';grassCtx.globalAlpha=blend;
+    grassCtx.drawImage(grassTransition.target,0,0);grassCtx.restore();
+    grassTransition.lastPaint=now;
+    if(fraction>=1)clearGrassTransition();
+  }
+  function presentGrassTexture(texture) {
+    const now=performance.now();
+    if(!grassTransition.painted) {
+      grassCtx.save();grassCtx.setTransform(1,0,0,1,0,0);grassCtx.clearRect(0,0,grassCanvas.width,grassCanvas.height);grassCtx.drawImage(texture,0,0);grassCtx.restore();
+      releaseGrassTexture(texture);grassTransition.painted=true;return;
+    }
+    paintGrassTransition(now,true);
+    const from=document.createElement('canvas');from.width=grassCanvas.width;from.height=grassCanvas.height;
+    from.getContext('2d').drawImage(grassCanvas,0,0);
+    clearGrassTransition();
+    grassTransition.from=from;grassTransition.target=texture;grassTransition.elapsed=0;grassTransition.lastAt=now;grassTransition.lastPaint=now;
+    paintGrassTransition(now,true);
+  }
+  function paintGrassFallback(job) {
+    const canvas=document.createElement('canvas');canvas.width=Math.round(job.width*job.dpr);canvas.height=Math.round(job.height*job.dpr);
+    const ctx=canvas.getContext('2d');ctx.setTransform(job.dpr,0,0,job.dpr,0,0);
+    // Keep the no-worker path bounded instead of stroking 150,000 blades on the UI thread.
+    paintGrassTexture(ctx,job.width,job.height,job.weather,job.phase,job.lowPower,grassGeometryCache,24000);
+    presentGrassTexture(canvas);
   }
   let grassPaintWorker=null,grassWorkerBusy=false,grassWorkerDisabled=false,grassPaintPending=null,grassPaintRequestId=0,grassPaintKey='',grassWorkerURL='';
+  function stopGrassPainter() {
+    grassPaintRequestId++;grassPaintPending=null;grassWorkerBusy=false;
+    if(grassPaintWorker){grassPaintWorker.terminate();grassPaintWorker=null;}
+    if(grassWorkerURL){URL.revokeObjectURL(grassWorkerURL);grassWorkerURL='';}
+  }
   function fallbackGrassPaint() {
     grassWorkerDisabled=true;grassWorkerBusy=false;
     if(grassPaintWorker){grassPaintWorker.terminate();grassPaintWorker=null;}
     if(grassWorkerURL){URL.revokeObjectURL(grassWorkerURL);grassWorkerURL='';}
     const job=grassPaintPending;grassPaintPending=null;
-    if(job)paintGrassTexture(grassCtx,job.width,job.height,job.weather,job.phase,job.lowPower,grassGeometryCache);
+    if(job)paintGrassFallback(job);
   }
   function dispatchGrassPaint() {
     if(grassWorkerBusy||!grassPaintPending||!grassPaintWorker)return;
@@ -7233,36 +7374,37 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     try{grassPaintWorker.postMessage(grassPaintPending);}catch(error){fallbackGrassPaint();}
   }
   function drawGrass() {
+    if(!width||!height||document.body.classList.contains('low-performance-mode'))return;
     const weather=weatherVisualState(),phase=solarPhase(),lowPower=document.body.classList.contains('low-performance-mode');
     const palette=phase==='night'||phase==='bluehour'?'night':'day';
     const key=width+':'+height+':'+dpr+':'+palette+':'+(weather.amount>0?weather.kind:'none')+':'+lowPower;
     if(key===grassPaintKey)return;
     grassPaintKey=key;
-    const job={id:++grassPaintRequestId,width,height,dpr,weather:{kind:weather.kind,amount:weather.amount},phase,lowPower};
+    const job={id:++grassPaintRequestId,width,height,dpr:grassDpr,weather:{kind:weather.kind,amount:weather.amount},phase,lowPower};
     if(grassWorkerDisabled||typeof Worker!=='function'||typeof OffscreenCanvas!=='function') {
-      paintGrassTexture(grassCtx,width,height,weather,phase,lowPower,grassGeometryCache);return;
+      paintGrassFallback(job);return;
     }
     grassPaintPending=job;
     if(!grassPaintWorker) {
       // Use the exact existing painter off-thread; only the latest requested result is displayed.
-      const workerSource="'use strict';const grassCache={key:'',paths:null};const paint="+paintGrassTexture.toString()+";onmessage=event=>{const job=event.data;try{const canvas=new OffscreenCanvas(Math.round(job.width*job.dpr),Math.round(job.height*job.dpr));const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.setTransform(job.dpr,0,0,job.dpr,0,0);paint(ctx,job.width,job.height,job.weather,job.phase,job.lowPower,grassCache);const bitmap=canvas.transferToImageBitmap();postMessage({id:job.id,bitmap},[bitmap]);}catch(error){postMessage({id:job.id,error:String(error)});}};";
+      const workerSource="'use strict';const grassCache={key:'',paths:null};let canvas=null;const paint="+paintGrassTexture.toString()+";onmessage=event=>{const job=event.data;try{const w=Math.round(job.width*job.dpr),h=Math.round(job.height*job.dpr);if(!canvas)canvas=new OffscreenCanvas(w,h);else if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const ctx=canvas.getContext('2d');ctx.setTransform(job.dpr,0,0,job.dpr,0,0);paint(ctx,job.width,job.height,job.weather,job.phase,job.lowPower,grassCache);const bitmap=canvas.transferToImageBitmap();postMessage({id:job.id,bitmap},[bitmap]);}catch(error){postMessage({id:job.id,error:String(error)});}};";
       try {
         grassWorkerURL=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}));
-        grassPaintWorker=new Worker(grassWorkerURL);
-        grassPaintWorker.onmessage=event=>{
+        const worker=grassPaintWorker=new Worker(grassWorkerURL);
+        worker.onmessage=event=>{
+          if(grassPaintWorker!==worker){event.data.bitmap?.close();return;}
           grassWorkerBusy=false;
           if(grassWorkerURL){URL.revokeObjectURL(grassWorkerURL);grassWorkerURL='';}
           const result=event.data;
           if(result.error){fallbackGrassPaint();return;}
           const bitmap=result.bitmap,latest=grassPaintPending;
           if(latest&&result.id===latest.id&&bitmap.width===grassCanvas.width&&bitmap.height===grassCanvas.height) {
-            grassCtx.save();grassCtx.setTransform(1,0,0,1,0,0);grassCtx.clearRect(0,0,grassCanvas.width,grassCanvas.height);grassCtx.drawImage(bitmap,0,0);grassCtx.restore();
-            grassCtx.getImageData(0,0,1,1);
+            presentGrassTexture(bitmap);
             grassPaintPending=null;
-          }
-          bitmap.close();dispatchGrassPaint();
+          } else bitmap.close();
+          dispatchGrassPaint();
         };
-        grassPaintWorker.onerror=()=>fallbackGrassPaint();
+        worker.onerror=()=>{if(grassPaintWorker===worker)fallbackGrassPaint();};
       } catch(error){fallbackGrassPaint();return;}
     }
     dispatchGrassPaint();
@@ -7277,7 +7419,13 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     width=nextWidth;height=nextHeight;canvasLowPower=lowPower;
     // Bound aggregate canvas memory and fill work on 4K/retina displays; DOM text keeps its full resolution.
     dpr=nextDpr;
-    [[starCanvas, starCtx],[celestialCanvas, celestialCtx],[cloudCanvas, cloudCtx],[mountainCanvas, mountainCtx],[grassCanvas, grassCtx],[effectCanvas, effectCtx],[pillCanvas, pillCtx]].forEach(([c, ctx]) => setCanvasSize(c, ctx));
+    grassDpr=Math.min(dpr,Math.sqrt((lowPower?750000:1500000)/Math.max(1,width*height)));
+    clearGrassTransition();grassTransition.painted=false;mountainPaintKey='';
+    if(lowPower){stopGrassPainter();grassGeometryCache={key:'',paths:null};mountainGeometryCache=null;}
+    [[starCanvas, starCtx],[celestialCanvas, celestialCtx],[cloudCanvas, cloudCtx],[mountainCanvas, mountainCtx],[grassCanvas, grassCtx],[effectCanvas, effectCtx],[pillCanvas, pillCtx]].forEach(([c, ctx]) => {
+      if(lowPower&&(c===grassCanvas||c===mountainCanvas)){c.width=0;c.height=0;}
+      else setCanvasSize(c,ctx,c===grassCanvas?grassDpr:dpr);
+    });
     document.querySelectorAll('.weather-water-lens').forEach(el=>el.remove()); weatherLensCount=0; nextSafeInsetsRefresh=0;
     lastBackdropAt=0;lastAtmosphereAt=0;lastCelestialAt=0;backdropSignature='';atmosphereSignature='';
     starsPainted=false;cloudsPainted=false;infoCardSurfacesDirty=true;surfaceIndexDirty=true;lastCelestialSignature='';
@@ -7364,14 +7512,14 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     return -Math.min(18,Math.min(Math.abs(riseDelta),Math.abs(setDelta))*Math.max(4.5,horizonRate));
   }
   function visibleDiscArea(cx,cy,r) {
-    const samples=19,left=Math.max(0,Math.floor((cx-r)*dpr)),top=Math.max(0,Math.floor((cy-r)*dpr)),right=Math.min(mountainCanvas.width,Math.ceil((cx+r)*dpr)),bottom=Math.min(mountainCanvas.height,Math.ceil((cy+r)*dpr));
+    const samples=19,left=Math.max(0,Math.floor((cx-r)*dpr)),top=Math.max(0,Math.floor((cy-r)*dpr)),right=Math.min(cloudCanvas.width,Math.ceil((cx+r)*dpr)),bottom=Math.min(cloudCanvas.height,Math.ceil((cy+r)*dpr));
     if(right<=left||bottom<=top) return 0;
     try {
-      const mountains=mountainCtx.getImageData(left,top,right-left,bottom-top).data,cloudsData=cloudCtx.getImageData(left,top,right-left,bottom-top).data;let total=0,visible=0;
+      const mountains=mountainCanvas.width?mountainCtx.getImageData(left,top,right-left,bottom-top).data:null,cloudsData=cloudCtx.getImageData(left,top,right-left,bottom-top).data;let total=0,visible=0;
       for(let row=0;row<samples;row++) for(let col=0;col<samples;col++) {
         const x=cx-r+(col+.5)*(2*r/samples),y=cy-r+(row+.5)*(2*r/samples),dx=x-cx,dy=y-cy;if(dx*dx+dy*dy>r*r)continue;total++;
         if(x<0||x>=width||y<0||y>=height)continue;
-        const px=Math.floor(x*dpr)-left,py=Math.floor(y*dpr)-top,index=(py*(right-left)+px)*4,mountainAlpha=mountains[index+3]/255,cloudAlpha=cloudsData[index+3]/255;
+        const px=Math.floor(x*dpr)-left,py=Math.floor(y*dpr)-top,index=(py*(right-left)+px)*4,mountainAlpha=mountains?mountains[index+3]/255:0,cloudAlpha=cloudsData[index+3]/255;
         visible+=(mountainAlpha>.58?0:1)*(1-cloudAlpha*.72);
       }
       return total?clamp(visible/total,0,1):0;
@@ -7836,14 +7984,15 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
       // A single worker owns the same deterministic renderer and shared gradient cache.
       const source="'use strict';const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const cloudReliefAmount="+cloudReliefAmount+";let lowPower=false;const document={createElement:()=>{const canvas=new OffscreenCanvas(1,1);canvas.getContext('2d',{willReadFrequently:true});return canvas;},body:{classList:{contains:()=>lowPower}}};const cloudBillowStamp="+cloudBillowStamp.toString()+";const createCloudSprite="+createCloudSprite.toString()+";onmessage=event=>{const job=event.data;try{lowPower=job.lowPower;const cloud=job.cloud;createCloudSprite(cloud,job.phase,{kind:job.kind,amount:job.amount},job.lightX);const bitmap=cloud.sprite.transferToImageBitmap();postMessage({bitmap,bounds:cloud.spriteBounds},[bitmap]);}catch(error){postMessage({error:String(error)});}};";
       try {
-        cloudTextureURL=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));cloudTextureWorker=new Worker(cloudTextureURL);
-        cloudTextureWorker.onmessage=event=>{
+        cloudTextureURL=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));const worker=cloudTextureWorker=new Worker(cloudTextureURL);
+        worker.onmessage=event=>{
+          if(cloudTextureWorker!==worker){event.data.bitmap?.close();return;}
           if(cloudTextureURL){URL.revokeObjectURL(cloudTextureURL);cloudTextureURL='';}
           if(event.data.error){fallbackCloudTexture();return;}
           const pending=cloudTexturePending;cloudTexturePending=null;
           if(pending)commitCloudTexture(pending,event.data.bitmap,event.data.bounds);else releaseCloudTexture(event.data.bitmap);
         };
-        cloudTextureWorker.onerror=()=>fallbackCloudTexture();
+        worker.onerror=()=>{if(cloudTextureWorker===worker)fallbackCloudTexture();};
       }catch(error){fallbackCloudTexture();return;}
     }
     try{cloudTextureWorker.postMessage({phase,kind:job.kind,amount:job.amount,lightX,lowPower,cloud:{sx:cloud.sx,sy:cloud.sy,seed:cloud.seed,morphology:cloud.morphology,rows:cloud.rows,fibers:cloud.fibers}});}
@@ -7916,9 +8065,8 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     const elapsedMs=cloudFront.lastDrawAt&&cloudFront.clock>cloudFront.lastDrawAt?Math.min(1000,cloudFront.clock-cloudFront.lastDrawAt):dt*16.67;
     cloudFront.lastDrawAt=cloudFront.clock;
     const paintDt=elapsedMs/16.67;
-    const override=window.__dashboardDeveloperSceneOverride;
-    const total=clamp(cloudiness,0,1), high=override?.active?boundedNumber(override.cloudHigh,total*100,0,100)/100:state.cloudHigh/100,
-      mid=override?.active?boundedNumber(override.cloudMid,total*100,0,100)/100:state.cloudMid/100, low=override?.active?boundedNumber(override.cloudLow,total*100,0,100)/100:state.cloudLow/100;
+    const coverage=cloudVisualState();
+    const total=clamp(cloudiness,0,1),high=coverage.cloudHigh/100,mid=coverage.cloudMid/100,low=coverage.cloudLow/100;
     const signature=total+':'+high+':'+mid+':'+low+':'+lowPower+':'+cloudFront.kind;
     if(signature!==cloudCoverageSignature) {
       cloudCoverageSignature=signature;
@@ -8024,7 +8172,7 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
   function precipitationAmount(rate) { return rate>0?clamp(100*(1-Math.exp(-Math.sqrt(rate)/2.8)),1,100):0; }
   function precipitationProfile(kind) {
     const override=window.__dashboardDeveloperSceneOverride, live=state.mode==='live'&&state.time!=='timeline'&&!override?.active;
-    const data=override?.active?(override.precipitationData??null):live?state.precipitationData:null, amount=override?.active?override.amount:state.amount;
+    const data=override?.active?(override.precipitationData??null):live?state.precipitationData:null, amount=override?.active?override.amount:state.time==='timeline'?weatherVisualState().amount:state.amount;
     const key=kind+':'+live+':'+amount+':'+(override?.active?override.windSpeed:state.windSpeed);
     if(precipitationProfileCache?.data===data&&precipitationProfileCache.key===key) return precipitationProfileCache.value;
     const windSpeed=override?.active?override.windSpeed:state.windSpeed;
@@ -8474,8 +8622,9 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     const dt = clamp(lastFrame?(now-lastFrame)/16.67:1, .1, 3.1); lastFrame = now;
     let precipitationFadeCompleted=false;
     try {
-    frameVisualContext={hour:NaN,weather:null,phase:null};
+    frameVisualContext={hour:NaN,weather:null,phase:null,clouds:null};
     frameVisualContext.hour=computeCurrentHour();
+    frameVisualContext.clouds=cloudVisualState();
     const requestedWeather=advanceCloudWeather(computeWeatherVisualState(),dt,now);
     const requestedKind=requestedWeather.amount>0&&(requestedWeather.kind==='rain'||requestedWeather.kind==='snow')?requestedWeather.kind:'none';
     if(requestedKind!=='none') {
@@ -8495,28 +8644,30 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     // Avoid synchronous full-canvas snapshots during weather or time transitions; they can stall rendering on large displays.
     // The live scene already animates continuously, so keep it running without a captured crossfade frame.
     lastWeatherVisualSignature=visualSignature;
-    const phase=solarPhase(),wind=windVector(),sceneOverride=window.__dashboardDeveloperSceneOverride,cloudAmount=sceneOverride?.active?sceneOverride.cloud:state.cloud,cloudiness=clamp(cloudAmount/100,0,1);
+    const phase=solarPhase(),wind=windVector(),coverage=cloudVisualState(),cloudiness=clamp(coverage.cloud/100,0,1);
     const atmosphereKey=phase+':'+weather.kind+':'+state.time+':'+state.reflectTime;
     if(now-lastAtmosphereAt>=100||atmosphereKey!==atmosphereSignature) {
-      setSky();updateGroundPalette(phase,weather,lastAtmosphereAt?now-lastAtmosphereAt:16.67);
+      const paletteDelta=lastAtmosphereAt?now-lastAtmosphereAt:16.67;
+      setSky();updateGroundPalette(phase,weather,paletteDelta);updateMountainPalette(phase,weather,paletteDelta);
       lastAtmosphereAt=now;atmosphereSignature=atmosphereKey;
     }
     const auroraPhase=['night','dawn','sunrise','sunset','bluehour'].includes(phase);
     scene.classList.toggle('aurora-enabled',state.aurora===true);
     scene.classList.toggle('aurora-visible',state.aurora===true&&auroraPhase);
     const grassSignature=`${phase}:${weather.kind}:${document.body.classList.contains('low-performance-mode')?'low':'full'}`;
-    if(grassSignature!==lastGrassPhase) { drawMountains(); drawGrass(); lastGrassPhase=grassSignature; }
+    if(grassSignature!==lastGrassPhase) { drawGrass(); lastGrassPhase=grassSignature; }
+    paintGrassTransition(now);
     const targetStarVisibility=phase==='night'?1:phase==='bluehour'?.38:0;
     if(phase==='day') { starVisibility=0; shootingStars=[]; nextShootingStarAt=0; lastStarRotationAt=0; }
     else starVisibility += (targetStarVisibility-starVisibility)*Math.min(1,dt/180);
-    const backgroundKey=phase+':'+weather.kind+':'+cloudiness+':'+(sceneOverride?.cloudHigh??state.cloudHigh)+':'+(sceneOverride?.cloudMid??state.cloudMid)+':'+(sceneOverride?.cloudLow??state.cloudLow);
+    const backgroundKey=phase+':'+weather.kind+':'+cloudiness+':'+coverage.cloudHigh+':'+coverage.cloudMid+':'+coverage.cloudLow;
     // Slow scenery is independent of the full-rate precipitation pass. Elapsed time preserves motion.
     const backdropInterval=lowPower?1000/15:weatherWorkScale<.8?50:1000/30;
     if(now-lastBackdropAt>=backdropInterval-.5||backgroundKey!==backdropSignature) {
       const backdropDt=lastBackdropAt?clamp((now-lastBackdropAt)/16.67,.1,8):dt;
       if(starVisibility>.003){starCtx.clearRect(0,0,width,height);drawNight(now,cloudiness,starVisibility);starsPainted=true;}
       else if(starsPainted){starCtx.clearRect(0,0,width,height);starsPainted=false;}
-      const cloudVisible=cloudiness>0||(sceneOverride?.cloudHigh??state.cloudHigh)>0||(sceneOverride?.cloudMid??state.cloudMid)>0||(sceneOverride?.cloudLow??state.cloudLow)>0||cloudFront.kind!=='none'||stormClouds.length>0||clouds.some(cloud=>cloud.opacity>.003);
+      const cloudVisible=cloudiness>0||coverage.cloudHigh>0||coverage.cloudMid>0||coverage.cloudLow>0||cloudFront.kind!=='none'||stormClouds.length>0||clouds.some(cloud=>cloud.opacity>.003);
       if(cloudVisible){cloudCtx.clearRect(0,0,width,height);drawClouds(wind,cloudiness,backdropDt);cloudsPainted=true;}
       else if(cloudsPainted){cloudCtx.clearRect(0,0,width,height);cloudsPainted=false;}
       lastBackdropAt=now;backdropSignature=backgroundKey;
@@ -8557,12 +8708,13 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
   }
   function stopWeatherFrameLoop() {
     resetLightning();
+    grassTransition.lastAt=0;
     weatherFrameRunning=false; weatherFrameGeneration++;
     if(weatherFrameRequestId!==null) { window.cancelAnimationFrame(weatherFrameRequestId); weatherFrameRequestId=null; }
     if(weatherFrameTimerId) { window.clearTimeout(weatherFrameTimerId); weatherFrameTimerId=0; }
   }
   function startWeatherFrameWatchdog() {
-    if(weatherFrameWatchdogId) return;
+    if(weatherFrameWatchdogId||document.documentElement.dataset.theme!=='weather') return;
     weatherFrameWatchdogId=window.setInterval(()=>{
       if(document.hidden||document.body.classList.contains('settings-open')||document.documentElement.dataset.theme!=='weather')return;
       const now=performance.now(), lastActivity=lastFrame||weatherFrameStartedAt;
@@ -8580,17 +8732,41 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     },3600000);
   }
   function stopWeatherDataRefresh() { if(weatherFetchIntervalId) { window.clearInterval(weatherFetchIntervalId); weatherFetchIntervalId=0; } }
+  function releaseWeatherResources() {
+    clearGrassTransition();grassTransition.painted=false;grassPaintKey='';lastGrassPhase='';
+    stopGrassPainter();
+    if(cloudTexturePending)cloudTexturePending.cloud.spriteBuilding=false;
+    cloudTexturePending=null;
+    if(cloudTextureWorker){cloudTextureWorker.terminate();cloudTextureWorker=null;}
+    if(cloudTextureURL){URL.revokeObjectURL(cloudTextureURL);cloudTextureURL='';}
+    for(const cloud of [...clouds,...stormClouds]) {
+      releaseCloudTexture(cloud.sprite);releaseCloudTexture(cloud.previousSprite);
+      cloud.sprite=null;cloud.previousSprite=null;cloud.spriteBuilding=false;
+    }
+    clouds=[];cloudLayers={high:[],mid:[],low:[]};stormClouds.length=0;cloudFront.kind='none';
+    cloudCoverageSignature='';grassGeometryCache={key:'',paths:null};mountainGeometryCache=null;mountainPaintKey='';
+    clearAccumulatedWeather();stars=[];shootingStars=[];
+    if(snowAtlas){snowAtlas.width=0;snowAtlas.height=0;snowAtlas=null;snowAtlasKey='';}
+    for(const slot of lightningPool){slot.canvas.width=0;slot.canvas.height=0;}
+    if(lightning.atlas){lightning.atlas.width=0;lightning.atlas.height=0;lightning.atlas=null;}
+    lightning.built=0;lightning.bag=[];lightning.lastVariant=-1;
+    for(const canvas of [starCanvas,celestialCanvas,cloudCanvas,mountainCanvas,grassCanvas,effectCanvas,pillCanvas]){canvas.width=0;canvas.height=0;}
+    width=0;height=0;
+    if(weatherFrameWatchdogId){window.clearInterval(weatherFrameWatchdogId);weatherFrameWatchdogId=0;}
+  }
   function persist() { try { localStorage.setItem('standbyWeather',JSON.stringify(state)); } catch (e) { console.warn('날씨 설정 저장 실패',e); } }
   function sync() {
     const assign = (id,value) => { const el=$(id); if(el) el.value=value; };
       state.location=localStorage.getItem('dashboardSchoolName')||'대륜고등학교';
-    assign('weather-mode',state.mode); assign('weather-kind',state.kind); assign('weather-time',state.time); assign('weather-timeline-duration',state.timelineDuration); assign('weather-rotation-speed',state.rotationSpeed); assign('weather-lat',state.lat); assign('weather-lon',state.lon); assign('weather-location',state.location);
+    assign('weather-mode',state.mode); assign('weather-kind',state.kind); assign('weather-timeline-kind',state.timelinePrecipitation); assign('weather-time',state.time); assign('weather-timeline-duration',state.timelineDuration); assign('weather-rotation-speed',state.rotationSpeed); assign('weather-lat',state.lat); assign('weather-lon',state.lon); assign('weather-location',state.location);
+    if ($('weather-kind-control')) $('weather-kind-control').hidden=state.time==='timeline';
+    if ($('weather-timeline-kind-control')) $('weather-timeline-kind-control').hidden=state.time!=='timeline';
     if ($('weather-timeline-controls')) $('weather-timeline-controls').hidden=state.time!=='timeline';
     if ($('weather-reflect-toggle')) $('weather-reflect-toggle').checked=state.reflectWeather;
     if ($('weather-time-reflect-toggle')) $('weather-time-reflect-toggle').checked=state.reflectTime;
     if ($('weather-aurora-toggle')) $('weather-aurora-toggle').checked=state.aurora;
     if ($('weather-rotation-value')) $('weather-rotation-value').textContent=state.rotationSpeed+'%';
-    const statusWeather=weatherVisualState(), statusCloud=state.cloud;
+    const statusWeather=weatherVisualState(), statusCloud=cloudVisualState().cloud;
     if ($('weather-status')) $('weather-status').textContent=`${localStorage.getItem('dashboardSchoolName')||'대륜고등학교'} · ${statusWeather.kind==='rain'?'비':statusWeather.kind==='snow'?'눈':'맑음'} · 구름 ${statusCloud}%`;
     if ($('sun-times')) $('sun-times').textContent=`일출 ${state.sunrise} · 일몰 ${state.sunset}`;
     if ($('weather-detail')) $('weather-detail').textContent=state.detail||'Open-Meteo 공개 날씨 API를 사용합니다.';
@@ -8646,7 +8822,7 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
     sync();
     if(document.documentElement.dataset.theme==='weather') startWeatherFrameLoop();
     startWeatherFrameWatchdog();
-    $('weather-mode')?.addEventListener('change',e=>{ weatherRequestId++; state.mode=e.target.value; if(state.mode==='live'){state.time='auto'; if($('weather-time')) $('weather-time').value='auto';} lastSkyValue=''; if(document.documentElement.dataset.theme==='weather'){setSky(true); drawMountains(); drawGrass();} persist(); if(state.mode==='live'&&document.documentElement.dataset.theme==='weather'){fetchWeather();startWeatherDataRefresh();}else stopWeatherDataRefresh(); });
+    $('weather-mode')?.addEventListener('change',e=>{ weatherRequestId++; state.mode=e.target.value; if(state.mode==='live'){state.time='auto'; if($('weather-time')) $('weather-time').value='auto';} lastSkyValue=''; if(document.documentElement.dataset.theme==='weather'){setSky(true); drawMountains(); drawGrass();} persist(); sync(); if(state.mode==='live'&&document.documentElement.dataset.theme==='weather'){fetchWeather();startWeatherDataRefresh();}else stopWeatherDataRefresh(); });
     $('weather-reflect-toggle')?.addEventListener('change',e=>{ weatherRequestId++;
       state.reflectWeather=e.target.checked;
       persist(); sync();
@@ -8668,6 +8844,7 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
       if($('weather-mode')) $('weather-mode').value='manual';
       lastSkyValue=''; /* The existing frame loop applies the weather once. */ persist(); sync();
     });
+    $('weather-timeline-kind')?.addEventListener('change',e=>{ state.timelinePrecipitation=e.target.value==='none'?'none':'auto'; lastSkyValue=''; persist(); sync(); });
     $('weather-time')?.addEventListener('change',e=>{ weatherRequestId++; state.time=e.target.value; state.mode='manual'; stopWeatherDataRefresh(); state.timelineStartedAt=state.time==='timeline'?Date.now():0; if($('weather-mode')) $('weather-mode').value='manual'; lastSkyValue=''; setSky(true); drawMountains(); drawGrass(); persist(); sync(); });
     $('weather-timeline-duration')?.addEventListener('change',e=>{ state.timelineDuration=clamp(Number(e.target.value)||120,1,1440); e.target.value=state.timelineDuration; if(state.time==='timeline') state.timelineStartedAt=Date.now(); lastSkyValue=''; setSky(true); drawMountains(); drawGrass(); persist(); sync(); });
     $('weather-rotation-speed')?.addEventListener('input',e=>{
@@ -8684,8 +8861,8 @@ body.low-performance-mode #weather-scene canvas{display:none}body.low-performanc
 
     document.addEventListener('fullscreenchange',()=>{ if(document.documentElement.dataset.theme==='weather') { window.setTimeout(resize,60); window.setTimeout(resize,240); } });
     window.addEventListener('standby-theme-change',event=>{
-      if(event.detail?.theme==='weather') { resize(); startWeatherFrameLoop(); if(state.mode==='live') { fetchWeather(); startWeatherDataRefresh(); } }
-      else { weatherRequestId++; stopWeatherFrameLoop(); stopWeatherDataRefresh(); document.body.classList.remove('weather-light-ink','weather-dark-ink'); }
+      if(event.detail?.theme==='weather') { resize(); startWeatherFrameLoop(); startWeatherFrameWatchdog(); if(state.mode==='live') { fetchWeather(); startWeatherDataRefresh(); } }
+      else { weatherRequestId++; stopWeatherFrameLoop(); stopWeatherDataRefresh(); releaseWeatherResources(); document.body.classList.remove('weather-light-ink','weather-dark-ink'); }
     });
     window.addEventListener('standby-settings-visibility-change',event=>{if(event.detail?.open)stopWeatherFrameLoop();else startWeatherFrameLoop();});
     document.addEventListener('visibilitychange',()=>{ if(document.hidden) stopWeatherFrameLoop(); else if(document.documentElement.dataset.theme==='weather') startWeatherFrameLoop(); });
