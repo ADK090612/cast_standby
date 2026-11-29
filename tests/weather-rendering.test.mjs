@@ -119,6 +119,88 @@ test('sun visibility still works when hidden terrain buffers are released in low
   assert.equal(context.visibleDiscArea(50,40,10),1);
 });
 
+test('sky interpolation keeps the current colors on retarget and ignores long hidden intervals',()=>{
+  const context={skyAppearance:{current:null},clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};vm.createContext(context);
+  vm.runInContext(sourceBetween('  function smoothSkyAppearance(', '  function smoothCloudCoverage('),context);
+  const day=[40,120,190,90,160,210,200,230,245,255,240,220,.12,.9],night=[7,19,41,21,38,65,38,51,74,94,145,224,.055,.45];
+  context.smoothSkyAppearance(day,0);
+  const initial=context.skyAppearance.current.slice();context.smoothSkyAppearance(night,0);
+  assert.deepEqual(context.skyAppearance.current,initial,'Changing the target must not replace the visible sky');
+  context.smoothSkyAppearance(night,60000);
+  for(let i=0;i<day.length;i++)assert.ok(Math.abs(context.skyAppearance.current[i]-day[i])<=Math.abs(night[i]-day[i])*.11);
+  const visible=context.skyAppearance.current.slice();context.smoothSkyAppearance(day,0);assert.deepEqual(context.skyAppearance.current,visible);
+  for(let i=0;i<300;i++)context.smoothSkyAppearance(day,50);
+  assert.deepEqual(Array.from(context.skyAppearance.current),day);
+});
+
+test('weak precipitation uses the same continuous solar palette on both sides of a phase boundary',()=>{
+  let phase='dawn',hour=6.25;
+  const context={window:{},state:{time:'timeline',reflectTime:true,sunrise:'06:00',sunset:'18:00'},solarPhase:()=>phase,currentHour:()=>hour,
+    weatherVisualState:()=>({kind:'rain',amount:.5}),timeNumber:value=>{const [h,m]=value.split(':').map(Number);return h+m/60;},clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};
+  vm.createContext(context);vm.runInContext(sourceBetween('  const skyPalettes =', '  function smoothSkyAppearance('),context);
+  const before=context.continuousSkyPalette();phase='sunrise';assert.deepEqual(context.continuousSkyPalette(),before);
+  context.state.time='auto';assert.deepEqual(context.continuousSkyPalette(),before);
+  hour=23.99999;const midnight=context.continuousSkyPalette();hour=.00001;
+  assert.deepEqual(context.continuousSkyPalette(),midnight);
+});
+
+test('cloud coverage changes gradually without mutating API or manual settings and pauses cleanly',()=>{
+  const context={cloudCoverageAppearance:{current:null,lastAt:0},clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};vm.createContext(context);
+  vm.runInContext(sourceBetween('  function smoothCloudCoverage(', '  function setSky('),context);
+  const dry={cloud:10,cloudHigh:5,cloudMid:10,cloudLow:15},cloudy={cloud:95,cloudHigh:60,cloudMid:80,cloudLow:95},saved=JSON.stringify(cloudy);
+  context.smoothCloudCoverage(dry,1000);context.smoothCloudCoverage(cloudy,1100);
+  assert.ok(context.cloudCoverageAppearance.current.cloud>10&&context.cloudCoverageAppearance.current.cloud<18);
+  const visible={...context.cloudCoverageAppearance.current};context.cloudCoverageAppearance.lastAt=0;
+  context.smoothCloudCoverage(cloudy,60000);assert.deepEqual(JSON.parse(JSON.stringify(context.cloudCoverageAppearance.current)),visible);
+  for(let now=60100;now<80100;now+=100)context.smoothCloudCoverage(cloudy,now);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.cloudCoverageAppearance.current)),cloudy);
+  assert.equal(JSON.stringify(cloudy),saved);
+});
+
+test('obsolete cloud worker results are discarded and interrupted color blends retain only bounded images',()=>{
+  let canvases=0;
+  const texture=(pixel=[.1,.2,.3,.5])=>({pixel,closed:0,close(){this.closed++;assert.equal(this.closed,1);}});
+  const old=texture([.4,.2,.1,.6]),current=texture([.1,.2,.5,.7]),cloud={sx:100,sy:50,sprite:current,previousSprite:old,colorBlend:.4,lastOpacity:.7,
+    spriteBounds:{left:-1,top:-1,width:2,height:2},previousBounds:{left:-2,top:-1,width:3,height:2},requestedTextureKey:'latest',spriteBuilding:true};
+  const context={clouds:[cloud],stormClouds:[],clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),document:{createElement(){
+    canvases++;const canvas={width:0,height:0,pixel:[0,0,0,0]};
+    const ctx={globalAlpha:1,globalCompositeOperation:'source-over',drawImage(source){
+      const pixel=source.pixel.map(value=>value*this.globalAlpha);
+      canvas.pixel=canvas.pixel.map((value,i)=>this.globalCompositeOperation==='destination-out'?value*(1-pixel[3])
+        :this.globalCompositeOperation==='lighter'?value+pixel[i]:pixel[i]+value*(1-pixel[3]));
+    }};
+    canvas.getContext=()=>ctx;return canvas;
+  }}};
+  vm.createContext(context);vm.runInContext(sourceBetween('  function releaseCloudTexture(', '  function fallbackCloudTexture('),context);
+  const stale=texture();context.commitCloudTexture({cloud,sx:100,sy:50,key:'obsolete'},stale,{});
+  assert.equal(stale.closed,1);assert.equal(cloud.sprite,current);assert.equal(canvases,0);assert.equal(current.closed,0);
+  const next=texture();context.commitCloudTexture({cloud,sx:100,sy:50,key:'latest',phase:'night',kind:'none',lightX:.25},next,cloud.spriteBounds);
+  assert.equal(cloud.sprite,next);assert.equal(cloud.colorBlend,0);assert.equal(canvases,1);
+  assert.equal(old.closed,1);assert.equal(current.closed,1);assert.equal(next.closed,0);
+  assert.ok(cloud.previousSprite.width<=640&&cloud.previousSprite.height<=224);
+  const t=context.cloudBlendProgress(.4),opacity=.7;
+  const expected=current.pixel.map((value,i)=>value*opacity*t+old.pixel[i]*opacity*(1-t)/(1-opacity*t)*(1-current.pixel[3]*opacity*t));
+  for(let i=0;i<4;i++)assert.ok(Math.abs(cloud.previousSprite.pixel[i]*opacity-expected[i])<1e-9,'Retargeting must preserve the visible premultiplied color and alpha');
+  context.releaseCloudTexture(cloud.previousSprite);context.releaseCloudTexture(cloud.sprite);
+  assert.equal(next.closed,1);assert.equal(cloud.previousSprite.width,0);
+});
+
+test('cloud color transitions ease in and out and never skip a second after resuming',()=>{
+  const previous={closed:0,close(){this.closed++;}},cloud={sx:100,sy:50,x:0,baseY:0,coverage:.5,opacity:1,colorBlend:0,
+    previousSprite:previous,previousBounds:{left:0,top:0,width:1,height:1},sprite:{},spriteBounds:{left:0,top:0,width:1,height:1},
+    morphology:'cumulus',geometryLowPower:false,geometryCoverage:.5,geometrySx:100,geometrySy:50,spritePhase:'day',spriteWeatherKind:'none',spriteLightX:.25,level:'low'};
+  const context={cloudColorTransitionDuration:3200,cloudTexturePending:null,cloudSpriteBuildBudget:0,cloudLayerProfiles:{low:{alpha:.9}},
+    cloudCtx:{drawImage(){}},clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};
+  vm.createContext(context);vm.runInContext(sourceBetween('  function releaseCloudTexture(', '  function fallbackCloudTexture(')
+    +sourceBetween('  function drawCloudSprite(', '  function drawClouds('),context);
+  assert.equal(context.cloudBlendProgress(0),0);assert.equal(context.cloudBlendProgress(1),1);
+  assert.ok(context.cloudBlendProgress(.1)<.1&&context.cloudBlendProgress(.9)>.9);
+  context.drawCloudSprite(cloud,'cumulus','day',{kind:'none'},.25,false,1,1,1000/16.67);
+  assert.ok(cloud.colorBlend<.04);
+  for(let i=0;i<33;i++)context.drawCloudSprite(cloud,'cumulus','day',{kind:'none'},.25,false,1,1,100/16.67);
+  assert.equal(previous.closed,1);assert.equal(cloud.previousSprite,null);
+});
+
 test('automatic API refresh stops after switching to manual mode',()=>{
   let callback,fetches=0,cleared=false;
   const context={state:{mode:'live'},document:{documentElement:{dataset:{theme:'weather'}}},weatherFetchIntervalId:0,fetchWeather:()=>fetches++,window:{setInterval:fn=>{callback=fn;return 1;},clearInterval:()=>{cleared=true;}}};
