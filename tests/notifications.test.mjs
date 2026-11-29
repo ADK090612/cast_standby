@@ -36,6 +36,28 @@ function controller({reduced=false,lowPerformance=false}={}) {
   }
   return {context,tick,pill,list,title,message,toggle,badge,timers,get renders(){return renders;}};
 }
+test('update actions invoke the existing controls once and dismiss only their own notification',()=>{
+  for(const action of ['install','later']){
+    const clicked=[],dismissed=[],refreshed=[],release={version:'2.8.1',build:'build-3',simulation:false},notification={id:'update-1',updateRelease:release,read:false};
+    const context={appNotifications:[notification,{id:'other',read:false}],document:{getElementById:id=>({click(){clicked.push(id);}})},
+      updateNotificationReleaseAvailable:value=>value===release,updateNotificationContent:value=>refreshed.push(value.id),
+      dismissNotification:id=>dismissed.push(id),refreshUpdateNotificationActions(){}};
+    vm.createContext(context);vm.runInContext(functionSource('runUpdateNotificationAction'),context);
+    context.runUpdateNotificationAction('update-1',action);context.runUpdateNotificationAction('update-1',action);
+    assert.deepEqual(clicked,[action==='install'?'install-update-btn':'remind-later-btn']);assert.deepEqual(dismissed,['update-1']);assert.deepEqual(refreshed,['update-1']);
+    assert.equal(notification.read,true);assert.equal(context.appNotifications[1].read,false);
+  }
+});
+
+test('stale update actions cannot trigger installation or snoozing',()=>{
+  let clicks=0,dismisses=0,refreshes=0;
+  const context={appNotifications:[{id:'stale',updateRelease:{version:'2.8.0',build:'old'}}],document:{getElementById:()=>({click(){clicks++;}})},
+    updateNotificationReleaseAvailable:()=>false,updateNotificationContent(){},dismissNotification(){dismisses++;},refreshUpdateNotificationActions(){refreshes++;}};
+  vm.createContext(context);vm.runInContext(functionSource('runUpdateNotificationAction'),context);
+  for(const action of ['install','later'])context.runUpdateNotificationAction('stale',action);
+  assert.equal(clicks,0);assert.equal(dismisses,0);assert.equal(refreshes,2);
+});
+
 test('a new alert previews only itself and starts its exit after three seconds',()=>{
   const {context:c,tick,pill,title,message}=controller();
   c.addCustomNotification('meal','이전 알림','이전 내용');

@@ -35,21 +35,23 @@ for(const [name,remote,expected] of [
 ])test(name,()=>assert.equal(helpers.releaseUpdateAvailable(local,remote),expected));
 
 function checkController({remote=remoteMarkup(),auto=true,snooze='0',offline=false}={}){
-  const nodes=new Map(),alerts=[],scheduled=[];let requests=0,cancelled=0;
+  const nodes=new Map(),alerts=[],scheduled=[],notifications=[];let requests=0,cancelled=0;
   function node(){const classes=new Set(['hidden']);return {textContent:'',classList:{add:(...names)=>names.forEach(n=>classes.add(n)),remove:(...names)=>names.forEach(n=>classes.delete(n)),contains:name=>classes.has(name)},getAttribute(){},querySelector:()=>node()};}
   for(const id of ['app-version-text','app-build-number','update-status-text','install-update-btn'])nodes.set(id,node());
   nodes.get('app-version-text').getAttribute=()=>local.version;nodes.get('app-build-number').getAttribute=()=>local.build;
-  const context={developerUpdateSimulationActive:false,updateCheckGeneration:0,document:{getElementById:id=>nodes.get(id)},localStorage:{getItem:()=>snooze},UPDATE_URL:'https://example.test/',updateNotification:node(),updateNotificationHeader:node(),
-    fetch:async()=>{requests++;if(offline)throw Error('offline');return {ok:true,text:async()=>remote};},console:{error(){}},alert:message=>alerts.push(message),isAutoUpdateEnabled:()=>auto,scheduleAutoUpdate:(...args)=>scheduled.push(args),cancelScheduledAutoUpdate:()=>cancelled++};
+  const context={developerUpdateSimulationActive:false,detectedUpdateRelease:null,updateCheckGeneration:0,document:{getElementById:id=>nodes.get(id)},localStorage:{getItem:()=>snooze},UPDATE_URL:'https://example.test/',REPO_URL:'https://example.test/repo',updateNotification:node(),updateNotificationHeader:node(),
+    fetch:async()=>{requests++;if(offline)throw Error('offline');return {ok:true,text:async()=>remote};},console:{error(){}},alert:message=>alerts.push(message),isAutoUpdateEnabled:()=>auto,scheduleAutoUpdate:(...args)=>scheduled.push(args),cancelScheduledAutoUpdate:()=>cancelled++,
+    addCustomNotification(type,title,message,url,settingsView,options){const notification={type,title,message,url,settingsView,...options};notifications.push(notification);return notification;},refreshUpdateNotificationActions(){}};
   const start=html.indexOf('        async function checkForUpdates('),end=html.indexOf('\n        updateNotificationHeader.addEventListener',start);
   vm.createContext(context);vm.runInContext(helperSource+html.slice(start,end),context);
-  return {context,nodes,alerts,scheduled,get requests(){return requests;},get cancelled(){return cancelled;}};
+  return {context,nodes,alerts,scheduled,notifications,get requests(){return requests;},get cancelled(){return cancelled;}};
 }
 
 test('a newer build takes the existing manual install and auto-update route',async()=>{
   const c=checkController();await c.context.checkForUpdates(true);
   assert.equal(c.nodes.get('install-update-btn').classList.contains('hidden'),false);assert.equal(c.scheduled.length,1);assert.deepEqual(c.scheduled[0],['2.8.0','Ko-Kr-Daeryun-hs-v.2.8.0-5']);
-  assert.ok(c.alerts[0].includes('2.8.0-5'));assert.ok(c.alerts[0].includes('1시간'));assert.ok(c.nodes.get('update-status-text').textContent.includes('빌드'));
+  assert.ok(c.notifications[0].message.includes('2.8.0-5'));assert.ok(c.notifications[0].message.includes('1시간'));assert.ok(c.nodes.get('update-status-text').textContent.includes('빌드'));
+  assert.equal(c.notifications[0].settingsView,'update');assert.deepEqual(JSON.parse(JSON.stringify(c.notifications[0].updateRelease)),{version:'2.8.0',build:'Ko-Kr-Daeryun-hs-v.2.8.0-5',simulation:false});
 });
 
 test('automatic detection displays the existing banner and honors disabled automatic installation',async()=>{
@@ -85,6 +87,7 @@ test('virtual build comparison uses the actual detection flow without a network 
   await c.context.checkForUpdates(false,{remote:{version:local.version,build:'Ko-Kr-Daeryun-hs-v.2.8.0-5'},force:true,delayMs:10000});
   assert.equal(c.requests,0);assert.equal(c.scheduled.length,1);assert.equal(c.scheduled[0][2].simulation,true);assert.equal(c.scheduled[0][2].delayMs,10000);
   assert.equal(c.nodes.get('install-update-btn').classList.contains('hidden'),false);
+  assert.ok(c.notifications[0].message.includes('10초'));assert.equal(c.notifications[0].updateRelease.simulation,true);
   await c.context.checkForUpdates();assert.equal(c.requests,0,'Live polls stay idle during a simulation');
 });
 test('matching and older virtual releases do not schedule forced installation',async()=>{
@@ -98,6 +101,20 @@ test('a live response started before simulation cannot overwrite the simulated r
   c.context.updateCheckGeneration++;c.context.developerUpdateSimulationActive=true;resolve({ok:true,text:async()=>remoteMarkup()});await request;
   assert.equal(c.scheduled.length,0);assert.equal(c.nodes.get('install-update-btn').classList.contains('hidden'),true);
 });
+test('update notification controls match the detected release and simulation state',()=>{
+  const c=checkController(),button=c.nodes.get('install-update-btn');button.classList.remove('hidden');
+  Object.assign(c.context,{detectedUpdateRelease:{version:'2.8.1',build:'build-3'},developerUpdateTarget:{version:'99.0.0',build:'test'},developerUpdatePhase:'countdown'});
+  vm.runInContext(source('updateNotificationReleaseAvailable'),c.context);
+  const current={version:'2.8.1',build:'build-3',simulation:false},simulated={version:'99.0.0',build:'test',simulation:true};
+  assert.equal(c.context.updateNotificationReleaseAvailable(current),true);
+  assert.equal(c.context.updateNotificationReleaseAvailable({...current,build:'build-2'}),false);
+  assert.equal(c.context.updateNotificationReleaseAvailable(null),false);
+  button.disabled=true;assert.equal(c.context.updateNotificationReleaseAvailable(current),false);button.disabled=false;
+  c.context.developerUpdateSimulationActive=true;
+  assert.equal(c.context.updateNotificationReleaseAvailable(current),false);assert.equal(c.context.updateNotificationReleaseAvailable(simulated),true);
+  c.context.developerUpdatePhase='preparing';assert.equal(c.context.updateNotificationReleaseAvailable(simulated),false);
+});
+
 function scheduler({auto=false}={}){
   let now=1000,next=0,reloads=0;const timers=new Map(),nodes=new Map();
   function node(){const classes=new Set();return {textContent:'',disabled:false,style:{},classList:{add:(...x)=>x.forEach(y=>classes.add(y)),remove:(...x)=>x.forEach(y=>classes.delete(y)),contains:x=>classes.has(x)},querySelector(){return node();}};}
