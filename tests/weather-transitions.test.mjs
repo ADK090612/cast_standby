@@ -83,7 +83,7 @@ test('star visibility follows twilight continuously and fades gradually across i
 });
 
 test('night moon has a sky-colored shade and a rotated bright limb with a projected elliptical terminator',()=>{
- const paths=[],rotations=[],ctx={save(){},restore(){},translate(){},rotate(angle){rotations.push(angle);},beginPath(){},arc(...args){paths.push(['arc',...args]);},ellipse(...args){paths.push(['ellipse',...args]);},lineTo(){},closePath(){},fill(){paths.push(['fill',this.fillStyle]);}};
+ const paths=[],rotations=[],ctx={globalAlpha:1,save(){},restore(){},translate(){},rotate(angle){rotations.push(angle);},beginPath(){},arc(...args){paths.push(['arc',...args]);},ellipse(...args){paths.push(['ellipse',...args]);},lineTo(){},closePath(){},fill(){paths.push(['fill',this.fillStyle]);}};
  const c={clamp,celestialCtx:ctx,moonShadowColor:()=> '#152641'};vm.createContext(c);vm.runInContext(source('  function drawMoonDisc(', '  function drawCelestial('),c);
  c.drawMoonDisc(10,20,8,.25,Math.PI/3);
  assert.deepEqual(rotations,[Math.PI/3]);assert.deepEqual(paths.filter(p=>p[0]==='fill').map(p=>p[1]),['#152641','#f5f6f8']);
@@ -101,14 +101,6 @@ test('the shaded Moon samples the visible sky gradients and brightness without p
  const before=c.moonShadowColor(720,378);c.skyAppearance.current[13]=.4;
  assert.notEqual(c.moonShadowColor(720,378),before);
  c.skyAppearance.current[0]=200;assert.notEqual(c.moonShadowColor(0,0),'#081018');
-});
-
-test('the Moon lighting direction follows the projected Sun continuously through midnight',()=>{
- const c={width:1440,height:900,state:{sunrise:'06:00',sunset:'18:00'},clamp,timeNumber:v=>Number(v.slice(0,2)),solarDayProgress:()=>null};vm.createContext(c);
- vm.runInContext(source('  function moonLightDirection(', '  function drawMoonDisc('),c);
- const dusk=c.moonLightDirection(20,720,200),dawn=c.moonLightDirection(4,720,200);
- assert.ok(Math.cos(dusk)>0&&Math.cos(dawn)<0);assert.ok(Math.sin(dusk)>0&&Math.sin(dawn)>0);
- assert.ok(Math.abs(c.moonLightDirection(23.999,720,200)-c.moonLightDirection(.001,720,200))<.001);
 });
 
 test('Moon daylight appearance eases through sunrise, retargets from the visible tone and pauses safely',()=>{
@@ -135,7 +127,7 @@ test('clock formatters are reused within a fixed bound and retain locale, zone a
 
 test('leaving weather releases star/snow backing stores and cloud fallback working memory',()=>{
  const star={width:480,height:48},snow={width:480,height:320};
- const c={cachedStarAtlas:{canvas:star},snowAtlas:snow,snowAtlasKey:'night',createCloudSprite:Object.assign(()=>{},{scratch:{field:new Float32Array(1000)}}),cloudBillowStamp:Object.assign(()=>{},{cache:new Map([['color',new Uint8Array(4096)]])})};
+ const c={cachedStarAtlas:{canvas:star},snowAtlas:snow,snowAtlasKey:'night',createCloudSprite:Object.assign(()=>{},{scratch:{field:new Float32Array(1000)}}),cloudBillowStamp:Object.assign(()=>{},{cache:new Map([['color',new Uint8Array(4096)]])}),createCloudOcclusionMask:()=>{}};
  vm.createContext(c);vm.runInContext(source('  function releaseWeatherAtlases(', '  function starVisibilityTarget('),c);
  c.releaseWeatherAtlases();assert.equal(star.width+star.height+snow.width+snow.height,0);
  assert.equal(c.cachedStarAtlas,null);assert.equal(c.snowAtlas,null);assert.equal(c.snowAtlasKey,'');
@@ -148,7 +140,7 @@ test('clock ticks skip identical DOM writes while seconds, date and preference c
  const element=()=>{let text='';return {hidden:false,style:{setProperty(){},removeProperty(){}},get textContent(){return text;},set textContent(value){text=value;writes++;}};};
  const elements=Object.fromEntries(['simple-weather-clock','simple-weather-time','simple-weather-date','weather-modern-time','weather-modern-seconds','weather-modern-date'].map(id=>[id,element()]));
  const times=[element(),element()],dates=[element(),element()];
- const c={Map,Intl,prunePastSchedules(){},getDeveloperNow:()=>now,developerTimeZone:'Asia/Seoul',getComputedStyle:()=>({display:'none'}),
+ const c={Map,Intl,window:{},prunePastSchedules(){},getDeveloperNow:()=>now,developerTimeZone:'Asia/Seoul',getComputedStyle:()=>({display:'none'}),
   readClockPreferences:()=>({timeFormat:format,dateFormat:'ko'}),timeElement:element(),dateElement:element(),auxTimeElems:()=>times,auxDateElems:()=>dates,updateSimpleSchedulePills(){},document:{documentElement:{dataset:{weatherDesign:'default'}},getElementById:id=>elements[id]}};
  vm.createContext(c);vm.runInContext(source('        const clockDateFormatters=', '        clockFontSelect?.addEventListener(')+source('        function updateTime() {','        function toggleCardBlur('),c);
  c.updateTime();const original=c.dateElement.textContent;writes=0;c.updateTime();assert.equal(writes,0);
@@ -156,6 +148,8 @@ test('clock ticks skip identical DOM writes while seconds, date and preference c
  now=new Date(now.getTime()+1000);c.updateTime();assert.equal(c.dateElement.textContent,'2026년 11월 30일');
  format='hm';c.updateTime();assert.equal(c.timeElement.textContent,now.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'}));
  c.document.documentElement.dataset.weatherDesign='simple';c.updateTime();assert.equal(elements['simple-weather-time'].textContent,now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'}));
+ c.window.__dashboardWeatherDisplayDate=()=>new Date('2026-12-07T00:00+09:00');c.updateTime();assert.equal(elements['simple-weather-date'].textContent,'2026년 12월 07일');
+ c.window.__dashboardWeatherDisplayDate=()=>null;c.updateTime();assert.equal(elements['simple-weather-date'].textContent,'2026년 11월 30일');
 });
 
 test('broadcast polling avoids unchanged storage writes while a due event is saved and queued once',()=>{

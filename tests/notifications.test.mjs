@@ -90,10 +90,16 @@ test('repeated hide does not extend exit and an immediate handoff cancels its ti
   c.addCustomNotification('general','다음','다음');tick(3000);c.showAllNotifications();assert.equal(pill.hidden,true);assert.equal(c.notificationPillCloseTimer,null);tick(500);assert.ok(c.notificationListIsOpen());
 });
 
-test('preview uses immediate hiding with reduced motion or low performance',()=>{
-  for(const options of [{reduced:true},{lowPerformance:true}]){
+test('preview uses immediate hiding with reduced motion',()=>{
+  for(const options of [{reduced:true},{reduced:true,lowPerformance:true}]){
     const {context:c,tick,pill,timers}=controller(options);c.addCustomNotification('general','알림','내용');tick(3000);assert.equal(pill.hidden,true);assert.equal(timers.size,0);
   }
+});
+
+test('low-performance mode preserves the normal notification exit animation',()=>{
+  const {context:c,tick,pill}=controller({lowPerformance:true});c.addCustomNotification('general','알림','내용');
+  tick(3000);assert.equal(pill.hidden,false);assert.ok(pill.classList.contains('notification-preview-closing'));
+  tick(419);assert.equal(pill.hidden,false);tick(1);assert.equal(pill.hidden,true);
 });
 
 test('opening history marks retained alerts as read and restores the handle',()=>{

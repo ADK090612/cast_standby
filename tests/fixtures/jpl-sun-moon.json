@@ -1,0 +1,369 @@
+{
+  "source": "NASA/JPL Horizons API",
+  "retrieved": "2026-11-30",
+  "coordinateSystem": "Earth topocentric, apparent azimuth/elevation without atmospheric refraction (AIRLESS), degrees; fraction lit at observing site",
+  "queries": [
+    {
+      "site": "Daegu",
+      "body": "Moon",
+      "url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=301&OBJ_DATA=NO&MAKE_EPHEM=YES&EPHEM_TYPE=OBSERVER&CENTER=coord%40399&COORD_TYPE=GEODETIC&SITE_COORD=128.6014%2C35.8714%2C0&TLIST=2461119.625%0A2461212.625%0A2461353.7916666665%0A2461369.125%0A2461374.5%0A2461374.625%0A2461375.125%0A2461395.625&QUANTITIES=4%2C10&APPARENT=AIRLESS&CSV_FORMAT=YES&EXTRA_PREC=YES"
+    },
+    {
+      "site": "Daegu",
+      "body": "Sun",
+      "url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=10&OBJ_DATA=NO&MAKE_EPHEM=YES&EPHEM_TYPE=OBSERVER&CENTER=coord%40399&COORD_TYPE=GEODETIC&SITE_COORD=128.6014%2C35.8714%2C0&TLIST=2461119.625%0A2461212.625%0A2461353.7916666665%0A2461369.125%0A2461374.5%0A2461374.625%0A2461375.125%0A2461395.625&QUANTITIES=4%2C10&APPARENT=AIRLESS&CSV_FORMAT=YES&EXTRA_PREC=YES"
+    },
+    {
+      "site": "Sydney",
+      "body": "Sun",
+      "url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=10&OBJ_DATA=NO&MAKE_EPHEM=YES&EPHEM_TYPE=OBSERVER&CENTER=coord%40399&COORD_TYPE=GEODETIC&SITE_COORD=151.2093%2C-33.8688%2C0&TLIST=2461212.5833333335%0A2461375%0A2461395.5833333335&QUANTITIES=4%2C10&APPARENT=AIRLESS&CSV_FORMAT=YES&EXTRA_PREC=YES"
+    },
+    {
+      "site": "Sydney",
+      "body": "Moon",
+      "url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=301&OBJ_DATA=NO&MAKE_EPHEM=YES&EPHEM_TYPE=OBSERVER&CENTER=coord%40399&COORD_TYPE=GEODETIC&SITE_COORD=151.2093%2C-33.8688%2C0&TLIST=2461212.5833333335%0A2461375%0A2461395.5833333335&QUANTITIES=4%2C10&APPARENT=AIRLESS&CSV_FORMAT=YES&EXTRA_PREC=YES"
+    },
+    {
+      "site": "Tromso",
+      "body": "Moon",
+      "url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=301&OBJ_DATA=NO&MAKE_EPHEM=YES&EPHEM_TYPE=OBSERVER&CENTER=coord%40399&COORD_TYPE=GEODETIC&SITE_COORD=18.9553%2C69.6492%2C0&TLIST=2461212.5%0A2461213%0A2461396&QUANTITIES=4%2C10&APPARENT=AIRLESS&CSV_FORMAT=YES&EXTRA_PREC=YES"
+    },
+    {
+      "site": "Tromso",
+      "body": "Sun",
+      "url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=10&OBJ_DATA=NO&MAKE_EPHEM=YES&EPHEM_TYPE=OBSERVER&CENTER=coord%40399&COORD_TYPE=GEODETIC&SITE_COORD=18.9553%2C69.6492%2C0&TLIST=2461212.5%0A2461213%0A2461396&QUANTITIES=4%2C10&APPARENT=AIRLESS&CSV_FORMAT=YES&EXTRA_PREC=YES"
+    },
+    {
+      "site": "Quito",
+      "body": "Sun",
+      "url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=10&OBJ_DATA=NO&MAKE_EPHEM=YES&EPHEM_TYPE=OBSERVER&CENTER=coord%40399&COORD_TYPE=GEODETIC&SITE_COORD=-78.4678%2C-0.1807%2C0&TLIST=2461120.1666666665%0A2461306.9166666665&QUANTITIES=4%2C10&APPARENT=AIRLESS&CSV_FORMAT=YES&EXTRA_PREC=YES"
+    },
+    {
+      "site": "Quito",
+      "body": "Moon",
+      "url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=301&OBJ_DATA=NO&MAKE_EPHEM=YES&EPHEM_TYPE=OBSERVER&CENTER=coord%40399&COORD_TYPE=GEODETIC&SITE_COORD=-78.4678%2C-0.1807%2C0&TLIST=2461120.1666666665%0A2461306.9166666665&QUANTITIES=4%2C10&APPARENT=AIRLESS&CSV_FORMAT=YES&EXTRA_PREC=YES"
+    }
+  ],
+  "samples": [
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Moon",
+      "date": "2026-03-20T03:00:00Z",
+      "azimuth": 141.871850574,
+      "altitude": 56.200434572,
+      "illumination": 0.0155216
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Moon",
+      "date": "2026-06-21T03:00:00Z",
+      "azimuth": 89.527009987,
+      "altitude": 2.406726895,
+      "illumination": 0.4271931
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Moon",
+      "date": "2026-11-09T07:00:00Z",
+      "azimuth": 234.126462656,
+      "altitude": 8.907080486,
+      "illumination": 0.0025238
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Moon",
+      "date": "2026-11-24T15:00:00Z",
+      "azimuth": 169.752794094,
+      "altitude": 79.291036241,
+      "illumination": 0.9982749
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Moon",
+      "date": "2026-11-30T00:00:00Z",
+      "azimuth": 259.941188134,
+      "altitude": 37.192448634,
+      "illumination": 0.6428229000000001
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Moon",
+      "date": "2026-11-30T03:00:00Z",
+      "azimuth": 285.013867021,
+      "altitude": 1.680094753,
+      "illumination": 0.6299817999999999
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Moon",
+      "date": "2026-11-30T15:00:00Z",
+      "azimuth": 81.687526828,
+      "altitude": 5.947924968,
+      "illumination": 0.5623649000000001
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Moon",
+      "date": "2026-12-21T03:00:00Z",
+      "azimuth": 38.915019943,
+      "altitude": -22.094205701,
+      "illumination": 0.8774346
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Sun",
+      "date": "2026-03-20T03:00:00Z",
+      "azimuth": 166.107208398,
+      "altitude": 53.118181698,
+      "illumination": 1
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Sun",
+      "date": "2026-06-21T03:00:00Z",
+      "azimuth": 152.701524437,
+      "altitude": 76.231119812,
+      "illumination": 1
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Sun",
+      "date": "2026-11-09T07:00:00Z",
+      "azimuth": 236.487188417,
+      "altitude": 14.165494121,
+      "illumination": 1
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Sun",
+      "date": "2026-11-24T15:00:00Z",
+      "azimuth": 349.152328876,
+      "altitude": -74.52060829,
+      "illumination": 1
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Sun",
+      "date": "2026-11-30T00:00:00Z",
+      "azimuth": 133.427750044,
+      "altitude": 16.456410867,
+      "illumination": 1
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Sun",
+      "date": "2026-11-30T03:00:00Z",
+      "azimuth": 176.118279187,
+      "altitude": 32.404030421,
+      "illumination": 1
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Sun",
+      "date": "2026-11-30T15:00:00Z",
+      "azimuth": 346.64356331,
+      "altitude": -75.497501226,
+      "illumination": 1
+    },
+    {
+      "site": "Daegu",
+      "lat": 35.8714,
+      "lon": 128.6014,
+      "body": "Sun",
+      "date": "2026-12-21T03:00:00Z",
+      "azimuth": 173.753243522,
+      "altitude": 30.431895848,
+      "illumination": 1
+    },
+    {
+      "site": "Sydney",
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "body": "Sun",
+      "date": "2026-06-21T02:00:00Z",
+      "azimuth": 359.152117492,
+      "altitude": 32.686708014,
+      "illumination": 1
+    },
+    {
+      "site": "Sydney",
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "body": "Sun",
+      "date": "2026-11-30T12:00:00Z",
+      "azimuth": 207.762421855,
+      "altitude": -29.199431547,
+      "illumination": 1
+    },
+    {
+      "site": "Sydney",
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "body": "Sun",
+      "date": "2026-12-21T02:00:00Z",
+      "azimuth": 351.222236367,
+      "altitude": 79.4546757,
+      "illumination": 1
+    },
+    {
+      "site": "Sydney",
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "body": "Moon",
+      "date": "2026-06-21T02:00:00Z",
+      "azimuth": 81.940328764,
+      "altitude": 6.281732263,
+      "illumination": 0.4191777
+    },
+    {
+      "site": "Sydney",
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "body": "Moon",
+      "date": "2026-11-30T12:00:00Z",
+      "azimuth": 91.392277317,
+      "altitude": -23.928595913,
+      "illumination": 0.5795173
+    },
+    {
+      "site": "Sydney",
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "body": "Moon",
+      "date": "2026-12-21T02:00:00Z",
+      "azimuth": 93.342813698,
+      "altitude": -47.509964954,
+      "illumination": 0.8759739999999999
+    },
+    {
+      "site": "Tromso",
+      "lat": 69.6492,
+      "lon": 18.9553,
+      "body": "Moon",
+      "date": "2026-06-21T00:00:00Z",
+      "azimuth": 298.558061852,
+      "altitude": -7.72398939,
+      "illumination": 0.4068854
+    },
+    {
+      "site": "Tromso",
+      "lat": 69.6492,
+      "lon": 18.9553,
+      "body": "Moon",
+      "date": "2026-06-21T12:00:00Z",
+      "azimuth": 112.492937275,
+      "altitude": 7.192707575,
+      "illumination": 0.463852
+    },
+    {
+      "site": "Tromso",
+      "lat": 69.6492,
+      "lon": 18.9553,
+      "body": "Moon",
+      "date": "2026-12-21T12:00:00Z",
+      "azimuth": 53.691000369,
+      "altitude": 11.283409556,
+      "illumination": 0.9037958
+    },
+    {
+      "site": "Tromso",
+      "lat": 69.6492,
+      "lon": 18.9553,
+      "body": "Sun",
+      "date": "2026-06-21T00:00:00Z",
+      "azimuth": 16.99486536,
+      "altitude": 4.03380602,
+      "illumination": 1
+    },
+    {
+      "site": "Tromso",
+      "lat": 69.6492,
+      "lon": 18.9553,
+      "body": "Sun",
+      "date": "2026-06-21T12:00:00Z",
+      "azimuth": 203.256737115,
+      "altitude": 42.491953402,
+      "illumination": 1
+    },
+    {
+      "site": "Tromso",
+      "lat": 69.6492,
+      "lon": 18.9553,
+      "body": "Sun",
+      "date": "2026-12-21T12:00:00Z",
+      "azimuth": 197.82677302,
+      "altitude": -4.132760899,
+      "illumination": 1
+    },
+    {
+      "site": "Quito",
+      "lat": -0.1807,
+      "lon": -78.4678,
+      "body": "Sun",
+      "date": "2026-03-20T16:00:00Z",
+      "azimuth": 89.453102426,
+      "altitude": 69.683700412,
+      "illumination": 1
+    },
+    {
+      "site": "Quito",
+      "lat": -0.1807,
+      "lon": -78.4678,
+      "body": "Sun",
+      "date": "2026-09-23T10:00:00Z",
+      "azimuth": 90.221427763,
+      "altitude": -16.569858491,
+      "illumination": 1
+    },
+    {
+      "site": "Quito",
+      "lat": -0.1807,
+      "lon": -78.4678,
+      "body": "Moon",
+      "date": "2026-03-20T16:00:00Z",
+      "azimuth": 71.621899816,
+      "altitude": 49.304436102,
+      "illumination": 0.0369235
+    },
+    {
+      "site": "Quito",
+      "lat": -0.1807,
+      "lon": -78.4678,
+      "body": "Moon",
+      "date": "2026-09-23T10:00:00Z",
+      "azimuth": 253.684801293,
+      "altitude": -20.358031846,
+      "illumination": 0.8816401
+    }
+  ]
+}

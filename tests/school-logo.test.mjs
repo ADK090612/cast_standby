@@ -23,6 +23,18 @@ test('dark and bright composed pill backgrounds select legible school wordmarks'
   assert.equal(helpers.schoolLogoTextShouldBeWhite([0,0,0,.9],[255,255,255]),true);
 });
 
+test('low-mode broadcast pills replace true black and choose readable text without changing saved colors',()=>{
+  vm.runInContext(source('broadcastColor')+source('lowPerformancePillPalette'),helpers);
+  const rgb=color=>[1,3,5].map(index=>parseInt(color.slice(index,index+2),16));
+  for(const background of ['#000000','#1f242a','#ffffff','#f4f5f6','#808080','#2563eb','#d97706'])for(const text of ['#000000','#ffffff',background]){
+    const actual=helpers.lowPerformancePillPalette(background,text),a=helpers.luminanceFromRgb(...rgb(actual.background)),b=helpers.luminanceFromRgb(...rgb(actual.text));
+    assert.notEqual(actual.background,'#000000');assert.equal(actual.background,background==='#000000'?'#1f242a':background);
+    assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5);
+  }
+  assert.equal(helpers.schoolLogoTextShouldBeWhite([31,36,42,1],[255,255,255]),true);
+  assert.equal(helpers.schoolLogoTextShouldBeWhite([244,245,246,1],[0,0,0]),false);
+});
+
 test('a luminance hysteresis band avoids toggling near the contrast boundary',()=>{
   assert.equal(helpers.schoolLogoTextShouldBeWhite([0,0,0,0],[118,118,118],'white'),true);
   assert.equal(helpers.schoolLogoTextShouldBeWhite([0,0,0,0],[118,118,118],'original'),false);

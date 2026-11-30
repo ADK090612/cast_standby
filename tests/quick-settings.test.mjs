@@ -63,12 +63,18 @@ test('reopening cancels stale exit callbacks and repeated close does not extend 
   c.closeQuickSettings();tick(200);c.closeQuickSettings();assert.equal(timers.size,1);tick(220);assert.equal(panel.hidden,true);
 });
 
-test('panel handoffs and reduced-motion or low-performance modes leave no exit timer',()=>{
+test('panel handoffs and reduced motion leave no exit timer in either performance mode',()=>{
   for(const options of [{},{reduced:true},{lowPerformance:true}]){
     const {context:c,panel,timers}=panelController(options);c.showQuickSettings();c.closeQuickSettings(false,true);
     assert.equal(panel.hidden,true);assert.equal(timers.size,0);
-    if(options.reduced||options.lowPerformance){c.showQuickSettings();c.closeQuickSettings();assert.equal(panel.hidden,true);assert.equal(timers.size,0);}
+    if(options.reduced){c.showQuickSettings();c.closeQuickSettings();assert.equal(panel.hidden,true);assert.equal(timers.size,0);}
   }
+});
+
+test('low-performance mode preserves the normal quick-settings exit animation',()=>{
+  const {context:c,panel,tick}=panelController({lowPerformance:true});c.showQuickSettings();c.closeQuickSettings();
+  assert.equal(panel.hidden,false);assert.equal(panel.inert,true);assert.ok(panel.classList.contains('is-closing'));
+  tick(419);assert.equal(panel.hidden,false);tick(1);assert.equal(panel.hidden,true);
 });
 
 test('version, build, release notes and offline metadata agree',async()=>{

@@ -5,6 +5,9 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import vm from 'node:vm';
+import {createRequire} from 'node:module';
+
+const astronomy=createRequire(import.meta.url)('../adk-astronomy.js');
 
 const root=new URL('../',import.meta.url);
 const html=await readFile(new URL('index.html',root),'utf8');
@@ -19,7 +22,7 @@ function nightScene(phase='night',amount=50,visibility=1) {
   // A night pass must never touch the independent, sometimes idle cloud canvas.
   const cloudCtx=new Proxy({},{get(){throw Error('Night pass wrote into the cloud layer');}});
   const context={starCtx,cloudCtx,width:1440,height:900,solarPhase:()=>phase,weatherVisualState:()=>({kind:amount>0?'snow':'none',amount}),clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),
-    lastStarRotationAt:0,starRotation:0,state:{rotationSpeed:0},document:{body:{classList:{contains:()=>false}}},stars:[],previousFrameCost:0,getStarAtlas:()=>({}),drawShootingStars:()=>{}};
+    lastStarRotationAt:0,starRotation:0,state:{rotationSpeed:0},document:{body:{classList:{contains:()=>false}}},stars:[],previousFrameCost:0,getStarAtlas:()=>({}),starSkyFrame:()=>({rot:[[1,0,0],[0,1,0],[0,0,1]]}),drawShootingStars:()=>{}};
   vm.createContext(context);
   vm.runInContext(sourceBetween('  function drawNight(', '  function cloudBillowStamp('),context);
   context.drawNight(1000,0,visibility);
@@ -32,6 +35,89 @@ test('all inline JavaScript parses',()=>{
     new vm.Script(match[2],{filename:`inline-script-${++count}.js`});
   }
   assert.ok(count>0);
+});
+
+test('visible stars rotate as one rigid plate without changing distances or circular radii',()=>{
+  const points=[],disc={centerX:700,centerY:200,radius:600,cos:1,sin:0};
+  const star=(x,y)=>({x,y,r:.5,base:.8,atlasColumn:0,flicker:.5,from:.5,target:.5,transitionStart:0,transitionDuration:600,nextChange:Infinity});
+  const c={width:1440,height:900,starRotation:0,lastStarRotationAt:0,state:{rotationSpeed:0},stars:[star(.05,.05),star(.15,-.05),star(.6,.6)],
+    starCtx:{globalAlpha:1,drawImage(...args){points.push({x:args[5]+args[7]/2,y:args[6]+args[8]/2});}},
+    starSkyFrame:()=>disc,weatherVisualState:()=>({kind:'none',amount:0}),document:{body:{classList:{contains:()=>false}}},previousFrameCost:0,getStarAtlas:()=>({canvas:{}}),drawShootingStars(){},clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};
+  vm.createContext(c);vm.runInContext(sourceBetween('  function drawNight(', '  function cloudBillowStamp('),c);
+  const samples=[];
+  for(const angle of [0,Math.PI/2,Math.PI]){disc.cos=Math.cos(angle);disc.sin=Math.sin(angle);points.length=0;c.drawNight(1000,0,1);assert.equal(points.length,2);samples.push(points.map(p=>({...p})));}
+  for(const sample of samples){
+    assert.ok(Math.abs(Math.hypot(sample[0].x-disc.centerX,sample[0].y-disc.centerY)-600*Math.hypot(.05,.05))<1e-9);
+    assert.ok(Math.abs(Math.hypot(sample[1].x-sample[0].x,sample[1].y-sample[0].y)-600*Math.hypot(.1,-.1))<1e-9);
+  }
+  assert.ok(Math.abs(samples[1][0].x-670)<1e-9);assert.ok(Math.abs(samples[1][0].y-230)<1e-9);
+});
+
+test('low-performance mode keeps the same complete visible star field as normal mode',()=>{
+  for(const lowPower of [false,true]){
+    let paints=0;
+    const c={width:1440,height:900,stars:Array.from({length:6500},()=>({x:0,y:0,r:.5,base:.8,atlasColumn:0,flicker:.5,from:.5,target:.5,transitionStart:0,transitionDuration:600,nextChange:Infinity})),
+      starCtx:{globalAlpha:1,drawImage(){paints++;}},starSkyFrame:()=>({centerX:700,centerY:200,radius:600,cos:1,sin:0}),
+      weatherVisualState:()=>({kind:'none',amount:0}),document:{body:{classList:{contains:()=>lowPower}}},previousFrameCost:0,
+      getStarAtlas:()=>({canvas:{}}),drawShootingStars(){},clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};
+    vm.createContext(c);vm.runInContext(sourceBetween('  function drawNight(', '  function cloudBillowStamp('),c);c.drawNight(1000,0,1);
+    assert.equal(paints,6500);
+  }
+});
+
+function starMotionScene(factor=1,lat=35.8714) {
+  let date;
+  const c={width:1440,height:900,starRotation:0,starMotion:null,state:{lat,lon:128.6014,time:'timeline',rotationSpeed:factor*10},
+    window:{ADKAstronomy:astronomy},astronomyEngine:astronomy.create(),celestialState:()=>({date})};
+  vm.createContext(c);vm.runInContext(sourceBetween('  function starSkyFrame(', '  function drawNight('),c);
+  return {c,at(now,stamp){date=new Date(stamp);return c.starSkyFrame(now);}};
+}
+const angleDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+
+test('timeline slider scales the complete rendered star rotation at 0, 50, 100 and 200 percent in both hemispheres',()=>{
+  const start=Date.parse('2026-11-30T15:00Z'),tau=Math.PI*2;
+  for(const lat of [35.8714,-33.8688])for(const factor of [0,.5,1,2]){
+    const motion=starMotionScene(factor,lat),first=motion.at(0,start);let previous=first.angle,total=0,last;
+    // An entire virtual day, including the invisible daytime and sidereal phase wrap.
+    for(let i=1;i<=600;i++){last=motion.at(i*100,start+i*144000);total+=angleDelta(last.angle,previous);previous=last.angle;}
+    const siderealDay=(last.siderealHours-first.siderealHours+24)*Math.PI/12;
+    const expected=(lat<0?1:-1)*factor*(siderealDay+60000/900000*tau);
+    assert.ok(Math.abs(total-expected)<1e-10,`${lat}, ${factor}: ${total} != ${expected}`);
+  }
+});
+
+test('timeline rotation unwraps whole virtual days after pauses and backward date changes',()=>{
+  const start=Date.parse('2026-11-30T15:00Z'),day=86400000;
+  for(const factor of [0,.5,1,2]){
+    const motion=starMotionScene(factor),first=motion.at(0,start);
+    for(const [now,days] of [[1000,3],[2000,25],[3000,-7]]){
+      const frame=motion.at(now,start+days*day),physical=(frame.siderealHours-first.siderealHours+days*24)*Math.PI/12;
+      assert.ok(Math.abs(angleDelta(frame.angle,first.angle-factor*(physical+now/900000*Math.PI*2)))<1e-10);
+    }
+  }
+});
+
+test('changing timeline speed keeps the current pose and only changes subsequent movement',()=>{
+  const start=Date.parse('2026-11-30T15:00Z'),motion=starMotionScene(),first=motion.at(0,start);
+  const before=motion.at(1000,start+1440000);
+  motion.c.state.rotationSpeed=0;
+  const stopped=motion.at(1000,start+1440000),later=motion.at(9000,start+12960000);
+  assert.ok(Math.abs(angleDelta(before.angle,stopped.angle))<1e-12);
+  assert.ok(Math.abs(angleDelta(stopped.angle,later.angle))<1e-12);
+  motion.c.state.rotationSpeed=20;
+  const resumed=motion.at(9000,start+12960000),after=motion.at(10000,start+14400000);
+  assert.ok(Math.abs(angleDelta(later.angle,resumed.angle))<1e-12);
+  assert.ok(Math.abs(angleDelta(after.angle,resumed.angle)-2*angleDelta(before.angle,first.angle))<1e-7);
+  assert.notEqual(after.angle,first.angle);
+});
+
+test('live star motion retains its sidereal baseline and released history does not replay',()=>{
+  const start=Date.parse('2026-11-30T15:00Z'),motion=starMotionScene(0);motion.c.state.time='auto';
+  const first=motion.at(0,start),second=motion.at(1000,start+1000);
+  assert.ok(Math.abs(angleDelta(second.angle,first.angle)+(second.siderealHours-first.siderealHours)*Math.PI/12)<1e-12);
+  motion.c.starMotion.reset();motion.c.state.time='timeline';
+  const after=motion.at(20000,start+86400000),raw=motion.c.astronomyEngine.starDiscFrame(new Date(start+86400000),motion.c.state.lat,motion.c.state.lon,motion.c.starRotation,1440,900);
+  assert.ok(Math.abs(angleDelta(after.angle,raw.angle))<1e-12);
 });
 for(const phase of ['night','bluehour'])for(const amount of [0,.01,25,50]) {
   test(`${phase}, snow ${amount}: lighting stays in the cleared star layer`,()=>{
@@ -75,9 +161,10 @@ test('terrain palettes respond continuously to the start and end of precipitatio
 });
 
 test('static mountain geometry is reused and identical colors cause no extra drawing or pixel readback',()=>{
+  for(const lowPower of [false,true]){
   let paths=0,fills=0;
   const context={width:1440,height:900,dpr:1,mountainGeometryCache:null,mountainCurrentColors:null,mountainPaintKey:'',
-    solarPhase:()=> 'day',weatherVisualState:()=>({kind:'none',amount:0}),clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),document:{body:{classList:{contains:()=>false}}},
+    solarPhase:()=> 'day',weatherVisualState:()=>({kind:'none',amount:0}),clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),document:{body:{classList:{contains:()=>lowPower}}},
     Path2D:class{constructor(){paths++;}moveTo(){}lineTo(){}closePath(){}rect(){}},
     mountainCtx:{clearRect(){},save(){},restore(){},fill(){fills++;},getImageData(){throw Error('Unexpected synchronous terrain readback');}}};
   vm.createContext(context);vm.runInContext(sourceBetween('  function mountainCurvature(', '  let groundCurrentColors='),context);
@@ -85,6 +172,7 @@ test('static mountain geometry is reused and identical colors cause no extra dra
   context.drawMountains();assert.equal(paths,4);assert.equal(fills,4);
   context.mountainCurrentColors[0][0]+=20;context.drawMountains();assert.equal(paths,4);assert.equal(fills,8);
   context.width=1280;context.drawMountains();assert.equal(paths,8);assert.equal(fills,12);
+  }
 });
 
 test('grass crossfades preserve the current picture when interrupted and release temporary textures',()=>{
@@ -110,10 +198,10 @@ test('grass crossfades preserve the current picture when interrupted and release
   assert.equal(context.transition.from,null);assert.equal(context.transition.target,null);
 });
 
-test('sun visibility still works when hidden terrain buffers are released in low-power mode',()=>{
-  const context={width:100,height:100,dpr:1,cloudCanvas:{width:100,height:100},mountainCanvas:{width:0,height:0},
+test('sun visibility uses cached opacity without GPU readbacks, including low-power mode',()=>{
+  const context={width:100,height:100,dpr:1,cloudCanvas:{width:100,height:100},mountainCanvas:{width:0,height:0},clouds:[],stormClouds:[],
     mountainCtx:{getImageData(){throw Error('Hidden terrain must not be read');}},
-    cloudCtx:{getImageData(x,y,width,height){return {data:new Uint8ClampedArray(width*height*4)};}},
+    cloudCtx:{getImageData(){throw Error('The cloud canvas must not be read back');}},
     clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};
   vm.createContext(context);vm.runInContext(sourceBetween('  function visibleDiscArea(', '  function drawCelestial('),context);
   assert.equal(context.visibleDiscArea(50,40,10),1);
@@ -212,14 +300,24 @@ test('automatic API refresh stops after switching to manual mode',()=>{
 test('weather request status has a visible destination',()=>{
   assert.match(html,/<p\b[^>]*id="weather-detail"[^>]*role="status"/);
 });
+
+test('old excessive rotation speeds clamp to the new 200 percent limit instead of resetting to normal',()=>{
+  const c={clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};vm.createContext(c);
+  vm.runInContext(sourceBetween('  function parseBoundedNumber(', '  function clockFromApi(')+sourceBetween('  function normalizeRotationSpeed(', '  function persist('),c);
+  assert.equal(c.normalizeRotationSpeed(300),20);assert.equal(c.rotationSpeedPercent(300),200);
+  assert.equal(c.rotationSpeedFromPercent(3000),20);assert.equal(c.rotationSpeedFromPercent(150),15);
+  assert.equal(c.rotationSpeedPercent(10),100);assert.equal(c.rotationSpeedFromPercent(100),10);
+  assert.equal(c.rotationSpeedPercent(-10),0);assert.equal(c.rotationSpeedFromPercent(-100),0);
+  for(const invalid of [null,'',NaN,Infinity])assert.equal(c.rotationSpeedPercent(invalid),100);
+});
 function timelineCloudScene({duration=1,precipitation='none',seed=1700000000000}={}) {
   let now=seed;
   const state={mode:'manual',time:'timeline',kind:'none',amount:0,sunrise:'06:00',sunset:'18:00',
     timelineDuration:duration,timelineStartedAt:seed,timelinePrecipitation:precipitation,cloud:20,cloudHigh:10,cloudMid:20,cloudLow:30};
-  const context={state,window:{},frameVisualContext:null,Date:{now:()=>now},clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};
+  const context={state,window:{},frameVisualContext:null,Date:{now:()=>now},clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),currentHour:()=>((Number(state.sunrise.slice(0,2))+Number(state.sunrise.slice(3))/60)+(now-seed)/(duration*60000)*24)%24};
   vm.createContext(context);
   vm.runInContext(sourceBetween('  function parseBoundedNumber(', '  function clockFromApi(')
-    +sourceBetween('  function timeNumber(', '  function computeSolarPhase(')
+    +sourceBetween('  function timeNumber(', '  let astronomyEngine=')
     +sourceBetween('  function computeWeatherVisualState(', '  function mountainCurvature(')
     +sourceBetween('  function cloudMorphology(', '  function cloudGeometry('),context);
   return {context,state,at(ms){now=seed+ms;return context.cloudVisualState();},atHour(hour,cycle=0){return this.at(((hour-context.timeNumber(state.sunrise)+24)%24)/24*duration*60000+cycle*duration*60000);}};
