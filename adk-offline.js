@@ -1,6 +1,7 @@
 (() => {
     'use strict';
     const cacheName = 'adk-standby-offline-v2:' + new URL('./', location.href).pathname;
+    const deletedKey='dashboardOfflineCacheDeleted:'+new URL('./',location.href).pathname;
     const status = document.getElementById('offline-cache-status');
     const cacheButton = document.getElementById('offline-cache-btn');
     const zipButton = document.getElementById('offline-download-btn');
@@ -16,7 +17,6 @@
         lastStatusMessage=message;lastStatusProgress=progress;
         const displayed=operationPaused?'캐싱이 일시 정지되었습니다.':message;
         if(status.textContent!==displayed)status.textContent=displayed;
-        if(cacheUpdateStatus.textContent!==displayed)cacheUpdateStatus.textContent=displayed;
         const percent=progressPercent(progress);
         for(const {panel,value,track,fill} of progressBindings) {
             panel.hidden=!message;
@@ -32,13 +32,16 @@
         if(done<total&&label===lastProgressLabel&&now-lastProgressAt<150)return;
         lastProgressAt=now;lastProgressLabel=label;setStatus(label,{done,total});
     }
-    let busy=false,resetting=false,operationController=null,operationPromise=null,resetPromise=null;
+    let busy=false,operationController=null,operationPromise=null;
     const resetKey='dashboardOfflineReset:'+new URL('./',location.href).pathname;
     function requestSignal(milliseconds){return operationController?AbortSignal.any([operationController.signal,AbortSignal.timeout(milliseconds)]):AbortSignal.timeout(milliseconds);}
-    window.addEventListener('storage',event=>{if(event.key===resetKey||event.key===null)operationController?.abort();});
+    window.addEventListener('storage',event=>{
+        if(event.key===resetKey||event.key===null)operationController?.abort();
+        if(event.key===deletedKey||event.key===null)refreshCacheControls().catch(error=>console.error('ADK cache controls:',error));
+    });
     function syncOperationControls(){
-        const blocked=busy||resetting;
-        zipButton.disabled=blocked;cacheButton.disabled=blocked||!canCache;clearButton.disabled=blocked||!canCache;syncCacheUpdateControls();
+        const blocked=busy;
+        zipButton.disabled=blocked;cacheButton.disabled=blocked||!canCache;clearButton.disabled=blocked||!canCache;
         const state=cacheControlState();
         for(const button of cacheActionButtons){
             button.parentElement.hidden=!state;
@@ -73,7 +76,7 @@
         if(quiet&&!item)return;
         const percent=progressPercent(progress);
         const text=percent===null?message:message+' · '+percent+'% ('+progress.done+'/'+progress.total+')';
-        const settingsView=busy?operationSettingsView:(typeof currentSettingsView!=='undefined'&&currentSettingsView==='cache-update'?'cache-update':'offline');
+        const settingsView='offline';
         if(item){
             item.message=text;item.settingsView=settingsView;
         }else{
@@ -164,17 +167,6 @@
             check();
         });
     }
-    let latestResources=null,cachedInfo=null;
-    const checkCacheUpdateButton=document.getElementById('offline-cache-check-update-btn');
-    const applyCacheUpdateButton=document.getElementById('offline-cache-apply-update-btn');
-    const cacheUpdateStatus=document.getElementById('offline-cache-update-status');
-    const cacheVersionLabel=document.getElementById('offline-cache-version');
-    const latestVersionLabel=document.getElementById('offline-cache-latest-version');
-    function versionLabel(info){return info?.revision?(info.appVersion||'리소스'):'이전 형식'}
-    function syncCacheUpdateControls(){
-        checkCacheUpdateButton.disabled=busy||resetting||!canCache;
-        applyCacheUpdateButton.disabled=busy||resetting||!canCache||!latestResources||!cachedInfo;
-    }
     async function readCacheInfo(){
         if(!canCache)return null;
         const keys=await caches.keys();
@@ -185,10 +177,31 @@
         }
         return null;
     }
-    async function refreshCacheInfo(){
-        cachedInfo=await readCacheInfo();
-        cacheVersionLabel.textContent=cachedInfo?versionLabel(cachedInfo):'없음';
-        syncCacheUpdateControls();
+    async function refreshCacheControls(){
+        const info=await readCacheInfo();
+        const saved=info&&await caches.match(info.pageURL,{cacheName:info.cacheName});
+        cacheButton.hidden=!canCache||!!saved;clearButton.hidden=!canCache||!saved;
+        return saved?info:null;
+    }
+    async function initializeCache(){
+        try{
+            if(!canCache){await refreshCacheControls();return;}
+            const saved=await refreshCacheControls();
+            const shipped=window.ADKOfflineResources;
+            // Older releases only reloaded the page when installing an update.
+            // Finish that upgrade here if the newly loaded app still has an old cache.
+            if(saved&&shipped?.revision&&saved.revision!==shipped.revision){
+                try{
+                    const key='dashboardCacheUpgrade:'+new URL('./',location.href).pathname;
+                    if(sessionStorage.getItem(key)!==shipped.revision){sessionStorage.setItem(key,shipped.revision);window.ADKUpdate.install();return;}
+                }catch{}
+            }
+            try{if(sessionStorage.getItem('dashboardOfflineResetNotice')){sessionStorage.removeItem('dashboardOfflineResetNotice');notifyOffline('오프라인 데이터 초기화 완료');}}catch{}
+            let deleted=false;try{deleted=localStorage.getItem(deletedKey)==='true';}catch{}
+            if(saved||deleted)return;
+            cacheButton.hidden=true;
+            await perform(cacheInBrowser,'오프라인 캐시를 자동으로 다운로드하고 있습니다…',true,'cache');
+        }catch(error){cacheButton.hidden=!canCache;clearButton.hidden=true;setStatus('캐시 정보를 읽지 못했습니다. '+error.message);notifyOffline(status.textContent);}
     }
     function parseResourceList(text){
         const match=text.match(/^\s*window\.ADKOfflineResources\s*=\s*([\s\S]+?)\s*;?\s*$/);
@@ -210,16 +223,6 @@
             return parseResourceList(await response.text());
         });
     }
-    async function checkCacheUpdates(){
-        latestResources=null;
-        await refreshCacheInfo();
-        const latest=await fetchLatestResources();
-        latestVersionLabel.textContent=versionLabel(latest);
-        if(!cachedInfo)setStatus('저장된 캐시 없음');
-        else if(cachedInfo.revision===latest.revision)setStatus('최신 버전입니다.');
-        else{latestResources=latest;setStatus('캐시 업데이트 가능');}
-        syncCacheUpdateControls();
-    }
     async function verifiedResponse(response,file){
         if(!response.ok)throw new Error('리소스를 저장하지 못했습니다: '+file.name+' (HTTP '+response.status+')');
         if(file.sha256){
@@ -233,7 +236,8 @@
     async function cacheInBrowser(resourceSet){
         if(!canCache)throw new Error('브라우저 캐싱은 HTTPS 또는 localhost에서 사용할 수 있습니다.');
         // An open tab can still hold a manifest from before the latest deployment.
-        return withOfflineCacheLock(async()=>writeBrowserCache(resourceSet||await fetchLatestResources()),operationController?.signal);
+        await withOfflineCacheLock(async()=>writeBrowserCache(resourceSet||await fetchLatestResources()),operationController?.signal);
+        try{localStorage.removeItem(deletedKey);}catch{}
     }
     async function writeBrowserCache(resourceSet){
         await cacheCheckpoint();
@@ -245,7 +249,7 @@
             if(resourceSet.files.every(file=>urls.has(new URL(file.name,location.href).href))&&urls.has(saved.pageURL)){
                 const scope=new URL('./',location.href).href,script=new URL('./sw.js',location.href).href;
                 if(!(await navigator.serviceWorker.getRegistrations()).some(registration=>registration.scope===scope&&registration.active?.scriptURL===script))await activeWorker(await registerWorker());
-                await cacheCheckpoint();operationCommitting=true;syncOperationControls();latestResources=null;await refreshCacheInfo();setStatus('이미 캐싱되어 있습니다.',{done:1,total:1});return;
+                await cacheCheckpoint();operationCommitting=true;syncOperationControls();setStatus('이미 캐싱되어 있습니다.',{done:1,total:1});return;
             }
         }
         await cacheCheckpoint();const registration=await registerWorker();await activeWorker(registration);await cacheCheckpoint();
@@ -292,47 +296,15 @@
             const control=await caches.open(cacheName);
             await cacheCheckpoint();operationCommitting=true;syncOperationControls();setStatus('캐시 저장을 마무리하고 있습니다…',lastStatusProgress);
             await control.put(new URL('./__adk_offline_status__',location.href),new Response(JSON.stringify(info),{headers:{'Content-Type':'application/json'}}));
-            committed=true;latestResources=null;
+            committed=true;
             for(const key of await caches.keys())if(key.startsWith(cacheName+':')&&key!==dataName)await caches.delete(key);
             await caches.delete('adk-standby-offline-v1:'+new URL('./',location.href).pathname);
-            await refreshCacheInfo();
             setStatus('캐시 저장 완료',{done:1,total:1});
         }finally{if(!committed)await caches.delete(dataName);}
     }
-    function runCacheUpdate(action,message,notify=true,kind='other'){
-        return perform(action,message,notify,kind);
-    }
-    checkCacheUpdateButton.addEventListener('click',()=>runCacheUpdate(checkCacheUpdates,'최신 캐시 버전을 확인하고 있습니다…'));
-    applyCacheUpdateButton.addEventListener('click',()=>runCacheUpdate(async()=>{
-        if(!latestResources||!cachedInfo)throw new Error('최신 캐시 버전을 먼저 확인해 주세요.');
-        await cacheInBrowser(latestResources);
-        setStatus('캐시 업데이트 완료',{done:1,total:1});
-    },'새 버전의 캐시를 저장하고 있습니다…',true,'cache'));
-    document.getElementById('manual-check-update-btn')?.addEventListener('click',()=>{if(canCache)runCacheUpdate(checkCacheUpdates,'최신 캐시 버전을 확인하고 있습니다…')});
-    document.addEventListener('click',event=>{if(event.target.closest('[data-view="update"]')&&canCache)runCacheUpdate(checkCacheUpdates,'최신 캐시 버전을 확인하고 있습니다…',false)});
-    function setupCacheUpdateMenu(){
-        const popup=document.querySelector('#update-view .update-settings-popup');
-        if(!popup||document.getElementById('offline-cache-update-menu-btn'))return;
-        const button=document.createElement('button');button.id='offline-cache-update-menu-btn';button.type='button';button.className='glass-button w-full';button.textContent='오프라인 캐시 업데이트';
-        button.addEventListener('click',()=>{
-            popup.hidden=true;document.querySelector('#update-view .update-settings-trigger')?.setAttribute('aria-expanded','false');
-            switchSettingsView('cache-update');
-            if(canCache)runCacheUpdate(checkCacheUpdates,'최신 캐시 버전을 확인하고 있습니다…');
-        });
-        popup.append(button);
-        document.getElementById('back-settings-btn').addEventListener('click',event=>{
-            if(currentSettingsView==='cache-update'){event.stopImmediatePropagation();switchSettingsView('update')}
-        },true);
-    }
-    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setupCacheUpdateMenu,{once:true});else setupCacheUpdateMenu();
-    refreshCacheInfo().catch(error=>{const message='캐시 정보를 읽지 못했습니다. '+error.message;setStatus(message);notifyOffline(message);});
-
-    async function clearBrowserCache(message) {
-        await clearOfflineBrowserStorage();latestResources=null;await refreshCacheInfo();setStatus(message||'오프라인 데이터 삭제 완료');
-    }
     function perform(action,message,notify=true,kind='other') {
-        if(busy||resetting)return Promise.resolve();
-        operationSettingsView=typeof currentSettingsView!=='undefined'&&currentSettingsView==='cache-update'?'cache-update':'offline';
+        if(busy)return Promise.resolve();
+        operationSettingsView='offline';
         operationKind=kind;operationCommitting=false;releaseCachePause();
         busy=true;operationController=new AbortController();const controller=operationController;
         controller.signal.addEventListener('abort',releaseCachePause,{once:true});syncOperationControls();setStatus(message);
@@ -340,19 +312,18 @@
         operationNotifications=notify;lastProgressAt=0;lastProgressLabel='';
         operationPromise=(async()=>{
             try{await action();if(notify&&!controller.signal.aborted)notifyOffline(status.textContent,{progress:lastStatusProgress,state:'complete'});}
-            catch(error){releaseCachePause();if(!controller.signal.aborted){setStatus('완료하지 못했습니다. '+error.message);if(notify)notifyOffline(status.textContent,{state:'error'});console.error('ADK offline:',error);}else if(!resetting){setStatus('캐싱이 취소되었습니다.');if(notify)notifyOffline(status.textContent,{state:'cancelled'});}}
-            finally{controller.signal.removeEventListener('abort',releaseCachePause);releaseCachePause();operationNotifications=false;busy=false;operationKind='other';operationCommitting=false;operationController=null;syncOperationControls();}
+            catch(error){releaseCachePause();if(!controller.signal.aborted){setStatus('완료하지 못했습니다. '+error.message);if(notify)notifyOffline(status.textContent,{state:'error'});console.error('ADK offline:',error);}else{setStatus('캐싱이 취소되었습니다.');if(notify)notifyOffline(status.textContent,{state:'cancelled'});}}
+            finally{controller.signal.removeEventListener('abort',releaseCachePause);releaseCachePause();operationNotifications=false;busy=false;operationKind='other';operationCommitting=false;operationController=null;syncOperationControls();if(kind==='cache')await refreshCacheControls().catch(error=>console.error('ADK cache controls:',error));}
         })();
         return operationPromise;
     }
     window.ADKOfflineCache={pause:pauseCache,resume:resumeCache,cancel:cancelCache,get state(){return cacheControlState();},clear(){
-        if(resetPromise)return resetPromise;
-        resetting=true;operationController?.abort();syncOperationControls();
-        resetPromise=(async()=>{if(operationPromise)await operationPromise;await clearBrowserCache();notifyOffline('오프라인 데이터 삭제 완료');})().finally(()=>{resetting=false;resetPromise=null;syncOperationControls();});
-        return resetPromise;
+        operationController?.abort();
+        window.ADKUpdate.install({reset:'cache'});return Promise.resolve();
     }};
     syncOperationControls();
-    clearButton.addEventListener('click', () => perform(() => clearBrowserCache('캐시 삭제 완료'),'캐시 삭제 중'));
+    clearButton.addEventListener('click',()=>window.ADKOfflineCache.clear());
+    if(document.readyState==='complete')initializeCache();else window.addEventListener('load',initializeCache,{once:true});
     cacheButton.addEventListener('click', () => perform(cacheInBrowser,'브라우저 캐싱을 준비하고 있습니다…',true,'cache'));
     for(const button of cacheActionButtons)button.addEventListener('click',()=>{
         if(button.dataset.offlineCacheAction==='cancel')cancelCache();else if(operationPaused)resumeCache();else pauseCache();

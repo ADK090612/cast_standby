@@ -18,7 +18,7 @@ function controller({fetch=async()=>new Response('ok'),autoTimers=true,cacheSupp
     updateNotificationContent(n){events.push(['patch',n.message]);},notificationListIsOpen:()=>open,console:{error(){}},
     setTimeout(fn,ms){const id=++nextTimer;delays.push(ms);timers.set(id,fn);if(autoTimers)queueMicrotask(()=>{if(timers.delete(id))fn();});return id;},clearTimeout:id=>timers.delete(id)};
   if(cacheSupported){context.caches={keys:async()=>[]};context.window.caches=context.caches;context.navigator.serviceWorker={};}
-  const expose='window.testOffline={parseResourceList,fetchWithRetry,verifiedResponse,retryDelay,waitForRetry,notifyOffline,setStatus,setProgress,perform,cacheCheckpoint,cacheInBrowser,setWriter(value){writeBrowserCache=value;},setController(value){operationController=value;},get busy(){return busy;}};';
+  const expose='window.testOffline={parseResourceList,fetchWithRetry,verifiedResponse,retryDelay,waitForRetry,notifyOffline,setStatus,setProgress,perform,cacheCheckpoint,cacheInBrowser,initializeCache,refreshCacheControls,setWriter(value){writeBrowserCache=value;},setController(value){operationController=value;},get busy(){return busy;}};';
   vm.createContext(context);vm.runInContext(source.replace(/\}\)\(\);\s*$/,expose+'})();'),context);
   return {context,api:context.window.testOffline,nodes,timers,delays,events,advance:ms=>now+=ms,setOpen:value=>open=value};
 }
@@ -39,6 +39,34 @@ test('an explicit checked update keeps its selected revision and a failed refres
   api.setWriter(async resources=>{written=resources;});
   await api.cacheInBrowser(selected);assert.equal(written,selected);assert.equal(requests,0);
   written=null;await assert.rejects(api.cacheInBrowser(),/HTTP 404/);assert.equal(written,null);
+});
+
+function automaticCacheController(deleted=false){
+  const c=controller({cacheSupported:true,fetch:async()=>new Response(manifest)}),values=new Map();let saved=false,writes=0;
+  if(deleted)values.set('dashboardOfflineCacheDeleted:/app/','true');
+  c.context.localStorage={getItem:key=>values.get(key)??null,removeItem:key=>values.delete(key)};
+  c.context.caches.keys=async()=>saved?['adk-standby-offline-v2:/app/']:[];
+  c.context.caches.match=async url=>String(url).includes('__adk_offline_status__')?new Response(JSON.stringify({pageURL:'https://example.test/app/index.html',cacheName:'data',revision:'a'.repeat(64)})):new Response('saved');
+  c.api.setWriter(async()=>{saved=true;writes++;c.api.setStatus('캐시 저장 완료',{done:1,total:1});});
+  return {...c,values,get writes(){return writes;}};
+}
+test('first execution caches automatically, keeps its progress notification and shows only delete after completion',async()=>{
+  const c=automaticCacheController();await c.api.initializeCache();assert.equal(c.writes,1);
+  assert.equal(c.nodes.get('offline-cache-btn').hidden,true);assert.equal(c.nodes.get('offline-cache-clear-btn').hidden,false);
+  assert.equal(c.context.appNotifications.length,1);assert.equal(c.context.appNotifications[0].offlineState,'complete');
+  await c.api.initializeCache();assert.equal(c.writes,1);
+});
+test('deleted cache stays absent until manual download and never shows a delete button while absent',async()=>{
+  const c=automaticCacheController(true);await c.api.initializeCache();assert.equal(c.writes,0);
+  assert.equal(c.nodes.get('offline-cache-btn').hidden,false);assert.equal(c.nodes.get('offline-cache-clear-btn').hidden,true);
+  await c.api.perform(c.api.cacheInBrowser,'다운로드 중',true,'cache');assert.equal(c.writes,1);
+  assert.equal(c.values.has('dashboardOfflineCacheDeleted:/app/'),false);assert.equal(c.nodes.get('offline-cache-btn').hidden,true);assert.equal(c.nodes.get('offline-cache-clear-btn').hidden,false);
+});
+test('a newly loaded app finishes an older release upgrade without a repeated redirect loop',async()=>{
+  const c=automaticCacheController(),attempts=new Map(),installs=[];await c.api.cacheInBrowser();
+  c.context.window.ADKOfflineResources={revision:'b'.repeat(64)};c.context.window.ADKUpdate={install:()=>installs.push('install')};
+  c.context.sessionStorage={getItem:key=>attempts.get(key)??null,setItem:(key,value)=>attempts.set(key,value),removeItem:key=>attempts.delete(key)};
+  await c.api.initializeCache();assert.equal(installs.length,1);await c.api.initializeCache();assert.equal(installs.length,1);assert.equal(c.writes,1);
 });
 
 test('the complete shipped resource list is accepted, including all SVG logo variants',()=>{
@@ -95,12 +123,12 @@ test('abort during backoff releases its timer and starts no further requests',as
   assert.equal(timers.size,0);assert.equal(requests,1);
 });
 test('one notification tracks progress quietly and announces completion once',async()=>{
-  const c=controller(),{api,context,events}=c;context.currentSettingsView='cache-update';
+  const c=controller(),{api,context,events}=c;context.currentSettingsView='offline';
   await api.perform(async()=>{
-    context.currentSettingsView='offline';
+    context.currentSettingsView='update';
     for(let done=0;done<=10;done++){c.advance(200);api.setProgress(done,10,'캐시 다운로드 중');}
     assert.equal(context.appNotifications.length,1);assert.equal(events.filter(e=>e[0]==='render').length,1);
-    assert.equal(context.appNotifications[0].settingsView,'cache-update');
+    assert.equal(context.appNotifications[0].settingsView,'offline');
     api.setStatus('캐시 저장 완료',{done:1,total:1});
   },'준비 중');
   const item=context.appNotifications[0];assert.equal(item.offlineState,'complete');assert.equal(item.offlineProgress.percent,100);

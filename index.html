@@ -1223,7 +1223,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">2.8.4</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">2.8.5</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1269,6 +1269,21 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
+                                <!-- release-v2.8.5-start -->
+                                <div>
+                                    <h5 class="font-bold text-blue-300 text-lg">v2.8.5</h5>
+                                    <p class="text-xs text-gray-400 mt-1">2026.11.30 · 빌드 Ko-Kr-Daeryun-hs-v.2.8.5-1</p>
+                                    <ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1">
+                                        <li>일반 업데이트에 저장된 캐시 갱신을 통합하고 완료 후 자동 새로고침</li>
+                                        <li>업데이트·초기화 전용 검은 화면에 ADK 로고·단일 진행 바와 하단 상태용 원 4개 로딩 애니메이션 적용</li>
+                                        <li>전용 화면에서는 날씨·설정 화면과 기존 작업을 종료하고 캐시가 없으면 3초 준비 후 적용</li>
+                                        <li>최초 실행 시 캐시를 자동 다운로드하고 진행 알림 유지</li>
+                                        <li>캐시가 있을 때만 삭제 버튼을 표시하며 삭제 후에는 재다운로드 버튼 제공, ZIP 다운로드 유지</li>
+                                        <li>개발자 옵션에 캐시 유무에 따른 업데이트 화면 시뮬레이션 추가</li>
+                                        <li>하단 pill과 업데이트 로고의 이미지 여백을 조정해 시각적 중앙 정렬 개선</li>
+                                    </ul>
+                                </div>
+                                <!-- release-v2.8.5-end -->
                                 <!-- release-v2.8.4-start -->
                                 <div>
                                     <h5 class="font-bold text-blue-300 text-lg">v2.8.4</h5>
@@ -1888,22 +1903,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <input type="file" id="bg-upload-modal-2" class="hidden" accept="image/*">
                         </div>
 
-                        <div id="cache-update-view" class="settings-view hidden space-y-4"><div id="offline-cache-update-panel" class="glass-section p-4 space-y-3">
-                                <h5 class="font-semibold">캐시 버전</h5>
-                                <div class="offline-version-row"><span>저장된 버전</span><span id="offline-cache-version">없음</span></div>
-                                <div class="offline-version-row"><span>최신 버전</span><span id="offline-cache-latest-version">—</span></div>
-                                <button id="offline-cache-check-update-btn" class="glass-button w-full" type="button">캐시 최신 버전 확인</button>
-                                <button id="offline-cache-apply-update-btn" class="glass-button w-full" type="button" disabled>캐시 업데이트</button>
-                                <div class="offline-cache-actions" data-offline-cache-controls hidden><button type="button" class="glass-button" data-offline-cache-action="pause">일시 정지</button><button type="button" class="glass-button" data-offline-cache-action="cancel">취소</button></div>
-                                <div class="operation-progress offline-progress" data-offline-progress hidden><div class="operation-progress-time"><span id="offline-cache-update-status" role="status" aria-live="polite"></span><span class="operation-progress-value" data-offline-progress-value></span></div><div class="operation-progress-track" data-offline-progress-track role="progressbar" aria-label="캐시 작업 진행률" aria-valuemin="0" aria-valuemax="100" hidden><span class="operation-progress-fill" data-offline-progress-fill></span></div></div>
-                            </div>
-                            </div>
                         <div id="offline-view" class="settings-view hidden space-y-4">
                             <div class="glass-section p-4 space-y-3">
                                 <h5 class="font-semibold">브라우저 / PWA 캐싱</h5>
-                                <button id="offline-cache-btn" class="glass-button w-full" type="button">브라우저에 캐싱</button>
+                                <button id="offline-cache-btn" class="glass-button w-full" type="button" hidden>캐시 다운로드</button>
                                 <div class="offline-cache-actions" data-offline-cache-controls hidden><button type="button" class="glass-button" data-offline-cache-action="pause">일시 정지</button><button type="button" class="glass-button" data-offline-cache-action="cancel">취소</button></div>
-                                <button id="offline-cache-clear-btn" class="glass-button w-full" type="button">브라우저 캐시 삭제</button>
+                                <button id="offline-cache-clear-btn" class="glass-button w-full" type="button" hidden>브라우저 캐시 삭제</button>
                             </div>
                             <div class="glass-section p-4 space-y-3">
                                 <h5 class="font-semibold">오프라인 ZIP 패키지</h5>
@@ -1947,13 +1952,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">2.8.4</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">2.8.5</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.8.4">2.8.4</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.8.4-2">Ko-Kr-Daeryun-hs-v.2.8.4-2</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.8.5">2.8.5</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.8.5-1">Ko-Kr-Daeryun-hs-v.2.8.5-1</p></div>
                                     <div class="software-info-row"><span>기반</span><span>HTML5</span></div>
                                     <div class="software-info-row"><span>플랫폼</span><span>웹 애플리케이션</span></div>
                                     <div class="software-info-row"><span>실행 환경</span><span id="software-runtime-info">브라우저</span></div>
@@ -1979,7 +1984,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <h5 class="font-semibold">업데이트·강제 적용 시뮬레이션</h5>
                                 <div class="flex flex-wrap gap-3"><label class="flex-1 text-sm space-y-1">가상 최신 버전<input id="dev-update-version" class="glass-input w-full" value="99.0.0"></label><label class="flex-1 text-sm space-y-1">가상 빌드 번호<input id="dev-update-build" class="glass-input w-full" placeholder="비우면 버전만 비교"></label><label class="text-sm space-y-1">강제 적용 대기<select id="dev-update-delay" class="glass-input w-full"><option value="10">10초</option><option value="60">1분</option><option value="3600">1시간</option></select></label></div>
                                 <div class="flex flex-wrap gap-2"><button type="button" id="dev-update-next-build" class="glass-button">현재 버전·다음 빌드 채우기</button><button type="button" id="dev-show-update" class="glass-button">업데이트 감지 시험</button><button type="button" id="dev-force-update" class="glass-button">강제 업데이트 시험</button><button type="button" id="dev-update-expire" class="glass-button" disabled>남은 시간 건너뛰기</button><button type="button" id="dev-hide-update" class="glass-button">시뮬레이션 종료</button></div>
-                                <p class="text-xs text-white/60">실제 버전·빌드 비교, 알림, 카운트다운과 적용 준비 흐름을 사용합니다. 시험 중에는 파일 설치·새로고침을 실행하지 않으며 저장된 업데이트 설정도 바꾸지 않습니다.</p>
+                                <label class="block text-sm space-y-1">적용 화면의 캐시 상태<select id="dev-update-cache-state" class="glass-input w-full"><option value="cache">캐시 있음 · 패키지 업데이트</option><option value="empty">캐시 없음 · 3초 준비</option></select></label>
+                                <div class="flex flex-wrap gap-2"><button type="button" id="dev-preview-cached-update" class="glass-button">캐시 있는 업데이트 화면 시험</button><button type="button" id="dev-preview-empty-update" class="glass-button">캐시 없는 업데이트 화면 시험</button></div>
+                                <p class="text-xs text-white/60">버전 비교·알림·카운트다운 뒤 전용 검은 화면의 적용 흐름을 확인합니다. 적용 화면에서는 기존 화면의 작업이 종료됩니다. 시험은 실제 캐시와 업데이트 설정을 변경하지 않으며 완료 후 시뮬레이션 종료 버튼으로 돌아옵니다.</p>
                                 <p id="dev-update-status" class="text-xs text-white/60" aria-live="polite">시뮬레이션 대기 중입니다.</p>
                                 <p id="dev-update-countdown" class="developer-diagnostics-output" hidden></p>
                             </section>
@@ -2175,7 +2182,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         <div id="school-view" class="flex items-center gap-4 transition-all duration-300">
             <img id="school-logo-img" src="./adk-assets/school-logo.png" alt="학교 로고" class="h-10 w-auto">
             <span id="school-name-bottom" class="text-white text-lg font-semibold">대륜고등학교</span>
-            <button id="school-pill-broadcast-fallback" class="hidden" type="button" aria-label="ADK · 긴급 방송 메뉴 열기"><img class="adk-logo-dark" src="./adk-assets/adk-logo.png" alt="ADK" width="568" height="226"><img class="adk-logo-light" src="./adk-assets/adk-logo-light.svg" alt="ADK" width="568" height="226"></button>
+            <button id="school-pill-broadcast-fallback" class="hidden" type="button" aria-label="ADK · 긴급 방송 메뉴 열기"><img class="adk-logo-dark" src="./adk-assets/adk-logo.svg" alt="ADK" width="568" height="226"><img class="adk-logo-light" src="./adk-assets/adk-logo-light.svg" alt="ADK" width="568" height="226"></button>
         </div>
 
         <div id="broadcast-view" class="hidden items-center" hidden><div id="broadcast-text-viewport" class="font-family-notosanskr" role="status" aria-live="assertive" aria-atomic="true"><div id="broadcast-marquee-track"><span class="broadcast-copy"></span><span class="broadcast-copy" aria-hidden="true"></span></div></div></div>
@@ -2334,20 +2341,6 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         async function withOfflineCacheLock(action,signal) {
             const name='adk-offline:'+new URL('./',location.href).pathname;
             return /^https?:$/.test(location.protocol)&&window.isSecureContext&&navigator.locks?.request?navigator.locks.request(name,signal?{signal}:{},action):action();
-        }
-        async function clearOfflineBrowserStorage() {
-            const directory=new URL('./',location.href),resetKey='dashboardOfflineReset:'+directory.pathname;
-            try{localStorage.setItem(resetKey,globalThis.crypto?.randomUUID?.()||String(Date.now()));}catch{}
-            await withOfflineCacheLock(async()=>{
-                if(/^https?:$/.test(location.protocol)&&window.isSecureContext) {
-                    if('serviceWorker' in navigator)for(const registration of await navigator.serviceWorker.getRegistrations()) {
-                        const worker=registration.active||registration.waiting||registration.installing;
-                        if(worker?.scriptURL===new URL('sw.js',directory).href&&registration.scope===directory.href)await registration.unregister();
-                    }
-                    if('caches' in window)for(const key of await caches.keys())if(['adk-standby-offline-v1:','adk-standby-offline-v2:'].some(prefix=>key===prefix+directory.pathname||key.startsWith(prefix+directory.pathname+':')))await caches.delete(key);
-                }
-                try{localStorage.removeItem('dashboardOfflineCacheEnabled');}catch{}
-            });
         }
         const clockLayoutStorageKey = 'dashboardClockLayoutsV1';
         let clockEditor = null, clockEditorBox = null, clockEditorTarget = null, clockEditorMode = null, clockEditorStart = null, clockEditorRect = null, lastAppliedClockDesign = '', clockEditorPanelPosition = null;
@@ -2927,12 +2920,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         const AUTO_UPDATE_INTERVAL = 5 * 60 * 1000;
         const AUTO_UPDATE_DELAY = 60 * 60 * 1000;
         const autoUpdateToggle = document.getElementById('auto-update-toggle');
+        window.ADKUpdate={install:startUpdateInstallation};
         let autoUpdateIntervalId = null;
         let autoUpdateReloadId = null;
         let autoUpdateCountdownId = null;
         let autoUpdateDueAt = 0;
         let scheduledUpdateVersion = '';
-        let autoUpdateDuration=AUTO_UPDATE_DELAY,autoUpdateSimulation=false,autoUpdateFinalizeId=null,autoUpdateGeneration=0,updateCheckGeneration=0;
+        let autoUpdateDuration=AUTO_UPDATE_DELAY,autoUpdateSimulation=false,autoUpdateGeneration=0,updateCheckGeneration=0;
         let detectedUpdateRelease=null;
 
         function updateNotificationReleaseAvailable(release) {
@@ -2993,8 +2987,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         }
         function cancelScheduledAutoUpdate() {
             if (autoUpdateReloadId !== null) clearTimeout(autoUpdateReloadId);
-            if(autoUpdateFinalizeId!==null)clearTimeout(autoUpdateFinalizeId);
-            autoUpdateFinalizeId=null;autoUpdateGeneration++;
+            autoUpdateGeneration++;
             autoUpdateReloadId = null;
             clearAutoUpdateCountdown();
             scheduledUpdateVersion = '';
@@ -3017,24 +3010,28 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         }
         function beginScheduledUpdate(version,build,generation) {
             if(generation!==autoUpdateGeneration||(!autoUpdateSimulation&&!isAutoUpdateEnabled()))return;
+            if(autoUpdateSimulation&&(!developerUpdateSimulationActive||!developerOptionsEnabled))return;
             if(autoUpdateReloadId!==null)clearTimeout(autoUpdateReloadId);autoUpdateReloadId=null;
-            autoUpdateDueAt=Date.now();updateAutoUpdateCountdown();
-            const simulation=autoUpdateSimulation,label=releaseLabel(version,build);
-            const header=updateNotificationHeader?.querySelector('.font-semibold');if(header)header.textContent='업데이트 준비 중...';
-            updateNotification?.classList.remove('hidden');updateNotification?.classList.add('flex');
-            const status=document.getElementById('update-status-text');if(status)status.textContent=simulation?`시험: ${label} 적용 준비 중입니다.`:`${label} 업데이트를 적용하기 위해 새로고침합니다.`;
-            if(simulation){developerUpdatePhase='preparing';document.getElementById('dev-update-expire').disabled=true;document.getElementById('dev-update-status').textContent='강제 적용 준비 중 · 2.5초 뒤 시험 완료';}
-            autoUpdateFinalizeId=setTimeout(()=>{
-                autoUpdateFinalizeId=null;if(generation!==autoUpdateGeneration)return;
-                if(simulation){
-                    if(!developerUpdateSimulationActive||!developerOptionsEnabled)return;
-                    developerUpdatePhase='complete';
-                    if(header)header.textContent='업데이트 시험 완료';
-                    if(status)status.textContent=`시험 완료: ${label} 강제 적용 흐름을 확인했습니다.`;
-                    document.getElementById('dev-update-status').textContent='강제 업데이트 시험 완료 · 실제 설치·새로고침 없음';
-                    window.ADKDiagnostics?.record('update','강제 업데이트 시뮬레이션 완료');
-                }else if(isAutoUpdateEnabled())window.location.reload();
-            },2500);
+            clearAutoUpdateCountdown();
+            if(autoUpdateSimulation)developerUpdatePhase='preparing';
+            startUpdateInstallation(autoUpdateSimulation?{simulation:document.getElementById('dev-update-cache-state')?.value||'cache'}:{});
+        }
+        function startUpdateInstallation({simulation=null,reset=null}={}) {
+            if(document.documentElement.dataset.updateLeaving==='true')return false;
+            if(window.location.protocol==='file:'&&!simulation&&!reset){
+                alert('파일 직접 실행에서는 자동 덮어쓰기를 지원하지 않습니다. 새 ZIP 패키지를 다운로드해 주세요.');return false;
+            }
+            if(reset==='all'&&window.location.protocol==='file:')localStorage.clear();
+            const url=new URL('./adk-update.html',window.location.href);
+            url.searchParams.set('return',window.location.href);
+            if(['cache','empty'].includes(simulation))url.searchParams.set('simulate',simulation);
+            if(['cache','all'].includes(reset)){
+                const token=crypto.randomUUID();sessionStorage.setItem('dashboardResetIntent',JSON.stringify({token,kind:reset,at:Date.now()}));
+                url.searchParams.set('reset',reset);url.searchParams.set('intent',token);
+            }
+            document.documentElement.dataset.updateLeaving='true';
+            window.location.replace(url.href);
+            return true;
         }
         function configureAutoUpdate(enabled) {
             localStorage.setItem('dashboardAutoUpdateEnabled', String(enabled));
@@ -3157,17 +3154,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         autoUpdateToggle.addEventListener('change', event => configureAutoUpdate(event.target.checked));
 
         document.getElementById('install-update-btn').addEventListener('click', () => {
-            if (developerUpdateSimulationActive) { applyDeveloperUpdateNow();return; }
-            cancelScheduledAutoUpdate();
-            if (window.location.protocol === 'file:') {
-                alert("현재 내 컴퓨터(로컬 파일)에서 실행 중이므로 자동 덮어쓰기가 불가능합니다.\n오른쪽 상단 알림 메뉴에서 [새 HTML 다운로드] 또는 [GitHub로 이동]을 선택해주세요.");
-            } else {
-                document.getElementById('install-update-btn').disabled=true;refreshUpdateNotificationActions();
-                alert("최신 버전으로 새로고침을 진행합니다.");
-                setTimeout(() => {
-                    window.location.reload(true);
-                }, 2000);
-            }
+            if(developerUpdateSimulationActive){applyDeveloperUpdateNow();return;}
+            cancelScheduledAutoUpdate();startUpdateInstallation();
         });
 
         saveUpdateSettingsBtn.addEventListener('click', () => {
@@ -4584,15 +4572,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const infoViewEl = document.getElementById('info-view');
             const developerOptionsView = document.getElementById('developer-options-view');
             
-            [mainMenuView, displayView, customTextView, scheduleEditView, playView, backgroundView, profileViewEl, infoViewEl, developerOptionsView, systemView, updateView, releaseNotesView, pipView, document.getElementById('broadcasts-view'), document.getElementById('offline-view'), document.getElementById('cache-update-view')].forEach(view => view && view.classList.add('hidden'));
+            [mainMenuView, displayView, customTextView, scheduleEditView, playView, backgroundView, profileViewEl, infoViewEl, developerOptionsView, systemView, updateView, releaseNotesView, pipView, document.getElementById('broadcasts-view'), document.getElementById('offline-view')].forEach(view => view && view.classList.add('hidden'));
             
             let titleText = '대시보드 설정';
             let showBackButton = false;
             let targetView = mainMenuView;
 
-            if (viewName === 'cache-update') {
-                titleText = '오프라인 캐시 업데이트'; showBackButton = true; targetView = document.getElementById('cache-update-view');
-            } else if (viewName === 'offline') {
+            if (viewName === 'offline') {
                 titleText = '오프라인 구동 설정'; showBackButton = true; targetView = document.getElementById('offline-view');
             } else if (viewName === 'broadcasts') {
                 titleText = '긴급·예약 방송 설정'; showBackButton = true; targetView = document.getElementById('broadcasts-view');
@@ -4767,6 +4753,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
             document.getElementById('dev-show-update')?.addEventListener('click',()=>startDeveloperUpdateSimulation(false));
             document.getElementById('dev-force-update')?.addEventListener('click',()=>startDeveloperUpdateSimulation(true));
+            document.getElementById('dev-preview-cached-update')?.addEventListener('click',()=>{if(developerOptionsEnabled)startUpdateInstallation({simulation:'cache'});});
+            document.getElementById('dev-preview-empty-update')?.addEventListener('click',()=>{if(developerOptionsEnabled)startUpdateInstallation({simulation:'empty'});});
             document.getElementById('dev-update-expire')?.addEventListener('click',()=>{if(developerUpdatePhase==='countdown')applyDeveloperUpdateNow();});
             document.getElementById('dev-update-next-build')?.addEventListener('click',()=>{
                 if(!developerOptionsEnabled)return;
@@ -6171,8 +6159,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     if(resetAllBtn.disabled||!confirm('모든 설정과 브라우저에 저장된 오프라인 데이터를 초기화하시겠습니까? 이 작업은 되돌릴 수 없습니다.'))return;
                     resetAllBtn.disabled=true;
                     try {
-                        if(window.ADKOfflineCache?.clear)await window.ADKOfflineCache.clear();else await clearOfflineBrowserStorage();
-                        localStorage.clear();location.reload();
+                        startUpdateInstallation({reset:'all'});
                     } catch(error) {
                         resetAllBtn.disabled=false;alert('초기화하지 못했습니다. '+error.message);
                     }
@@ -9820,6 +9807,7 @@ body.bg-darken #settings-modal::before,body.bg-darken #settings-modal .glass-sec
 #custom-notification-container .notification-progress-fill{display:block;height:100%;border-radius:inherit;background:var(--settings-accent,#91c6df)}
 .offline-cache-actions,.notification-operation-actions{display:flex;flex-wrap:wrap;gap:8px}
 .offline-cache-actions[hidden]{display:none!important}
+#settings-modal #offline-view button[hidden]{display:none!important}
 .offline-cache-actions>button{flex:1;min-width:0}
 .notification-operation-actions{margin-top:10px}
 #custom-notification-container .notification-operation-actions>button{min-height:30px;padding:6px 12px;border:1px solid var(--settings-border);border-radius:999px;background:var(--settings-card-2);color:var(--settings-text);font-size:12px;line-height:1.3;cursor:pointer;white-space:nowrap;text-shadow:none}

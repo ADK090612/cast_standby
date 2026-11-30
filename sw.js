@@ -20,6 +20,8 @@ self.addEventListener('fetch', event => {
         const active=current?await current.json():null;
         const activeName=active?.cacheName&&names.includes(active.cacheName)?active.cacheName:controlName;
         if(request.mode==='navigate'){
+            const installer=new URL('adk-update.html',self.registration.scope);
+            if(url.origin===installer.origin&&url.pathname===installer.pathname)return networkOrCache(request,()=>caches.match(installer.href,{cacheName:activeName}));
             let sourceName=activeName,saved=active;
             if(!saved&&names.includes(OLD_CACHE)){sourceName=OLD_CACHE;const metadata=await caches.match(STATUS_URL,{cacheName:sourceName});saved=metadata?await metadata.json():null}
             if(!saved||!(saved.pageURLs||[saved.pageURL]).includes(url.origin+url.pathname))return fetch(request);

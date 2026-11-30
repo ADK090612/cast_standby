@@ -116,31 +116,31 @@ test('update notification controls match the detected release and simulation sta
 });
 
 function scheduler({auto=false}={}){
-  let now=1000,next=0,reloads=0;const timers=new Map(),nodes=new Map();
+  let now=1000,next=0,reloads=0;const timers=new Map(),nodes=new Map(),installations=[];
   function node(){const classes=new Set();return {textContent:'',disabled:false,style:{},classList:{add:(...x)=>x.forEach(y=>classes.add(y)),remove:(...x)=>x.forEach(y=>classes.delete(y)),contains:x=>classes.has(x)},querySelector(){return node();}};}
   const c={scheduledUpdateVersion:'',autoUpdateDueAt:0,autoUpdateCountdownId:null,autoUpdateReloadId:null,autoUpdateFinalizeId:null,autoUpdateDuration:3600000,autoUpdateSimulation:false,autoUpdateGeneration:0,AUTO_UPDATE_DELAY:3600000,
-    developerUpdateSimulationActive:true,developerOptionsEnabled:true,developerUpdatePhase:'',isAutoUpdateEnabled:()=>auto,Date:class extends Date{static now(){return now;}},document:{getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);}},updateNotification:node(),updateNotificationHeader:node(),window:{location:{reload(){reloads++;}}},
+    developerUpdateSimulationActive:true,developerOptionsEnabled:true,developerUpdatePhase:'',startUpdateInstallation(options={}){installations.push(options);},isAutoUpdateEnabled:()=>auto,Date:class extends Date{static now(){return now;}},document:{getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);}},updateNotification:node(),updateNotificationHeader:node(),window:{location:{reload(){reloads++;}}},
     setTimeout(fn,ms){const id=++next;timers.set(id,{fn,at:now+ms});return id;},clearTimeout:id=>timers.delete(id),setInterval(fn,ms){const id=++next;timers.set(id,{fn,at:now+ms,interval:ms});return id;},clearInterval:id=>timers.delete(id)};
   vm.createContext(c);vm.runInContext(['releaseLabel','updateAutoUpdateCountdown','clearAutoUpdateCountdown','cancelScheduledAutoUpdate','scheduleAutoUpdate','beginScheduledUpdate'].map(source).join('\n'),c);
   function tick(ms){const end=now+ms;while(true){const next=[...timers].filter(([,v])=>v.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;const [id,t]=next;now=t.at;if(t.interval)timers.set(id,{...t,at:now+t.interval});else timers.delete(id);t.fn();}now=end;}
-  return {c,nodes,timers,tick,get reloads(){return reloads;}};
+  return {c,nodes,timers,tick,installations,get reloads(){return reloads;}};
 }
-test('forced simulation counts down, prepares, completes, and never reloads',()=>{
+test('forced simulation enters the isolated cached installer after its countdown',()=>{
   const s=scheduler();s.c.scheduleAutoUpdate('99.0.0','test',{simulation:true,delayMs:10000});assert.equal(s.nodes.get('update-notification-remaining').textContent,'00:10');
   s.tick(5000);assert.equal(s.nodes.get('update-notification-fill').style.width,'50%');s.tick(5000);assert.equal(s.c.developerUpdatePhase,'preparing');
-  s.tick(2500);assert.equal(s.c.developerUpdatePhase,'complete');assert.equal(s.reloads,0);assert.equal(s.timers.size,0);
+  assert.equal(s.installations.length,1);assert.equal(s.installations[0].simulation,'cache');assert.equal(s.reloads,0);assert.equal(s.timers.size,0);
 });
-test('skipping a simulated countdown cancels its old deadline instead of applying twice',()=>{
-  const s=scheduler();s.c.scheduleAutoUpdate('99.0.0','test',{simulation:true,delayMs:10000});s.tick(2000);s.c.beginScheduledUpdate('99.0.0','test',s.c.autoUpdateGeneration);s.tick(2500);
-  assert.equal(s.c.developerUpdatePhase,'complete');assert.equal(s.timers.size,0);s.tick(20000);assert.equal(s.reloads,0);
+test('skipping a simulated countdown enters the selected empty-cache flow only once',()=>{
+  const s=scheduler();s.nodes.set('dev-update-cache-state',{value:'empty'});s.c.scheduleAutoUpdate('99.0.0','test',{simulation:true,delayMs:10000});s.tick(2000);s.c.beginScheduledUpdate('99.0.0','test',s.c.autoUpdateGeneration);
+  assert.equal(s.installations[0].simulation,'empty');assert.equal(s.timers.size,0);s.tick(20000);assert.equal(s.installations.length,1);assert.equal(s.reloads,0);
 });
-test('cancel during preparation clears the final application timer',()=>{
-  const s=scheduler();s.c.scheduleAutoUpdate('99.0.0','test',{simulation:true,delayMs:1000});s.tick(1000);assert.equal(s.c.developerUpdatePhase,'preparing');s.c.cancelScheduledAutoUpdate();
-  s.tick(5000);assert.equal(s.timers.size,0);assert.equal(s.reloads,0);assert.equal(s.c.autoUpdateDueAt,0);
+test('cancelling a countdown never starts the installer',()=>{
+  const s=scheduler();s.c.scheduleAutoUpdate('99.0.0','test',{simulation:true,delayMs:1000});s.tick(500);s.c.cancelScheduledAutoUpdate();
+  s.tick(5000);assert.equal(s.timers.size,0);assert.equal(s.installations.length,0);assert.equal(s.reloads,0);assert.equal(s.c.autoUpdateDueAt,0);
 });
-test('normal automatic update keeps its one-hour wait and actual reload path',()=>{
-  const s=scheduler({auto:true});s.c.scheduleAutoUpdate('99.0.0','real');s.tick(3599999);assert.equal(s.reloads,0);s.tick(1);assert.equal(s.timers.size,1);s.tick(2500);assert.equal(s.reloads,1);
+test('normal automatic update keeps its one-hour wait and uses the unified installer',()=>{
+  const s=scheduler({auto:true});s.c.scheduleAutoUpdate('99.0.0','real');s.tick(3599999);assert.equal(s.installations.length,0);s.tick(1);assert.equal(s.timers.size,0);assert.equal(s.installations.length,1);assert.equal(s.installations[0].simulation,undefined);
 });
 test('a restored real deadline retains its remaining duration',()=>{
-  const s=scheduler({auto:true});s.c.scheduleAutoUpdate('99.0.0','real',{dueAt:6000});s.tick(4999);assert.equal(s.reloads,0);s.tick(2501);assert.equal(s.reloads,1);
+  const s=scheduler({auto:true});s.c.scheduleAutoUpdate('99.0.0','real',{dueAt:6000});s.tick(4999);assert.equal(s.installations.length,0);s.tick(1);assert.equal(s.installations.length,1);
 });
