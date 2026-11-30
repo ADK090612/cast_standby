@@ -6,21 +6,40 @@ import {webcrypto} from 'node:crypto';
 
 const source=await readFile(new URL('../adk-offline.js',import.meta.url),'utf8');
 const manifest=await readFile(new URL('../adk-assets/resource-list.js',import.meta.url),'utf8');
-function controller({fetch=async()=>new Response('ok'),autoTimers=true}={}){
+function controller({fetch=async()=>new Response('ok'),autoTimers=true,cacheSupported=false,resources=null}={}){
   const nodes=new Map(),timers=new Map(),delays=[],events=[];let now=0,nextTimer=0,open=false;
   function node(){return {textContent:'',disabled:false,addEventListener(){},querySelector(){return null;}};}
   const context={URL,Response,AbortController,AbortSignal,Uint8Array,crypto:webcrypto,fetch,
     location:new URL('https://example.test/app/index.html'),navigator:{onLine:true},performance:{now:()=>now},
     document:{readyState:'loading',getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},querySelectorAll:()=>[],addEventListener(){}},
-    window:{isSecureContext:true,addEventListener(){}},appNotifications:[],currentSettingsView:'offline',
+    window:{isSecureContext:true,ADKOfflineResources:resources,addEventListener(){}},appNotifications:[],currentSettingsView:'offline',withOfflineCacheLock:async action=>action(),
     addCustomNotification(type,title,message,url,settingsView){const n={id:'n'+events.length,type,title,message,settingsView,read:open};context.appNotifications.push(n);events.push(['add',message]);return n;},
     updateNotificationUI(){events.push(['render']);},showNotificationPill(n){events.push(['preview',n.message]);},
     updateNotificationContent(n){events.push(['patch',n.message]);},notificationListIsOpen:()=>open,console:{error(){}},
     setTimeout(fn,ms){const id=++nextTimer;delays.push(ms);timers.set(id,fn);if(autoTimers)queueMicrotask(()=>{if(timers.delete(id))fn();});return id;},clearTimeout:id=>timers.delete(id)};
-  const expose='window.testOffline={parseResourceList,fetchWithRetry,verifiedResponse,retryDelay,waitForRetry,notifyOffline,setStatus,setProgress,perform,cacheCheckpoint,setController(value){operationController=value;},get busy(){return busy;}};';
+  if(cacheSupported){context.caches={keys:async()=>[]};context.window.caches=context.caches;context.navigator.serviceWorker={};}
+  const expose='window.testOffline={parseResourceList,fetchWithRetry,verifiedResponse,retryDelay,waitForRetry,notifyOffline,setStatus,setProgress,perform,cacheCheckpoint,cacheInBrowser,setWriter(value){writeBrowserCache=value;},setController(value){operationController=value;},get busy(){return busy;}};';
   vm.createContext(context);vm.runInContext(source.replace(/\}\)\(\);\s*$/,expose+'})();'),context);
   return {context,api:context.window.testOffline,nodes,timers,delays,events,advance:ms=>now+=ms,setOpen:value=>open=value};
 }
+
+test('saving from an old tab fetches the current manifest instead of reusing the loaded revision',async()=>{
+  const stale={revision:'a'.repeat(64),files:[{name:'index.html'}]},latest={...stale,revision:'b'.repeat(64)};
+  let written,requested;
+  const {api}=controller({cacheSupported:true,resources:stale,fetch:async(url,options)=>{requested={url:new URL(url),options};return new Response('window.ADKOfflineResources='+JSON.stringify(latest)+';');}});
+  api.setWriter(async resources=>{written=resources;});
+  await api.cacheInBrowser();
+  assert.equal(written.revision,latest.revision);assert.equal(requested.url.pathname,'/app/adk-assets/resource-list.js');
+  assert.ok(requested.url.searchParams.has('check'));assert.equal(requested.options.cache,'no-store');
+});
+
+test('an explicit checked update keeps its selected revision and a failed refresh never writes stale resources',async()=>{
+  const selected={revision:'b'.repeat(64),files:[{name:'index.html'}]};let written=null,requests=0;
+  const {api}=controller({cacheSupported:true,resources:{revision:'old'},fetch:async()=>{requests++;return new Response('missing',{status:404});}});
+  api.setWriter(async resources=>{written=resources;});
+  await api.cacheInBrowser(selected);assert.equal(written,selected);assert.equal(requests,0);
+  written=null;await assert.rejects(api.cacheInBrowser(),/HTTP 404/);assert.equal(written,null);
+});
 
 test('the complete shipped resource list is accepted, including all SVG logo variants',()=>{
   const {api}=controller(),list=api.parseResourceList(manifest);

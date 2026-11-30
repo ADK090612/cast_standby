@@ -1,0 +1,7 @@
+# Offline hashes and ZIP contents require the exact packaged bytes on every OS.
+# Do not let core.autocrlf change these files between packaging and deployment.
+/*.html -text
+/*.js -text
+/manifest.json -text
+"/사용 안내.txt" -text
+/adk-assets/** -text

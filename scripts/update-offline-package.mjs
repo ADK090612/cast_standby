@@ -23,11 +23,11 @@ const version=contents.get('index.html')?.toString('utf8').match(/id="app-versio
 if(!version)throw Error('Current app version was not found');
 resources.appVersion=version;
 resources.revision=hash(JSON.stringify(resources.files.filter(file=>file.sha256).map(({name,sha256})=>({name,sha256}))));
-const list=Buffer.from('window.ADKOfflineResources='+JSON.stringify(resources)+';\r\n');
+const list=Buffer.from('window.ADKOfflineResources='+JSON.stringify(resources)+';\n');
 contents.set(listName,list);
 const archive={files:resources.files.filter(file=>file.name!==packageName).map(file=>({name:file.name,base64:contents.get(file.name).toString('base64')}))};
 const encoded=gzipSync(Buffer.from(JSON.stringify(archive)),{level:9}).toString('base64');
 // Prepare both artifacts before writing so read/compression failures leave the previous package intact.
 await writeFile(path.join(root,listName),list);
-await writeFile(path.join(root,packageName),'window.ADKOfflinePackageData='+JSON.stringify(encoded)+';\r\n');
+await writeFile(path.join(root,packageName),'window.ADKOfflinePackageData='+JSON.stringify(encoded)+';\n');
 console.log(`Updated ${archive.files.length} packaged files; revision ${resources.revision}`);

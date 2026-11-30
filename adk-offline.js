@@ -1,6 +1,5 @@
 (() => {
     'use strict';
-    const bundle = window.ADKOfflineResources;
     const cacheName = 'adk-standby-offline-v2:' + new URL('./', location.href).pathname;
     const status = document.getElementById('offline-cache-status');
     const cacheButton = document.getElementById('offline-cache-btn');
@@ -231,9 +230,10 @@
         }
         return response;
     }
-    async function cacheInBrowser(resourceSet=bundle){
+    async function cacheInBrowser(resourceSet){
         if(!canCache)throw new Error('브라우저 캐싱은 HTTPS 또는 localhost에서 사용할 수 있습니다.');
-        return withOfflineCacheLock(()=>writeBrowserCache(resourceSet),operationController?.signal);
+        // An open tab can still hold a manifest from before the latest deployment.
+        return withOfflineCacheLock(async()=>writeBrowserCache(resourceSet||await fetchLatestResources()),operationController?.signal);
     }
     async function writeBrowserCache(resourceSet){
         await cacheCheckpoint();
@@ -267,7 +267,7 @@
                             const previous=await source.match(url);
                             if(previous)try{response=await verifiedResponse(previous,file);}catch{}
                         }
-                        if(!response)response=await fetchWithRetry(url,{cache:'reload'},60000,response=>verifiedResponse(response,file));
+                        if(!response){const downloadURL=new URL(url);downloadURL.searchParams.set('adk_revision',file.sha256||resourceSet.revision);response=await fetchWithRetry(downloadURL,{cache:'reload'},60000,response=>verifiedResponse(response,file));}
                         signal?.throwIfAborted();await cache.put(url,response);
                         setProgress(++done,resources.length+2,'캐시 다운로드 중');
                     }catch(error){downloadFailed=true;releaseCachePause();throw error;}
@@ -283,7 +283,7 @@
             const pageFile=resourceSet.files.find(file=>file.name===resourceSet.pageName);
             let htmlResponse=null;
             if(source){const previous=await source.match(pageURL);if(previous)try{htmlResponse=await verifiedResponse(previous,pageFile);}catch{}}
-            if(!htmlResponse)htmlResponse=await fetchWithRetry(pageURL,{cache:'reload'},30000,response=>verifiedResponse(response,pageFile));
+            if(!htmlResponse){const downloadURL=new URL(pageURL);downloadURL.searchParams.set('adk_revision',pageFile.sha256||resourceSet.revision);htmlResponse=await fetchWithRetry(downloadURL,{cache:'reload'},30000,response=>verifiedResponse(response,pageFile));}
             const pageURLs=[...new Set([pageURL.href,new URL('./index.html',pageURL).href,new URL('./',pageURL).href])];
             for(const url of pageURLs){await cacheCheckpoint();await cache.put(url,htmlResponse.clone());}
             const current=await fetchLatestResources();
