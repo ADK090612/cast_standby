@@ -15,12 +15,13 @@
         }).catch(error=>{loading=null;throw error});
         return loading;
     }
-    async function zip(files,onProgress=()=>{}) {
+    async function zip(files,onProgress=()=>{},signal) {
         const parts = [], central = [];
         let offset = 0, centralSize = 0;
         const table = Uint32Array.from({length:256}, (_,n) => { let c=n; for(let k=0;k<8;k++) c=(c&1)?0xedb88320^(c>>>1):c>>>1; return c>>>0; });
         const checksum = bytes => { let c=0xffffffff; for(const value of bytes) c=table[(c^value)&255]^(c>>>8); return (c^0xffffffff)>>>0; };
         for (const file of files) {
+            signal?.throwIfAborted();
             const name = encoder.encode('ADK-Offline/' + file.name);
             const data = typeof file.data === 'string' ? encoder.encode(file.data) : file.data;
             const crc = checksum(data);
@@ -45,17 +46,21 @@
         e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,centralSize,true); e.setUint32(16,offset,true);
         return new Blob([...parts,...central,end], {type:'application/zip'});
     }
-    window.ADKOfflineDownload = async function(setStatus,onProgress) {
+    window.ADKOfflineDownload = async function(setStatus,onProgress,signal) {
+        signal?.throwIfAborted();
         setStatus('패키지 읽는 중');
         const encoded=await packageData();
+        signal?.throwIfAborted();
         const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
         const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-        const archive=JSON.parse(await new Response(stream).text());
+        const archiveText=await new Response(stream).text();signal?.throwIfAborted();
+        const archive=JSON.parse(archiveText);
         setStatus('ZIP 생성 중');
         const files=archive.files.map(file=>({name:file.name,data:Uint8Array.from(atob(file.base64),c=>c.charCodeAt(0))}));
         // Recreate the lazy data file from its value so packages can be downloaded again offline.
         files.push({name:'adk-package-data.js',data:'window.ADKOfflinePackageData='+JSON.stringify(encoded)+';\n'});
-        const blob=await zip(files,onProgress), url=URL.createObjectURL(blob), link=document.createElement('a');
+        const blob=await zip(files,onProgress,signal);signal?.throwIfAborted();
+        const url=URL.createObjectURL(blob), link=document.createElement('a');
         link.href=url; link.download='ADK-Offline.zip'; document.body.append(link); link.click(); link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),60000);
         setStatus('ZIP 다운로드 시작',{done:1,total:1});

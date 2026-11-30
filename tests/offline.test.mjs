@@ -191,6 +191,13 @@ test('cancel aborts an active request and does not retry it',async()=>{
   const operation=api.perform(()=>api.fetchWithRetry('/font'),'준비 중',true,'cache');await ready;
   context.window.ADKOfflineCache.cancel();await operation;assert.equal(requests,1);assert.equal(context.appNotifications[0].offlineState,'cancelled');
 });
+test('runtime shutdown aborts pending cache work without updating the removed dashboard',async()=>{
+  let started;const ready=new Promise(resolve=>{started=resolve;});
+  const {api,context}=controller({fetch:async(_url,{signal})=>{started();return new Promise((_resolve,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));}});
+  const operation=api.perform(()=>api.fetchWithRetry('/font'),'다운로드 중',true,'cache');await ready;
+  context.updateNotificationUI=()=>{throw Error('Removed dashboard must stay idle');};
+  await context.window.ADKOfflineCache.stop();await operation;assert.equal(api.busy,false);assert.equal(context.window.ADKOfflineCache.state,null);
+});
 test('pause and cancel are unavailable for ZIP, update checks and idle operations',async()=>{
   const {api,context}=controller(),cache=context.window.ADKOfflineCache;
   assert.equal(cache.pause(),false);assert.equal(cache.cancel(),false);

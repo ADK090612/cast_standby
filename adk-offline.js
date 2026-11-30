@@ -14,6 +14,7 @@
     const cacheActionButtons=[...document.querySelectorAll('[data-offline-cache-action]')];
     function progressPercent(progress){return progress?.total>0?Math.min(progress.done<progress.total?99:100,Math.max(0,Math.round(progress.done/progress.total*100))):null;}
     function setStatus(message,progress=null) {
+        if(shuttingDown)return;
         lastStatusMessage=message;lastStatusProgress=progress;
         const displayed=operationPaused?'캐싱이 일시 정지되었습니다.':message;
         if(status.textContent!==displayed)status.textContent=displayed;
@@ -32,7 +33,7 @@
         if(done<total&&label===lastProgressLabel&&now-lastProgressAt<150)return;
         lastProgressAt=now;lastProgressLabel=label;setStatus(label,{done,total});
     }
-    let busy=false,operationController=null,operationPromise=null;
+    let busy=false,operationController=null,operationPromise=null,shuttingDown=false;
     const resetKey='dashboardOfflineReset:'+new URL('./',location.href).pathname;
     function requestSignal(milliseconds){return operationController?AbortSignal.any([operationController.signal,AbortSignal.timeout(milliseconds)]):AbortSignal.timeout(milliseconds);}
     window.addEventListener('storage',event=>{
@@ -142,7 +143,7 @@
             }).catch(error=>{downloadModule=null;throw error});
             await downloadModule;
         }
-        await window.ADKOfflineDownload(setStatus,(done,total)=>setProgress(done,total,'ZIP 생성 중'));
+        await window.ADKOfflineDownload(setStatus,(done,total)=>setProgress(done,total,'ZIP 생성 중'),operationController?.signal);
     }
 
     function registerWorker() {
@@ -303,7 +304,7 @@
         }finally{if(!committed)await caches.delete(dataName);}
     }
     function perform(action,message,notify=true,kind='other') {
-        if(busy)return Promise.resolve();
+        if(busy||shuttingDown)return Promise.resolve();
         operationSettingsView='offline';
         operationKind=kind;operationCommitting=false;releaseCachePause();
         busy=true;operationController=new AbortController();const controller=operationController;
@@ -311,13 +312,13 @@
         if(notify)notifyOffline(message,{state:'running'});
         operationNotifications=notify;lastProgressAt=0;lastProgressLabel='';
         operationPromise=(async()=>{
-            try{await action();if(notify&&!controller.signal.aborted)notifyOffline(status.textContent,{progress:lastStatusProgress,state:'complete'});}
-            catch(error){releaseCachePause();if(!controller.signal.aborted){setStatus('완료하지 못했습니다. '+error.message);if(notify)notifyOffline(status.textContent,{state:'error'});console.error('ADK offline:',error);}else{setStatus('캐싱이 취소되었습니다.');if(notify)notifyOffline(status.textContent,{state:'cancelled'});}}
-            finally{controller.signal.removeEventListener('abort',releaseCachePause);releaseCachePause();operationNotifications=false;busy=false;operationKind='other';operationCommitting=false;operationController=null;syncOperationControls();if(kind==='cache')await refreshCacheControls().catch(error=>console.error('ADK cache controls:',error));}
+            try{await action();if(notify&&!shuttingDown&&!controller.signal.aborted)notifyOffline(status.textContent,{progress:lastStatusProgress,state:'complete'});}
+            catch(error){releaseCachePause();if(shuttingDown)return;if(!controller.signal.aborted){setStatus('완료하지 못했습니다. '+error.message);if(notify)notifyOffline(status.textContent,{state:'error'});console.error('ADK offline:',error);}else{setStatus('캐싱이 취소되었습니다.');if(notify)notifyOffline(status.textContent,{state:'cancelled'});}}
+            finally{controller.signal.removeEventListener('abort',releaseCachePause);releaseCachePause();operationNotifications=false;busy=false;operationKind='other';operationCommitting=false;operationController=null;if(!shuttingDown){syncOperationControls();if(kind==='cache')await refreshCacheControls().catch(error=>console.error('ADK cache controls:',error));}}
         })();
         return operationPromise;
     }
-    window.ADKOfflineCache={pause:pauseCache,resume:resumeCache,cancel:cancelCache,get state(){return cacheControlState();},clear(){
+    window.ADKOfflineCache={pause:pauseCache,resume:resumeCache,cancel:cancelCache,stop(){shuttingDown=true;operationNotifications=false;operationController?.abort();return operationPromise||Promise.resolve();},get state(){return cacheControlState();},clear(){
         operationController?.abort();
         window.ADKUpdate.install({reset:'cache'});return Promise.resolve();
     }};
