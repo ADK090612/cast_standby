@@ -1272,8 +1272,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <!-- release-v2.8.4-start -->
                                 <div>
                                     <h5 class="font-bold text-blue-300 text-lg">v2.8.4</h5>
-                                    <p class="text-xs text-gray-400 mt-1">2026.11.30 · 빌드 Ko-Kr-Daeryun-hs-v.2.8.4-1</p>
+                                    <p class="text-xs text-gray-400 mt-1">2026.11.30 · 빌드 Ko-Kr-Daeryun-hs-v.2.8.4-2</p>
                                     <ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1">
+                                        <li>오프라인 실행 후 온라인으로 복귀하면 급식·날씨 정보를 자동으로 다시 조회</li>
+                                        <li>재연결 시 이전 조회를 정리하고 실시간 날씨를 갱신하며 수동 날씨 설정 유지</li>
                                         <li>오프라인 캐싱 중 파일 변경 오류가 반복되는 문제 수정</li>
                                         <li>페이지를 오래 열어 둔 경우에도 저장 시 최신 리소스 목록을 확인하도록 개선</li>
                                         <li>배포 직후 이전 버전 파일이 내려오는 상황에 대한 캐시 다운로드 처리 개선</li>
@@ -1951,7 +1953,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
                                     <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.8.4">2.8.4</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.8.4-1">Ko-Kr-Daeryun-hs-v.2.8.4-1</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.8.4-2">Ko-Kr-Daeryun-hs-v.2.8.4-2</p></div>
                                     <div class="software-info-row"><span>기반</span><span>HTML5</span></div>
                                     <div class="software-info-row"><span>플랫폼</span><span>웹 애플리케이션</span></div>
                                     <div class="software-info-row"><span>실행 환경</span><span id="software-runtime-info">브라우저</span></div>
@@ -4090,10 +4092,33 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             try { return await request(); }
             finally { state.count=Math.max(0,state.count-1); if (state.count===0) { state.overlay?.remove(); container.classList.remove('region-is-loading','region-loading-host'); container.setAttribute('aria-busy','false'); activeRegionLoaders.delete(container); } }
         }
+        const regionDataRequests = new Map();
+        function fetchRegionData(containerId,message,request,force=false) {
+            const previous=regionDataRequests.get(containerId);
+            if(previous&&!force)return previous.promise;
+            previous?.controller.abort();
+            const entry={controller:new AbortController(),promise:null};
+            regionDataRequests.set(containerId,entry);
+            entry.promise=withRegionLoading(containerId,message,()=>request(entry.controller.signal)).finally(()=>{
+                if(regionDataRequests.get(containerId)===entry)regionDataRequests.delete(containerId);
+            });
+            return entry.promise;
+        }
+        function setupOnlineDataRefresh() {
+            let wasOffline=navigator.onLine===false;
+            window.addEventListener('offline',()=>{wasOffline=true;});
+            window.addEventListener('online',()=>{
+                if(!wasOffline||navigator.onLine===false)return;
+                wasOffline=false;
+                const requests=[fetchTodayMeal({force:true}),fetchManchon3DongWeather({force:true})];
+                window.dispatchEvent(new Event('standby-network-restored'));
+                return Promise.allSettled(requests);
+            });
+        }
         function showInitialLoading() { document.getElementById('initial-loading-overlay')?.classList.remove('hidden'); }
         function hideInitialLoading() { document.getElementById('initial-loading-overlay')?.classList.add('hidden'); }
         // ==== 날씨/급식/일정/시계 로직 (기존과 동일) ====
-        async function fetchManchon3DongWeatherRequest() {
+        async function fetchManchon3DongWeatherRequest(signal) {
             if (!weatherCard) return;
             if (developerWeatherOverride) { renderDeveloperWeatherOverride(); return; }
             if (!OPENWEATHER_API_KEY) {
@@ -4102,26 +4127,27 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             }
             try {
                 const q = encodeURIComponent('만촌3동,대구,KR');
-                const geoRes = await fetch(`https://api.openweathermap.org/geo/1.0/direct?q=${q}&limit=1&appid=${OPENWEATHER_API_KEY}`);
-                const geoJson = await geoRes.json();
+                const geoRes = await fetch(`https://api.openweathermap.org/geo/1.0/direct?q=${q}&limit=1&appid=${OPENWEATHER_API_KEY}`,{signal,cache:'no-store'});
+                const geoJson = await geoRes.json();signal?.throwIfAborted();
                 if (!Array.isArray(geoJson) || geoJson.length === 0) {
                     weatherCard.innerHTML = `<div class="text-sm text-gray-300">위치 정보를 찾을 수 없습니다.</div>`;
                     return;
                 }
                 const { lat, lon, name } = geoJson[0];
-                const weatherRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&lang=kr&appid=${OPENWEATHER_API_KEY}`);
-                const weather = await weatherRes.json();
+                const weatherRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&lang=kr&appid=${OPENWEATHER_API_KEY}`,{signal,cache:'no-store'});
+                const weather = await weatherRes.json();signal?.throwIfAborted();
                 if (weather.cod && weather.cod !== 200) {
                     weatherCard.innerHTML = `<div class="text-sm text-gray-300">날씨 정보를 불러오는 중 오류가 발생했습니다.</div>`;
                     return;
                 }
                 renderWeather(weather);
             } catch (err) {
+                if(signal?.aborted)return;
                 weatherCard.innerHTML = `<div class="text-sm text-gray-300">날씨 정보를 불러오는 중 오류가 발생했습니다.</div>`;
             }
         }
 
-        function fetchManchon3DongWeather() { return withRegionLoading('weather-screen', '날씨 정보를 불러오는 중', fetchManchon3DongWeatherRequest); }
+        function fetchManchon3DongWeather({force=true}={}) { return fetchRegionData('weather-screen','날씨 정보를 불러오는 중',fetchManchon3DongWeatherRequest,force); }
 
         const temperatureColorStops = [[-20,37,99,235],[0,96,165,250],[12,34,197,94],[24,250,204,21],[40,239,68,68]];
         const windSpeedColorStops = [[0,34,197,94],[3,250,204,21],[8,249,115,22],[18,239,68,68]];
@@ -4264,7 +4290,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             syncSimpleMeal();
         }
 
-        async function fetchTodayMealRequest() {
+        async function fetchTodayMealRequest(signal) {
             const mealContent = document.getElementById('meal-content');
             if (!mealContent) return;
             if (developerMealOverride) { renderDeveloperMealOverride(); return; }
@@ -4285,8 +4311,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             }
 
             try {
-                const res = await fetch(apiUrl);
-                const data = await res.json();
+                const res = await fetch(apiUrl,{signal,cache:'no-store'});
+                const data = await res.json();signal?.throwIfAborted();
 
                 if (data.RESULT && data.RESULT.CODE === 'INFO-200') { renderMealData({items:[],calories:''}); return; }
                 const rows=data.mealServiceDietInfo?.[1]?.row;
@@ -4299,12 +4325,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     else renderMealData({items:[],calories:''});
                 } else renderMealData({items:[],calories:''});
             } catch (err) {
+                if(signal?.aborted)return;
                 console.error('급식 정보 조회 실패:', err);
                 renderMealMessage('급식 정보를 불러오지 못했습니다.');
             }
         }
 
-        function fetchTodayMeal() { return withRegionLoading('meal-content', '급식 정보를 불러오는 중', fetchTodayMealRequest); }
+        function fetchTodayMeal({force=true}={}) { return fetchRegionData('meal-content','급식 정보를 불러오는 중',fetchTodayMealRequest,force); }
 
         async function fetchApiSchedulesRequest() {
             if (developerScheduleOverride) {
@@ -5947,6 +5974,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         }
 
         function initApp() {
+            setupOnlineDataRefresh();
             initBroadcastFeature();
             initDisasterAlerts();
             updateTime();
@@ -5971,8 +5999,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if (!isSimpleDesignMode()) renderPlaylistUI();
 
             const ONE_HOUR = 60 * 60 * 1000;
-            setInterval(fetchManchon3DongWeather, ONE_HOUR); // 날씨 1시간
-            setInterval(fetchTodayMeal, ONE_HOUR); // 급식 1시간
+            setInterval(()=>fetchManchon3DongWeather({force:false}), ONE_HOUR); // 날씨 1시간
+            setInterval(()=>fetchTodayMeal({force:false}), ONE_HOUR); // 급식 1시간
             setInterval(fetchApiSchedules, ONE_HOUR); // 학사 일정 1시간
 
             const togglePastSchedulesBtn = document.getElementById('toggle-past-schedules-btn');
@@ -8955,6 +8983,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     },3600000);
   }
   function stopWeatherDataRefresh() { if(weatherFetchIntervalId) { window.clearInterval(weatherFetchIntervalId); weatherFetchIntervalId=0; } }
+  function refreshWeatherAfterReconnect() {
+    if(state.mode!=='live'||document.documentElement.dataset.theme!=='weather')return;
+    fetchWeather();startWeatherDataRefresh();
+  }
   function releaseWeatherResources() {
     cloudCoverageAppearance.current=null;moonAppearance.daylight=null;moonAppearance.lastAt=0;
     astronomyEngine?.clear();astronomyDayKey='';
@@ -9010,7 +9042,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     state.lat=lat; state.lon=lon; if($('weather-detail')) $('weather-detail').textContent='날씨 정보를 가져오는 중…';
     try {
       const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_gusts_10m,precipitation,rain,showers,snowfall,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,shortwave_radiation,weather_code,is_day,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&forecast_days=1&timezone=auto&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm`;
-      const response=await fetch(url); if(!response.ok) throw new Error('HTTP '+response.status); if(requestId!==weatherRequestId||state.mode!==requestedMode) return;
+      const response=await fetch(url,{cache:'no-store'}); if(!response.ok) throw new Error('HTTP '+response.status); if(requestId!==weatherRequestId||state.mode!==requestedMode) return;
       const data=await response.json(); if(requestId!==weatherRequestId||state.mode!==requestedMode) return; const c=data?.current, daily=data?.daily;
       const sunrise=clockFromApi(daily?.sunrise?.[0]), sunset=clockFromApi(daily?.sunset?.[0]);
       if(!c||typeof c!=='object'||!sunrise||!sunset) throw new Error('날씨 응답 데이터가 올바르지 않습니다.');
@@ -9092,6 +9124,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       persist();
     });
     $('weather-fetch')?.addEventListener('click',fetchWeather);
+    window.addEventListener('standby-network-restored',refreshWeatherAfterReconnect);
     window.addEventListener('school-profile-updated',event=>{ state.location=event.detail?.name||localStorage.getItem('dashboardSchoolName')||'대륜고등학교'; persist(); sync(); });
     ['weather-lat','weather-lon'].forEach(id=>$(id)?.addEventListener('change',()=>{ const lat=parseBoundedNumber($('weather-lat').value,-90,90),lon=parseBoundedNumber($('weather-lon').value,-180,180); if(lat===null||lon===null) return; state.lat=lat; state.lon=lon; persist(); if(state.mode==='live'&&document.documentElement.dataset.theme==='weather') fetchWeather(); }));
     window.addEventListener('resize',()=>{ if(document.documentElement.dataset.theme==='weather') resize(); },{passive:true});
