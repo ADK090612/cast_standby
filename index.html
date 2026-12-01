@@ -565,16 +565,20 @@
         :root[data-theme="weather"][data-weather-design="simple"] #always-clock-setting,
         :root[data-theme="weather"][data-weather-design="simple"] #auto-darken-setting { display:none!important; }
         #schedule-duration-option[hidden] { display:none!important; }
-        #simple-schedule-pills { display:none; position:fixed; top:calc(var(--safe-top) + 14px); left:calc(var(--safe-left) + 20px); right:calc(var(--safe-right) + 20px); height:clamp(42px,6vh,64px); z-index:48; pointer-events:none; overflow:hidden; }
-        #simple-schedule-pills .simple-schedule-pill { position:absolute; top:50%; transform:translateY(-50%) scale(var(--pill-scale,1)); transform-origin:left center; display:inline-flex; align-items:center; gap:.62rem; width:max-content; max-width:min(34vw,420px); overflow:hidden; padding:.12rem 1.05rem .12rem .38rem; border:1px solid rgba(255,255,255,.24); border-radius:999px; color:#fff; background:rgba(255,255,255,.14); box-shadow:none; backdrop-filter:blur(14px) saturate(145%); -webkit-backdrop-filter:blur(14px) saturate(145%); font-size:clamp(.86rem,1.35vw,1.12rem); font-weight:800; line-height:1.05; white-space:nowrap; }
+        #simple-schedule-pills { display:none; position:fixed; top:calc(var(--safe-top) + 14px); left:calc(var(--safe-left) + 20px); right:calc(var(--safe-right) + 20px); height:clamp(56px,7.2vh,78px); z-index:48; pointer-events:none; overflow:hidden; }
+        #simple-schedule-pills .simple-schedule-track { position:relative; height:100%; }
+        #simple-schedule-pills, #simple-schedule-pills * { text-shadow:none!important; }
+        #simple-schedule-pills .simple-schedule-pill.is-emphasized { background:rgba(255,255,255,.22); border-color:rgba(255,255,255,.46); }
+        #simple-schedule-pills .simple-schedule-pill { position:absolute; top:50%; transform:translateY(-50%) scale(var(--pill-scale,1)); transform-origin:left center; display:inline-flex; align-items:center; gap:.68rem; width:max-content; max-width:min(36vw,460px,var(--pill-available-width,460px)); overflow:hidden; padding:.16rem 1.14rem .16rem .16rem; border:1px solid rgba(255,255,255,.24); border-radius:999px; color:#fff; background:rgba(255,255,255,.14); box-shadow:none; backdrop-filter:blur(14px) saturate(145%); -webkit-backdrop-filter:blur(14px) saturate(145%); font-size:clamp(.94rem,1.47vw,1.22rem); font-weight:800; line-height:1.05; opacity:.88; white-space:nowrap; }
         #simple-schedule-pills .simple-schedule-label { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; }
-#simple-schedule-pills .simple-schedule-count { display:inline-flex; flex:0 0 2.95em; width:2.95em; height:2.95em; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,.3); border-radius:50%; background:rgba(255,255,255,.14); box-shadow:inset 0 1px 2px rgba(255,255,255,.2),0 2px 8px rgba(0,0,0,.12); font-size:.7em; font-weight:800; letter-spacing:-.04em; }
+#simple-schedule-pills .simple-schedule-count { display:inline-flex; flex:0 0 3em; width:3em; height:3em; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,.3); border-radius:50%; background:rgba(255,255,255,.14); box-shadow:inset 0 1px 2px rgba(255,255,255,.2),0 2px 8px rgba(0,0,0,.12); font-size:.7em; font-weight:800; letter-spacing:-.04em; }
 #simple-schedule-pills .simple-schedule-pill.is-soon .simple-schedule-count { background:rgba(255,70,70,.2); border-color:rgba(255,155,155,.42); }
 #simple-schedule-pills .simple-schedule-pill.is-dday { background:rgba(255,255,255,.2); border-color:rgba(255,255,255,.42); }
         :root[data-theme="weather"][data-weather-design="simple"] #dday-banner,
         :root[data-schedule-pills="true"] #dday-banner { display:none!important; }
         :root[data-schedule-pills="true"] #simple-schedule-pills.has-schedules { display:block; }
-        @media(max-width:640px) { #simple-schedule-pills { left:calc(var(--safe-left) + 12px); right:calc(var(--safe-right) + 12px); top:calc(var(--safe-top) + 10px); height:46px; } #simple-schedule-pills .simple-schedule-pill { max-width:min(62vw,280px); padding:.08rem .72rem .08rem .3rem; gap:.48rem; font-size:.82rem; } }
+        @media(max-width:640px) { #simple-schedule-pills { left:calc(var(--safe-left) + 12px); right:calc(var(--safe-right) + 12px); top:calc(var(--safe-top) + 10px); height:56px; } #simple-schedule-pills .simple-schedule-pill { max-width:min(72vw,320px,var(--pill-available-width,320px)); padding:.12rem .8rem .12rem .12rem; gap:.52rem; font-size:.9rem; } }
+        @media(prefers-reduced-motion:reduce) { #simple-schedule-pills { overflow-x:auto; pointer-events:auto; scrollbar-width:none; } #simple-schedule-pills::-webkit-scrollbar { display:none; } #simple-schedule-pills .simple-schedule-track { transform:none!important; } }
         :root[data-theme="weather"][data-weather-design="simple"] .screen { z-index:-1!important; display:none!important; visibility:hidden!important; opacity:0!important; pointer-events:none!important; }
         :root[data-theme="weather"][data-weather-design="simple"] #dynamic-bottom-bar,
         :root[data-theme="weather"][data-weather-design="simple"] #pip-container,
@@ -1224,7 +1228,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">2.8.5</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">2.8.6</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1270,6 +1274,18 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
+                                <!-- release-v2.8.6-start -->
+                                <div>
+                                    <h5 class="font-bold text-blue-300 text-lg">v2.8.6</h5>
+                                    <p class="text-xs text-gray-400 mt-1">2026.12.01 · 빌드 Ko-Kr-Daeryun-hs-v.2.8.6-3</p>
+                                    <ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1">
+                                        <li>일정 pill 기본 크기 순차 축소 강화·강조 크기 통일</li>
+                                        <li>확대·축소 속도를 절반으로 낮추고 커진 상태 5초 유지</li>
+                                        <li>날짜 원 여백·글자 그림자·pill 간격과 모바일 표시 개선</li>
+                                        <li>전체화면 해제 후 전환·재업데이트 차단·개발자 시험 지원</li>
+                                    </ul>
+                                </div>
+                                <!-- release-v2.8.6-end -->
                                 <!-- release-v2.8.5-start -->
                                 <div>
                                     <h5 class="font-bold text-blue-300 text-lg">v2.8.5</h5>
@@ -1943,13 +1959,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">2.8.5</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">2.8.6</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.8.5">2.8.5</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.8.5-2">Ko-Kr-Daeryun-hs-v.2.8.5-2</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.8.6">2.8.6</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.8.6-3">Ko-Kr-Daeryun-hs-v.2.8.6-3</p></div>
                                     <div class="software-info-row"><span>기반</span><span>HTML5</span></div>
                                     <div class="software-info-row"><span>플랫폼</span><span>웹 애플리케이션</span></div>
                                     <div class="software-info-row"><span>실행 환경</span><span id="software-runtime-info">브라우저</span></div>
@@ -1977,9 +1993,17 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <div class="flex flex-wrap gap-2"><button type="button" id="dev-update-next-build" class="glass-button">현재 버전·다음 빌드 채우기</button><button type="button" id="dev-show-update" class="glass-button">업데이트 감지 시험</button><button type="button" id="dev-force-update" class="glass-button">강제 업데이트 시험</button><button type="button" id="dev-update-expire" class="glass-button" disabled>남은 시간 건너뛰기</button><button type="button" id="dev-hide-update" class="glass-button">시뮬레이션 종료</button></div>
                                 <label class="block text-sm space-y-1">적용 화면의 캐시 상태<select id="dev-update-cache-state" class="glass-input w-full"><option value="cache">캐시 있음 · 패키지 업데이트</option><option value="empty">캐시 없음 · 3초 준비</option></select></label>
                                 <div class="flex flex-wrap gap-2"><button type="button" id="dev-preview-cached-update" class="glass-button">캐시 있는 업데이트 화면 시험</button><button type="button" id="dev-preview-empty-update" class="glass-button">캐시 없는 업데이트 화면 시험</button></div>
-                                <p class="text-xs text-white/60">버전 비교·알림·카운트다운 뒤 전용 검은 화면의 적용 흐름을 확인합니다. 적용 화면에서는 기존 화면의 작업이 종료됩니다. 시험은 실제 캐시와 업데이트 설정을 변경하지 않으며 완료 후 시뮬레이션 종료 버튼으로 돌아옵니다.</p>
+                                <p class="text-xs text-white/60">버전 비교·알림·카운트다운 뒤 전용 검은 화면의 적용 흐름을 확인합니다. 완료 후 시뮬레이션 종료 버튼으로 돌아옵니다.</p>
                                 <p id="dev-update-status" class="text-xs text-white/60" aria-live="polite">시뮬레이션 대기 중입니다.</p>
                                 <p id="dev-update-countdown" class="developer-diagnostics-output" hidden></p>
+                            </section>
+                            <section class="glass-section p-4 space-y-3" id="dev-fullscreen-host-tests">
+                                <h5 class="font-semibold">전체화면 업데이트·정리 시뮬레이션</h5>
+                                <label class="block text-sm space-y-1">시험 상황<select id="dev-host-test-case" class="glass-input w-full"><option value="keep">업데이트 후 전체화면 유지 → 직접 해제</option><option value="exit-during">업데이트 도중 전체화면 자동 해제</option><option value="block">새 화면의 재업데이트 차단·자동 업데이트 중지</option><option value="close">별도 시험 창 닫기·정리</option></select></label>
+                                <label class="block text-sm space-y-1">모의 캐시 상태<select id="dev-host-test-cache" class="glass-input w-full"><option value="cache">캐시 있음</option><option value="empty">캐시 없음 · 3초 준비</option></select></label>
+                                <div class="flex flex-wrap gap-2"><button type="button" id="dev-run-host-test" class="glass-button">시험 시작</button><button type="button" id="dev-inspect-host" class="glass-button">현재 정지 상태 확인</button></div>
+                                <p class="text-xs text-white/60">유지·차단 시험은 결과 확인 후 Esc 또는 전체화면 버튼으로 종료하세요. 창 닫기 시험은 새 창에서 시험 시작을 한 번 더 누르면 해당 창만 닫힙니다.</p>
+                                <pre id="dev-host-test-status" class="developer-diagnostics-output" aria-live="polite">시험 대기 중입니다.</pre>
                             </section>
                             <section class="glass-section p-4 space-y-3" id="dev-runtime-diagnostics">
                                 <h5 class="font-semibold">API 원본·실행 로그·성능</h5>
@@ -2059,7 +2083,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         <span class="dday-count"></span>
         <span class="dday-title"></span>
     </div>
-    <div id="simple-schedule-pills" aria-label="다가오는 학사 일정" aria-live="polite"></div>
+    <div id="simple-schedule-pills" role="list" tabindex="0" aria-label="다가오는 학사 일정" aria-live="polite"></div>
 
     <div id="weather-modern-clock" class="weather-modern-clock" aria-label="현재 시각"><div class="weather-modern-clock-face"><span id="weather-modern-time">00:00</span><span id="weather-modern-seconds">:00</span></div><div id="weather-modern-date" class="weather-modern-date"></div></div>
     <div id="simple-weather-clock" aria-label="현재 시각과 날짜">
@@ -2911,7 +2935,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         const AUTO_UPDATE_INTERVAL = 5 * 60 * 1000;
         const AUTO_UPDATE_DELAY = 60 * 60 * 1000;
         const autoUpdateToggle = document.getElementById('auto-update-toggle');
-        window.ADKUpdate={install:startUpdateInstallation};
+        window.ADKUpdate={install:startUpdateInstallation,isBlocked:isHostedUpdateBlocked};
         let autoUpdateIntervalId = null;
         let autoUpdateReloadId = null;
         let autoUpdateCountdownId = null;
@@ -2919,6 +2943,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         let scheduledUpdateVersion = '';
         let autoUpdateDuration=AUTO_UPDATE_DELAY,autoUpdateSimulation=false,autoUpdateGeneration=0,updateCheckGeneration=0;
         let detectedUpdateRelease=null;
+        let developerFullscreenTestWindow=null,developerFullscreenCloseWindow=false;
 
         function updateNotificationReleaseAvailable(release) {
             if(!release)return false;
@@ -2951,6 +2976,20 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         function releaseLabel(version,build='') {return `v${version}${build?' · 빌드 '+build:''}`;}
 
         function isAutoUpdateEnabled() { return localStorage.getItem('dashboardAutoUpdateEnabled') !== 'false'; }
+        function isHostedUpdateBlocked() {
+            try{return window.parent!==window&&window.parent.ADKFullscreenHost?.contains(window)===true;}catch{return false;}
+        }
+        function stopHostedAutoUpdate(showNotice=false) {
+            if(!isHostedUpdateBlocked())return false;
+            if(autoUpdateIntervalId!==null)clearInterval(autoUpdateIntervalId);
+            autoUpdateIntervalId=null;cancelScheduledAutoUpdate();updateCheckGeneration++;
+            if(showNotice){
+                const message='전체화면을 한 번 해제한 후 업데이트해 주세요. 현재 화면에서는 자동 업데이트가 일시 중지됩니다.';
+                const status=document.getElementById('update-status-text');if(status)status.textContent=message;
+                addCustomNotification('update','전체화면 해제 필요',message,REPO_URL,'update');
+            }
+            return true;
+        }
         function updateAutoUpdateCountdown() {
             if (!autoUpdateDueAt) return;
             const remaining = Math.max(0, autoUpdateDueAt - Date.now());
@@ -2986,6 +3025,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const skip=document.getElementById('dev-update-expire');if(skip)skip.disabled=true;
         }
         function scheduleAutoUpdate(version,build='',options={}) {
+            if(stopHostedAutoUpdate())return;
             const identity=version+'|'+build,label=releaseLabel(version,build);
             const simulation=options.simulation===true;
             if ((!simulation&&!isAutoUpdateEnabled()) || !version || (scheduledUpdateVersion === identity&&autoUpdateSimulation===simulation)) return;
@@ -3000,6 +3040,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(simulation){developerUpdatePhase='countdown';const skip=document.getElementById('dev-update-expire');if(skip)skip.disabled=false;}
         }
         function beginScheduledUpdate(version,build,generation) {
+            if(stopHostedAutoUpdate())return;
             if(generation!==autoUpdateGeneration||(!autoUpdateSimulation&&!isAutoUpdateEnabled()))return;
             if(autoUpdateSimulation&&(!developerUpdateSimulationActive||!developerOptionsEnabled))return;
             if(autoUpdateReloadId!==null)clearTimeout(autoUpdateReloadId);autoUpdateReloadId=null;
@@ -3007,7 +3048,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(autoUpdateSimulation)developerUpdatePhase='preparing';
             startUpdateInstallation(autoUpdateSimulation?{simulation:document.getElementById('dev-update-cache-state')?.value||'cache'}:{});
         }
-        function startUpdateInstallation({simulation=null,reset=null}={}) {
+        function startUpdateInstallation({simulation=null,reset=null,hostTest=null,hostTestToken=''}={}) {
+            if(stopHostedAutoUpdate(true))return false;
             if(document.documentElement.dataset.updateLeaving==='true')return false;
             if(window.location.protocol==='file:'&&!simulation&&!reset){
                 alert('파일 직접 실행에서는 자동 덮어쓰기를 지원하지 않습니다. 새 ZIP 패키지를 다운로드해 주세요.');return false;
@@ -3016,6 +3058,11 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const url=new URL('./adk-update.html',window.location.href);
             url.searchParams.set('return',window.location.href);
             if(['cache','empty'].includes(simulation))url.searchParams.set('simulate',simulation);
+            if(['cache','empty'].includes(simulation)&&['keep','exit-during','block','close'].includes(hostTest)){
+                url.searchParams.set('host_test',hostTest);
+                const returnTarget=new URL(window.location.href);returnTarget.searchParams.set('adk_host_result',hostTest);returnTarget.searchParams.set('adk_host_token',hostTestToken);
+                url.searchParams.set('return',returnTarget.href);
+            }
             if(['cache','all'].includes(reset)){
                 const token=crypto.randomUUID();sessionStorage.setItem('dashboardResetIntent',JSON.stringify({token,kind:reset,at:Date.now()}));
                 url.searchParams.set('reset',reset);url.searchParams.set('intent',token);
@@ -3029,6 +3076,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             localStorage.setItem('dashboardAutoUpdateEnabled', String(enabled));
             if (autoUpdateIntervalId !== null) clearInterval(autoUpdateIntervalId);
             autoUpdateIntervalId = null;
+            if(stopHostedAutoUpdate())return;
             if (!enabled) { if(!autoUpdateSimulation)cancelScheduledAutoUpdate(); return; }
             if (autoUpdateIntervalId === null) autoUpdateIntervalId = setInterval(() => checkForUpdates(), AUTO_UPDATE_INTERVAL);
         }
@@ -3036,6 +3084,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         let showPastSchedules = false; // 이전 일정 보기 상태 변수
 
         async function checkForUpdates(manual = false,simulation=null) {
+            if(stopHostedAutoUpdate(manual))return;
             if(developerUpdateSimulationActive&&!simulation)return;
             const generation=updateCheckGeneration;
             if (!manual&&!simulation) {
@@ -3287,6 +3336,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         let schedules = [];
         let apiSchedules = []; 
         let simpleSchedulePillsDay = '';
+        const SCHEDULE_PILL_PEAK=1.08,SCHEDULE_PILL_TRANSITION=2160,SCHEDULE_PILL_HOLD=5000,SCHEDULE_PILL_SLOT=SCHEDULE_PILL_TRANSITION*2+SCHEDULE_PILL_HOLD,SCHEDULE_PILL_GAP=6,SCHEDULE_PILL_SPACE=6;
+        const schedulePillMotion={entries:[],animations:[],driver:null,index:0,offset:0,total:0,viewport:0,track:null,query:null,layoutFrame:0,installed:false,stopped:false};
         const currentScreenElements = [weatherScreen, mealScreen, scheduleScreen, customTextScreen];
 
         const OPENWEATHER_API_KEY = 'af8f2f48035d25a72c21fb5c4a576d5b';
@@ -4680,11 +4731,14 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             beginScheduledUpdate(developerUpdateTarget.version,developerUpdateTarget.build,autoUpdateGeneration);
         }
         function enableDeveloperRuntime() {
-            if(!developerOptionsEnabled)return;
+            if(!developerOptionsEnabled||window.ADKRuntime?.stopped)return;
             if(!developerRuntimePromise)developerRuntimePromise=new Promise((resolve,reject)=>{
                 const script=document.createElement('script');script.src='./adk-diagnostics.js';script.onload=()=>resolve();script.onerror=()=>{script.remove();developerRuntimePromise=null;reject(new Error('진단 모듈을 읽지 못했습니다.'));};document.head.append(script);
             });
-            developerRuntimePromise.then(()=>{if(developerOptionsEnabled)window.ADKDiagnostics?.activate();}).catch(error=>{if(developerOptionsEnabled)document.getElementById('dev-diagnostics-status').textContent=error.message;});
+            developerRuntimePromise.then(()=>{if(developerOptionsEnabled&&!window.ADKRuntime?.stopped)window.ADKDiagnostics?.activate();}).catch(error=>{
+                if(!developerOptionsEnabled||window.ADKRuntime?.stopped)return;
+                const status=document.getElementById('dev-diagnostics-status');if(status)status.textContent=error.message;
+            });
         }
 
         function setDeveloperOptionsEnabled(enabled) {
@@ -4700,6 +4754,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         }
 
         function resetDeveloperSimulations() {
+            try{sessionStorage.removeItem('dashboardFullscreenHostTest:'+new URL('./',window.location.href).pathname);}catch{}
+            if(developerFullscreenTestWindow&&!developerFullscreenTestWindow.closed)developerFullscreenTestWindow.close();
+            const hostStatus=document.getElementById('dev-host-test-status');if(hostStatus)hostStatus.textContent='시험 대기 중입니다.';
             const restoreClock=!!developerClockOverride,restoreWeather=!!developerWeatherOverride,restoreMeal=!!developerMealOverride,restoreSchedules=!!developerScheduleOverride;
             if(developerBroadcastPreviewActive){developerBroadcastPreviewActive=false;finishBroadcast(false);const stop=document.getElementById('dev-stop-broadcast-preview');if(stop)stop.disabled=true;}
             developerClockOverride=null; developerTimeZone='Asia/Seoul';
@@ -4731,11 +4788,79 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             select.innerHTML='<option value="">방송·알림 선택</option>'+items.map(item=>'<option value="'+broadcastEscape(item.id)+'">'+broadcastEscape(item.label)+'</option>').join('');
             if(items.some(item=>item.id===previous))select.value=previous;
         }
+        function readDeveloperFullscreenTest() {
+            try{
+                const value=JSON.parse(sessionStorage.getItem('dashboardFullscreenHostTest:'+new URL('./',window.location.href).pathname)||'null');
+                return value&&['keep','exit-during','block','close'].includes(value.scenario)&&typeof value.token==='string'&&Date.now()-value.at<600000?value:null;
+            }catch{return null;}
+        }
+        function saveDeveloperFullscreenTest(value) {
+            try{sessionStorage.setItem('dashboardFullscreenHostTest:'+new URL('./',window.location.href).pathname,JSON.stringify(value));}catch{}
+        }
+        function inspectDeveloperFullscreenHost() {
+            const hosted=isHostedUpdateBlocked();let parentActivity=null,parentStopped=null;
+            if(hosted)try{parentActivity=window.parent.ADKRuntime.activity;parentStopped=window.parent.ADKRuntime.stopped;}catch{}
+            return {hosted,parentStopped,parentActivity,automaticPaused:hosted&&autoUpdateIntervalId===null&&autoUpdateReloadId===null&&autoUpdateCountdownId===null,fullscreen:isDocumentFullscreen(),windowedHandoff:window.ADKRuntime?.windowedHandoff===true};
+        }
+        function renderDeveloperFullscreenTest() {
+            if(!developerOptionsEnabled)return;
+            const output=document.getElementById('dev-host-test-status');if(!output)return;
+            const test=readDeveloperFullscreenTest();
+            output.textContent=(test?.message||'현재 상태')+'\n'+JSON.stringify({lastTest:test,current:inspectDeveloperFullscreenHost()},null,2);
+        }
+        async function startDeveloperFullscreenTest() {
+            if(!developerOptionsEnabled||stopHostedAutoUpdate(true))return false;
+            const scenario=document.getElementById('dev-host-test-case').value,cache=document.getElementById('dev-host-test-cache').value;
+            if(scenario==='close'&&!developerFullscreenCloseWindow){
+                const url=new URL(window.location.href);url.searchParams.set('adk_host_close_test','1');url.searchParams.set('adk_host_close_cache',cache);
+                developerFullscreenTestWindow=window.open(url.href,'_blank','popup,width=1100,height=760');
+                document.getElementById('dev-host-test-status').textContent=developerFullscreenTestWindow?'별도 시험 창에서 시험 시작을 눌러 주세요.':'시험 창이 열리지 않았습니다. 팝업을 허용한 후 다시 시작하세요.';
+                return false;
+            }
+            if(!isDocumentFullscreen())await toggleFullscreen();
+            if(!isDocumentFullscreen()){document.getElementById('dev-host-test-status').textContent='전체화면 전환이 허용되지 않았습니다. 버튼을 다시 눌러 주세요.';return false;}
+            const state={scenario,token:crypto.randomUUID(),at:Date.now(),phase:'running',message:'모의 업데이트 실행 중'};
+            saveDeveloperFullscreenTest(state);
+            return startUpdateInstallation({simulation:cache,hostTest:scenario,hostTestToken:state.token});
+        }
+        function restoreDeveloperFullscreenTest() {
+            const url=new URL(window.location.href),starter=url.searchParams.get('adk_host_close_test')==='1';
+            const scenario=url.searchParams.get('adk_host_result'),token=url.searchParams.get('adk_host_token'),cache=url.searchParams.get('adk_host_close_cache');
+            if(starter||scenario){for(const key of ['adk_host_close_test','adk_host_close_cache','adk_host_result','adk_host_token'])url.searchParams.delete(key);try{history.replaceState(history.state,'',url.href);}catch{}}
+            if(starter&&window.parent===window&&window.opener){
+                developerFullscreenCloseWindow=true;setDeveloperOptionsEnabled(true);
+                document.getElementById('dev-host-test-case').value='close';document.getElementById('dev-host-test-cache').value=cache==='empty'?'empty':'cache';
+                settingsModal.classList.remove('hidden');switchSettingsView('developer-options');
+                document.getElementById('dev-host-test-status').textContent='별도 창 닫기 시험입니다. 시험 시작을 누르면 모의 업데이트 후 이 창만 닫힙니다.';
+                return;
+            }
+            if(!developerOptionsEnabled)return;
+            let test=readDeveloperFullscreenTest();
+            if(test&&scenario===test.scenario&&token===test.token){
+                let manualBlocked=null;
+                if(scenario==='block'){manualBlocked=startUpdateInstallation()===false;scheduleAutoUpdate('99.0.0','host-simulation',{simulation:true});checkForUpdates();}
+                const state=inspectDeveloperFullscreenHost();
+                test={...test,...state,manualBlocked,phase:state.hosted?'waiting-exit':'complete',message:state.hosted?'시험 화면으로 돌아왔습니다. 정지 상태를 확인한 뒤 전체화면을 해제하세요.':'전체화면 해제 후 새 페이지 전환을 완료했습니다.'};
+                saveDeveloperFullscreenTest(test);
+                if(scenario==='close'&&state.hosted&&window.parent.opener){window.parent.postMessage({type:'adk-close-test-result',result:test},window.location.origin);return;}
+            }else if(test&&window.ADKRuntime?.windowedHandoff&&!isHostedUpdateBlocked()){
+                test={...test,handoffComplete:true,phase:'complete',message:'기존 바깥 문서와 iframe을 종료하고 새 페이지로 전환했습니다.'};saveDeveloperFullscreenTest(test);
+            }
+            renderDeveloperFullscreenTest();
+        }
         function setupDeveloperOptions() {
             const nav=document.getElementById('developer-options-nav');
             try { developerOptionsEnabled=sessionStorage.getItem('dashboardDeveloperOptionsEnabled')==='true'; } catch { developerOptionsEnabled=false; }
             nav?.classList.toggle('hidden',!developerOptionsEnabled);
             if(developerOptionsEnabled)enableDeveloperRuntime();
+            document.getElementById('dev-run-host-test')?.addEventListener('click',startDeveloperFullscreenTest);
+            document.getElementById('dev-inspect-host')?.addEventListener('click',renderDeveloperFullscreenTest);
+            window.addEventListener('message',event=>{
+                if(!developerOptionsEnabled||event.origin!==window.location.origin||event.source!==developerFullscreenTestWindow||event.data?.type!=='adk-close-test-result')return;
+                const result=event.data.result;
+                setTimeout(()=>{saveDeveloperFullscreenTest({...result,phase:'complete',closed:developerFullscreenTestWindow?.closed===true,message:developerFullscreenTestWindow?.closed?'별도 시험 창이 닫혔습니다. 기존 문서와 iframe이 함께 종료되었습니다.':'시험 창의 닫기 요청을 확인했습니다.'});renderDeveloperFullscreenTest();},300);
+            });
+            restoreDeveloperFullscreenTest();
             const devBroadcastSelect=document.getElementById('dev-broadcast-select'),devBroadcastStatus=document.getElementById('dev-broadcast-status'),devBroadcastStop=document.getElementById('dev-stop-broadcast-preview');populateDeveloperBroadcastPreviews();devBroadcastSelect?.addEventListener('focus',populateDeveloperBroadcastPreviews);devBroadcastSelect?.addEventListener('pointerdown',populateDeveloperBroadcastPreviews);
             document.getElementById('dev-preview-broadcast')?.addEventListener('click',()=>{populateDeveloperBroadcastPreviews();const selected=devBroadcastSelect?.value,item=selected?.startsWith('message:')?broadcastMessages.find(m=>'message:'+m.id===selected):selected?.startsWith('bell:')?(()=>{const options=[];bellSchedule?.periods.forEach(p=>[['start','startEvent','시작'],['end','endEvent','종료']].forEach(([edge,key,label])=>{if('bell:period-'+p.number+'-'+edge===selected)options.push({...p[key],title:p.number+'교시 '+label,text:p[key]?.text})}));bellSchedule?.grades.forEach(g=>{if('bell:grade-'+g.grade===selected)options.push({...g.event,title:g.grade+'학년 급식 이동',text:g.event?.text})});return options[0]})():null;if(!item||!String(item.text||'').trim()){devBroadcastStatus.textContent='표시할 방송이나 알림을 선택하세요.';return}if(broadcastActiveMessage&&!developerBroadcastPreviewActive){devBroadcastStatus.textContent='현재 표시 중인 방송을 먼저 종료한 뒤 미리보기할 수 있습니다.';return}developerBroadcastPreviewActive=true;showBroadcastMessage({...item,id:'developer-preview-'+Date.now(),mode:'developer-preview',scheduledAt:0,displayMode:'next',soundType:'off'},'preview');if(devBroadcastStop)devBroadcastStop.disabled=false;devBroadcastStatus.textContent='선택한 알림을 소리 없이 하단 pill에 표시 중입니다.'});
             devBroadcastStop?.addEventListener('click',()=>{if(!developerBroadcastPreviewActive)return;finishBroadcast(false);devBroadcastStop.disabled=true;devBroadcastStatus.textContent='하단 pill 미리보기를 종료했습니다.'});
@@ -4897,82 +5022,108 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if (refresh) { renderDisplaySchedules(); renderModalSchedules(); }
             return true;
         }
-        function updateSimpleSchedulePills(force = false) {
-            const container = document.getElementById('simple-schedule-pills');
-            if (!container) return;
-            if (!isSchedulePillsEnabled()) {
-                if (container.childElementCount || container.classList.contains('has-schedules')) {
-                    container.replaceChildren();
-                    container.classList.remove('has-schedules');
-                }
-                if (simpleSchedulePillsDay) simpleSchedulePillsDay = '';
+        function stopSimpleSchedulePillEmphasis() {
+            const state=schedulePillMotion;state.driver=null;
+            for(const animation of state.animations){animation.onfinish=null;animation.cancel();}
+            state.animations=[];
+            for(const {element} of state.entries)element.classList.remove('is-emphasized');
+        }
+        function canEmphasizeSchedulePills() {
+            const state=schedulePillMotion,container=document.getElementById('simple-schedule-pills');
+            return !state.stopped&&!document.hidden&&!homeRuntimePaused&&!state.query?.matches&&isSchedulePillsEnabled()&&state.entries.length>0&&container?.clientWidth>0;
+        }
+        function fitSchedulePillOffset(previous,left,right,total,viewport) {
+            let offset=previous;
+            if(left<offset+SCHEDULE_PILL_GAP)offset=left-SCHEDULE_PILL_GAP;
+            else if(right>offset+viewport-SCHEDULE_PILL_GAP)offset=right-viewport+SCHEDULE_PILL_GAP;
+            return Math.max(0,Math.min(offset,Math.max(0,total-viewport)));
+        }
+        function startSimpleSchedulePillEmphasis() {
+            const state=schedulePillMotion;if(!canEmphasizeSchedulePills()||state.driver)return;
+            const item=state.entries[state.index],base=fitSchedulePillOffset(state.offset,item.left,item.left+item.width,state.total,state.viewport);
+            if(Math.abs(base-state.offset)>.5){
+                const slide=state.track.animate([{transform:'translateX('+(-state.offset)+'px)'},{transform:'translateX('+(-base)+'px)'}],{duration:560,easing:'ease-in-out'});
+                state.animations=[slide];state.driver=slide;
+                slide.onfinish=()=>{if(state.driver!==slide)return;slide.onfinish=null;state.track.style.transform='translateX('+(-base)+'px)';state.offset=base;state.driver=null;state.animations=[];slide.cancel();startSimpleSchedulePillEmphasis();};
                 return;
             }
-            const dayKey = clockDateFormatter('en-CA', { timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
-            if (!force && simpleSchedulePillsDay === dayKey) return;
-            simpleSchedulePillsDay = dayKey;
-
-            const allSchedules = getCombinedSchedules();
-            const upcoming = allSchedules
-                .map(schedule => ({ schedule, diff:calcDdayDiffDays(schedule.date) }))
-                .filter(item => item.diff >= 0)
-                .sort((a,b) => a.diff-b.diff || a.schedule.event.localeCompare(b.schedule.event, 'ko'));
-            const marked = allSchedules
-                .filter(schedule => schedule.dday)
-                .map(schedule => ({ schedule, diff:calcDdayDiffDays(schedule.date) }))
-                .sort((a,b) => {
-                    const aFuture = a.diff >= 0, bFuture = b.diff >= 0;
-                    if (aFuture !== bFuture) return aFuture ? -1 : 1;
-                    return aFuture ? a.diff-b.diff : Math.abs(a.diff)-Math.abs(b.diff);
-                })[0] || null;
-            const items = [];
-            if (marked) items.push({ ...marked, isDday:true });
-            for (const item of upcoming) {
-                if (marked && item.schedule.date === marked.schedule.date && item.schedule.event === marked.schedule.event) continue;
-                items.push({ ...item, isDday:false });
+            const peakWidth=item.width/item.scale*SCHEDULE_PILL_PEAK;
+            const shift=peakWidth-item.width+SCHEDULE_PILL_SPACE*2;
+            const peak=fitSchedulePillOffset(base,item.left+SCHEDULE_PILL_SPACE,item.left+SCHEDULE_PILL_SPACE+peakWidth,state.total+shift,state.viewport);
+            const options={duration:SCHEDULE_PILL_SLOT,easing:'linear'},start=document.timeline?.currentTime;
+            const positions=[0,SCHEDULE_PILL_TRANSITION/SCHEDULE_PILL_SLOT,1-SCHEDULE_PILL_TRANSITION/SCHEDULE_PILL_SLOT,1],weights=[0,1,1,0];
+            const keyframes=frame=>positions.map((offset,index)=>({offset,easing:'ease-in-out',...frame(weights[index])}));
+            const animate=(element,frames)=>{const animation=element.animate(frames,options);if(Number.isFinite(start))animation.startTime=start;state.animations.push(animation);return animation;};
+            item.element.classList.add('is-emphasized');
+            const driver=animate(item.element,keyframes(weight=>({transform:'translate('+(SCHEDULE_PILL_SPACE*weight)+'px,-50%) scale('+(item.scale+(SCHEDULE_PILL_PEAK-item.scale)*weight)+')',opacity:.88+.12*weight})));
+            for(let index=state.index+1;index<state.entries.length;index++){
+                const entry=state.entries[index];
+                animate(entry.element,keyframes(weight=>({transform:'translate('+(shift*weight)+'px,-50%) scale('+entry.scale+')'})));
             }
-            const visibleItems = items.slice(0,14);
-            container.replaceChildren();
-            container.classList.toggle('has-schedules', visibleItems.length > 0);
-            if (!visibleItems.length) return;
-
-            const maxDiff = Math.max(1, ...visibleItems.map(item => Math.abs(item.diff)));
-            const pills = visibleItems.map(item => {
-                const pill = document.createElement('span');
-                pill.className = 'simple-schedule-pill' + (item.isDday ? ' is-dday' : '');
-                const dateValue = new Date(String(item.schedule.date).replace(/\./g, '/'));
-                const calendarText = Number.isNaN(dateValue.getTime()) ? item.schedule.date : `${String(dateValue.getMonth()+1).padStart(2,'0')}/${String(dateValue.getDate()).padStart(2,'0')}`;
-                const countText = item.diff > 7 ? calendarText : item.diff > 0 ? `D-${item.diff}` : item.diff === 0 ? 'D-Day' : `D+${Math.abs(item.diff)}`;
-                if (item.diff >= 0 && item.diff <= 7) pill.classList.add('is-soon');
-                const count = document.createElement('span');
-                count.className = 'simple-schedule-count';
-                count.textContent = countText;
-                count.setAttribute('aria-hidden', 'true');
-                const label = document.createElement('span');
-                label.className = 'simple-schedule-label';
-                label.textContent = item.schedule.event;
-                pill.append(count,label);
-                pill.title = `${item.schedule.event} (${countText})`;
-                pill.setAttribute('aria-label', pill.title);
-                const distanceRatio = Math.min(1, Math.abs(item.diff)/maxDiff);
-                const scale = Math.max(.38, 1 - distanceRatio*.62);
-                pill.style.setProperty('--pill-scale', String(scale));
-                pill.style.opacity = String(1 - distanceRatio*.68);
-                pill.style.filter = `blur(${(distanceRatio*1.35).toFixed(2)}px)`;
-                // Closer dates sit above farther ones; the D-Day item remains first in reading order.
-                pill.style.zIndex = String(10000 - Math.abs(item.diff));
-                container.appendChild(pill);
-                return { element:pill, scale };
+            if(Math.abs(peak-base)>.5)animate(state.track,keyframes(weight=>({transform:'translateX('+(-(base+(peak-base)*weight))+'px)'})));
+            state.driver=driver;
+            driver.onfinish=()=>{
+                if(state.driver!==driver)return;
+                stopSimpleSchedulePillEmphasis();state.track.style.transform='translateX('+(-base)+'px)';state.offset=base;
+                state.index=(state.index+1)%state.entries.length;startSimpleSchedulePillEmphasis();
+            };
+        }
+        function syncSimpleSchedulePillMotion() {
+            const state=schedulePillMotion;
+            if(state.stopped||state.query?.matches||!isSchedulePillsEnabled()){stopSimpleSchedulePillEmphasis();return;}
+            if(!canEmphasizeSchedulePills()){for(const animation of state.animations)animation.pause();return;}
+            if(state.driver){for(const animation of state.animations)if(animation.playState==='paused')animation.play();}
+            else startSimpleSchedulePillEmphasis();
+        }
+        function layoutSimpleSchedulePills() {
+            const state=schedulePillMotion,container=document.getElementById('simple-schedule-pills');
+            if(!container||!state.track||!container.clientWidth)return;
+            stopSimpleSchedulePillEmphasis();state.viewport=container.clientWidth;
+            container.style.setProperty('--pill-available-width',Math.max(1,(state.viewport-SCHEDULE_PILL_SPACE*2-SCHEDULE_PILL_GAP*2)/SCHEDULE_PILL_PEAK)+'px');
+            const widths=state.entries.map(({element})=>element.getBoundingClientRect().width);let left=SCHEDULE_PILL_GAP;
+            state.entries.forEach((entry,index)=>{entry.left=left;entry.width=widths[index];entry.element.style.left=left+'px';left+=entry.width+SCHEDULE_PILL_GAP;});
+            state.total=left;state.track.style.width=left+'px';state.offset=Math.min(state.offset,Math.max(0,left-state.viewport));state.track.style.transform='translateX('+(-state.offset)+'px)';
+            syncSimpleSchedulePillMotion();
+        }
+        function setupSchedulePillMotion() {
+            const state=schedulePillMotion;if(state.installed)return;state.installed=true;
+            state.query=window.matchMedia('(prefers-reduced-motion: reduce)');
+            const layout=()=>{if(state.stopped||state.layoutFrame)return;state.layoutFrame=requestAnimationFrame(()=>{state.layoutFrame=0;layoutSimpleSchedulePills();});};
+            window.addEventListener('resize',layout,{passive:true});document.fonts?.addEventListener('loadingdone',layout);
+            document.addEventListener('visibilitychange',syncSimpleSchedulePillMotion);
+            window.addEventListener('standby-settings-visibility-change',syncSimpleSchedulePillMotion);
+            state.query.addEventListener?.('change',()=>{if(!state.query.matches){const container=document.getElementById('simple-schedule-pills');if(container)container.scrollLeft=0;}syncSimpleSchedulePillMotion();});
+            window.addEventListener('standby-runtime-stop',()=>{state.stopped=true;if(state.layoutFrame)cancelAnimationFrame(state.layoutFrame);state.layoutFrame=0;stopSimpleSchedulePillEmphasis();});
+        }
+        function updateSimpleSchedulePills(force = false) {
+            const container=document.getElementById('simple-schedule-pills');if(!container)return;
+            const state=schedulePillMotion;
+            if(!isSchedulePillsEnabled()){
+                if(state.track||state.entries.length||container.childElementCount||container.classList.contains('has-schedules')){stopSimpleSchedulePillEmphasis();container.replaceChildren();container.classList.remove('has-schedules');state.entries=[];state.track=null;}
+                simpleSchedulePillsDay='';return;
+            }
+            const dayKey=clockDateFormatter('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+            if(!force&&simpleSchedulePillsDay===dayKey)return;simpleSchedulePillsDay=dayKey;
+            const allSchedules=getCombinedSchedules();
+            const upcoming=allSchedules.map(schedule=>({schedule,diff:calcDdayDiffDays(schedule.date)})).filter(item=>item.diff>=0).sort((a,b)=>a.diff-b.diff||a.schedule.event.localeCompare(b.schedule.event,'ko'));
+            const marked=allSchedules.filter(schedule=>schedule.dday).map(schedule=>({schedule,diff:calcDdayDiffDays(schedule.date)})).sort((a,b)=>{const af=a.diff>=0,bf=b.diff>=0;if(af!==bf)return af?-1:1;return af?a.diff-b.diff:Math.abs(a.diff)-Math.abs(b.diff);})[0]||null;
+            const items=[];if(marked)items.push({...marked,isDday:true});
+            for(const item of upcoming){if(marked&&item.schedule.date===marked.schedule.date&&item.schedule.event===marked.schedule.event)continue;items.push({...item,isDday:false});}
+            const visibleItems=items.slice(0,14);stopSimpleSchedulePillEmphasis();container.replaceChildren();container.classList.toggle('has-schedules',visibleItems.length>0);
+            state.entries=[];state.index=0;state.offset=0;state.track=null;if(!visibleItems.length)return;
+            const track=document.createElement('div');track.className='simple-schedule-track';track.setAttribute('role','presentation');container.appendChild(track);state.track=track;
+            const scaleStep=Math.min(.12,.55/Math.max(1,visibleItems.length-1));
+            state.entries=visibleItems.map((item,index)=>{
+                const pill=document.createElement('span');pill.className='simple-schedule-pill'+(item.isDday?' is-dday':'');pill.setAttribute('role','listitem');
+                const scale=1-index*scaleStep;pill.style.setProperty('--pill-scale',String(scale));
+                const date=new Date(String(item.schedule.date).replace(/\./g,'/')),calendar=Number.isNaN(date.getTime())?item.schedule.date:String(date.getMonth()+1).padStart(2,'0')+'/'+String(date.getDate()).padStart(2,'0');
+                const text=item.diff>7?calendar:item.diff>0?'D-'+item.diff:item.diff===0?'D-Day':'D+'+Math.abs(item.diff);
+                if(item.diff>=0&&item.diff<=7)pill.classList.add('is-soon');
+                const count=document.createElement('span');count.className='simple-schedule-count';count.textContent=text;count.setAttribute('aria-hidden','true');
+                const label=document.createElement('span');label.className='simple-schedule-label';label.textContent=item.schedule.event;pill.append(count,label);
+                pill.title=item.schedule.event+' ('+text+')';pill.setAttribute('aria-label',pill.title);track.appendChild(pill);return {element:pill,scale,width:0,left:0};
             });
-            const available = container.clientWidth;
-            const widths = pills.map(({element}) => element.getBoundingClientRect().width);
-            if (pills.length === 1) { pills[0].element.style.left = '0px'; return; }
-
-            let left = 0;
-            pills.forEach(({element},index) => {
-                element.style.left = `${left}px`;
-                if (index < pills.length-1) left += widths[index] + Math.max(2, widths[index]*.035);
-            });
+            layoutSimpleSchedulePills();
         }
         function updateDdayBanner() {
             const banner = document.getElementById('dday-banner');
@@ -5522,7 +5673,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             ['top','right','bottom','left'].forEach(side => data[side]=document.getElementById(`margin-${side}`)?.value || '0');
             try { localStorage.setItem('dashboardSafeMargins', JSON.stringify(data)); } catch (error) {}
         }
-        let userManuallyExitedFullscreen=false,fullscreenWatchdogId=null,fullscreenRequestPending=false,fullscreenRestoreListenersInstalled=false;
+        let userManuallyExitedFullscreen=window.ADKRuntime?.windowedHandoff===true,fullscreenWatchdogId=null,fullscreenRequestPending=false,fullscreenRestoreListenersInstalled=false;
         function fullscreenOwnerDocument(){return window.ADKRuntime?.fullscreenDocument()||document;}
         function isDocumentFullscreen(){const owner=fullscreenOwnerDocument();return Boolean(owner.fullscreenElement||owner.webkitFullscreenElement);}
         function isPwaDisplayFullscreen(){return window.matchMedia('(display-mode: fullscreen)').matches}
@@ -5956,6 +6107,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         }
 
         function initApp() {
+            setupSchedulePillMotion();
             setupOnlineDataRefresh();
             initBroadcastFeature();
             initDisasterAlerts();

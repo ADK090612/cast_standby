@@ -1,6 +1,19 @@
 (() => {
     'use strict';
     // Loaded before application scripts so a fullscreen owner can become an idle host.
+    const windowedParameter='adk_windowed_handoff';
+    let windowedHandoff=false;
+    try{
+        const url=new URL(location.href);
+        if(window.parent===window&&url.searchParams.get(windowedParameter)==='1'){
+            windowedHandoff=true;url.searchParams.delete(windowedParameter);
+            try{window.history.replaceState(window.history.state,'',url.href);}catch{}
+            try{sessionStorage.setItem('dashboardFullscreenWasActive','false');}catch{}
+        }else if(window.parent!==window&&window.parent.ADKFullscreenHost?.contains(window)){
+            const owner=window.parent.document;
+            windowedHandoff=!owner.fullscreenElement&&!owner.webkitFullscreenElement;
+        }
+    }catch{}
     const native={
         timeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window),
         interval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),
@@ -128,16 +141,41 @@
         hostFrame.setAttribute('allow','fullscreen; autoplay');hostFrame.setAttribute('allowfullscreen','');
         hostFrame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#000;color-scheme:dark';
         window.ADKFullscreenHost=Object.freeze({contains:child=>hostFrame.contentWindow===child});
+        let leaving=false,releasing=false;
+        const appPaths=new Set([new URL('./',location.href).pathname,new URL('./index.html',location.href).pathname]);
+        const releaseWhenWindowed=()=>{
+            if(leaving||releasing||document.fullscreenElement||document.webkitFullscreenElement)return;
+            try{
+                // An installer, failed download or in-flight navigation must finish first.
+                if(hostFrame.contentDocument?.readyState!=='complete')return;
+                const appURL=new URL(hostFrame.contentWindow.location.href);
+                if(appURL.origin!==location.origin||!appPaths.has(appURL.pathname))return;
+                appURL.searchParams.set(windowedParameter,'1');
+                releasing=true;
+                try{location.replace(appURL.href);}catch{releasing=false;}
+            }catch{}
+        };
         const forward=()=>{
             try{sessionStorage.setItem('dashboardFullscreenWasActive',String(Boolean(document.fullscreenElement||document.webkitFullscreenElement)));}catch{}
             try{hostFrame.contentDocument?.dispatchEvent(new hostFrame.contentWindow.Event('fullscreenchange'));}catch{}
+            releaseWhenWindowed();
         };
+        // Only lifecycle events remain in the host; no timers, polling or application work.
         native.add.call(document,'fullscreenchange',forward);native.add.call(document,'webkitfullscreenchange',forward);
+        native.add.call(hostFrame,'load',releaseWhenWindowed);
+        native.add.call(window,'pagehide',()=>{leaving=true;},{once:true});
+        if(window.opener&&target.searchParams.get('host_test')==='close'&&['cache','empty'].includes(target.searchParams.get('simulate'))){
+            const token=new URL(target.searchParams.get('return'),location.href).searchParams.get('adk_host_token');
+            native.add.call(window,'message',event=>{
+                if(event.origin!==location.origin||event.source!==hostFrame.contentWindow||event.data?.type!=='adk-close-test-result'||!token||event.data.result?.token!==token)return;
+                window.opener.postMessage(event.data,location.origin);window.close();
+            });
+        }
         document.head.querySelectorAll('style,script,link[rel="stylesheet"]').forEach(node=>node.remove());
         document.documentElement.style.cssText='margin:0;width:100%;height:100%;background:#000;overflow:hidden';
         document.body.style.cssText='margin:0;width:100%;height:100%;background:#000;overflow:hidden';
         document.body.replaceChildren(hostFrame);hostFrame.src=target.href;
         return true;
     }
-    window.ADKRuntime=Object.freeze({shutdown,hostUpdate,fullscreenDocument,get stopped(){return stopped;},get activity(){return {timers:timers.size,frames:frames.size,idle:idleJobs.size,listeners:listeners.size,workers:workers.size,observers:observers.size,requests:requests.size};}});
+    window.ADKRuntime=Object.freeze({shutdown,hostUpdate,fullscreenDocument,windowedHandoff,get stopped(){return stopped;},get activity(){return {timers:timers.size,frames:frames.size,idle:idleJobs.size,listeners:listeners.size,workers:workers.size,observers:observers.size,requests:requests.size};}});
 })();

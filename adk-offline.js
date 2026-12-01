@@ -192,6 +192,7 @@
             // Older releases only reloaded the page when installing an update.
             // Finish that upgrade here if the newly loaded app still has an old cache.
             if(saved&&shipped?.revision&&saved.revision!==shipped.revision){
+                if(window.ADKUpdate?.isBlocked?.())return;
                 try{
                     const key='dashboardCacheUpgrade:'+new URL('./',location.href).pathname;
                     if(sessionStorage.getItem(key)!==shipped.revision){sessionStorage.setItem(key,shipped.revision);window.ADKUpdate.install();return;}

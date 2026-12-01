@@ -7,7 +7,7 @@ function source(name){const pattern=new RegExp('^        (?:async )?function '+n
 for(const hosted of [true,false])test((hosted?'fullscreen':'regular')+' installation selects the correct browsing context',()=>{
   const routed=[],navigated=[],location=new URL('https://example.test/app/index.html');location.replace=url=>navigated.push(url);
   const c={URL,window:{location,ADKRuntime:{hostUpdate:url=>{routed.push(url);return hosted;}}},document:{documentElement:{dataset:{}}},alert(){throw Error('Unexpected alert');}};
-  vm.createContext(c);vm.runInContext(source('startUpdateInstallation'),c);assert.equal(c.startUpdateInstallation(),true);
+  vm.createContext(c);vm.runInContext(['isHostedUpdateBlocked','stopHostedAutoUpdate','startUpdateInstallation'].map(source).join('\n'),c);assert.equal(c.startUpdateInstallation(),true);
   assert.equal(routed.length,1);assert.equal(navigated.length,hosted?0:1);assert.equal(new URL(routed[0]).pathname,'/app/adk-update.html');
   assert.equal(c.startUpdateInstallation(),false);assert.equal(routed.length,1);
 });

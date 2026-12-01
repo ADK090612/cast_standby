@@ -8,7 +8,7 @@ function source(name){
   const start=html.indexOf('        function '+name+'('),end=html.indexOf('\n        function ',start+10);
   assert.ok(start>=0&&end>start,name);return html.slice(start,end);
 }
-const helperSource=['readReleaseMetadata','releaseUpdateAvailable','releaseLabel'].map(source).join('\n');
+const helperSource=['isHostedUpdateBlocked','stopHostedAutoUpdate','readReleaseMetadata','releaseUpdateAvailable','releaseLabel'].map(source).join('\n');
 const helpers={};vm.createContext(helpers);vm.runInContext(helperSource,helpers);
 const local={version:'2.8.0',build:'Ko-Kr-Daeryun-hs-v.2.8.0-4'};
 function remoteMarkup(version='2.8.0',build='Ko-Kr-Daeryun-hs-v.2.8.0-5'){
@@ -77,7 +77,7 @@ test('auto-update identity includes the build and coalesces repeated checks',()=
   let nextId=0;const timers=new Map();
   const context={scheduledUpdateVersion:'',autoUpdateDueAt:0,autoUpdateCountdownId:null,autoUpdateReloadId:null,autoUpdateGeneration:0,autoUpdateSimulation:false,autoUpdateDuration:3600000,document:{getElementById:()=>null},AUTO_UPDATE_DELAY:3600000,isAutoUpdateEnabled:()=>true,
     cancelScheduledAutoUpdate(){timers.clear();},updateAutoUpdateCountdown(){},setInterval(fn,delay){const id=++nextId;timers.set(id,{fn,delay});return id;},setTimeout(fn,delay){const id=++nextId;timers.set(id,{fn,delay});return id;}};
-  vm.createContext(context);vm.runInContext(source('releaseLabel')+source('scheduleAutoUpdate'),context);
+  vm.createContext(context);vm.runInContext(source('isHostedUpdateBlocked')+source('stopHostedAutoUpdate')+source('releaseLabel')+source('scheduleAutoUpdate'),context);
   context.scheduleAutoUpdate('2.8.0','build-5');const first=nextId;context.scheduleAutoUpdate('2.8.0','build-5');assert.equal(nextId,first);assert.equal(timers.size,2);
   context.scheduleAutoUpdate('2.8.0','build-6');assert.equal(timers.size,2);assert.equal(context.scheduledUpdateVersion,'2.8.0|build-6');assert.ok(nextId>first);
 });
@@ -121,7 +121,7 @@ function scheduler({auto=false}={}){
   const c={scheduledUpdateVersion:'',autoUpdateDueAt:0,autoUpdateCountdownId:null,autoUpdateReloadId:null,autoUpdateFinalizeId:null,autoUpdateDuration:3600000,autoUpdateSimulation:false,autoUpdateGeneration:0,AUTO_UPDATE_DELAY:3600000,
     developerUpdateSimulationActive:true,developerOptionsEnabled:true,developerUpdatePhase:'',startUpdateInstallation(options={}){installations.push(options);},isAutoUpdateEnabled:()=>auto,Date:class extends Date{static now(){return now;}},document:{getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);}},updateNotification:node(),updateNotificationHeader:node(),window:{location:{reload(){reloads++;}}},
     setTimeout(fn,ms){const id=++next;timers.set(id,{fn,at:now+ms});return id;},clearTimeout:id=>timers.delete(id),setInterval(fn,ms){const id=++next;timers.set(id,{fn,at:now+ms,interval:ms});return id;},clearInterval:id=>timers.delete(id)};
-  vm.createContext(c);vm.runInContext(['releaseLabel','updateAutoUpdateCountdown','clearAutoUpdateCountdown','cancelScheduledAutoUpdate','scheduleAutoUpdate','beginScheduledUpdate'].map(source).join('\n'),c);
+  vm.createContext(c);vm.runInContext(['isHostedUpdateBlocked','stopHostedAutoUpdate','releaseLabel','updateAutoUpdateCountdown','clearAutoUpdateCountdown','cancelScheduledAutoUpdate','scheduleAutoUpdate','beginScheduledUpdate'].map(source).join('\n'),c);
   function tick(ms){const end=now+ms;while(true){const next=[...timers].filter(([,v])=>v.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;const [id,t]=next;now=t.at;if(t.interval)timers.set(id,{...t,at:now+t.interval});else timers.delete(id);t.fn();}now=end;}
   return {c,nodes,timers,tick,installations,get reloads(){return reloads;}};
 }

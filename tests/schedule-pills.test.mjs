@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const start=html.indexOf('        function stopSimpleSchedulePillEmphasis('),end=html.indexOf('        function updateSimpleSchedulePills(',start);
+const constants=html.match(/^        const SCHEDULE_PILL_PEAK=.*$/m)[0]+'\n'+html.match(/^        const schedulePillMotion=.*$/m)[0];
+function motion(count=3,viewport=1000){
+  const animations=[];let eligible=true;
+  function element(){const classes=new Set();return {style:{},classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)},animate(frames,options){
+    const animation={frames,options,startTime:0,playState:'running',onfinish:null,cancel(){this.playState='idle';},pause(){this.playState='paused';},play(){this.playState='running';}};animations.push(animation);return animation;
+  }};}
+  const c={document:{hidden:false,timeline:{currentTime:1000},getElementById:()=>({clientWidth:viewport})},homeRuntimePaused:false,isSchedulePillsEnabled:()=>eligible};
+  vm.createContext(c);vm.runInContext(constants+'\n'+html.slice(start,end),c);const state=vm.runInContext('schedulePillMotion',c);
+  state.track=element();state.query={matches:false};state.viewport=viewport;state.total=count*206+6;
+  state.entries=Array.from({length:count},(_,index)=>({element:element(),scale:1-index*.12,width:200,left:6+index*206}));
+  const finish=()=>{const animation=state.driver,callback=animation.onfinish;animation.playState='finished';callback();};
+  return {c,state,animations,finish,setEligible:value=>{eligible=value;}};
+}
+test('schedule emphasis visits every pill from left to right and wraps with one active pill',()=>{
+  const h=motion();h.c.syncSimpleSchedulePillMotion();
+  for(const index of [0,1,2,0]){
+    assert.equal(h.state.index,index);assert.equal(h.state.entries.filter(e=>e.element.classList.contains('is-emphasized')).length,1);
+    assert.equal(h.state.entries[index].element.classList.contains('is-emphasized'),true);h.finish();
+  }
+});
+test('movement uses only transforms and opacity while followers move by the same amount',()=>{
+  const h=motion();h.c.syncSimpleSchedulePillMotion();assert.equal(h.state.animations.length,3);
+  for(const animation of h.state.animations)for(const frame of animation.frames){assert.ok(Object.keys(frame).every(key=>['offset','easing','transform','opacity'].includes(key)));}
+  assert.deepEqual(h.state.animations[1].frames.map(frame=>frame.transform.split(' scale(')[0]),h.state.animations[2].frames.map(frame=>frame.transform.split(' scale(')[0]));
+  for(let index=1;index<3;index++)assert.ok(h.state.animations[index].frames.every(frame=>frame.transform.endsWith('scale('+h.state.entries[index].scale+')')),'Following pills retain their own base scale while moving');
+  assert.equal(h.state.entries[1].left-h.state.entries[0].left-h.state.entries[0].width,6,'Baseline spacing has no reserved expansion room');
+});
+test('settings and hidden tabs pause without advancing and resume the same animations',()=>{
+  const h=motion();h.c.syncSimpleSchedulePillMotion();const driver=h.state.driver;
+  h.c.homeRuntimePaused=true;h.c.syncSimpleSchedulePillMotion();assert.ok(h.state.animations.every(a=>a.playState==='paused'));assert.equal(h.state.index,0);
+  h.c.homeRuntimePaused=false;h.c.syncSimpleSchedulePillMotion();assert.equal(h.state.driver,driver);assert.ok(h.state.animations.every(a=>a.playState==='running'));
+  h.c.document.hidden=true;h.c.syncSimpleSchedulePillMotion();assert.ok(h.state.animations.every(a=>a.playState==='paused'));
+});
+test('reduced motion, disabled pills and shutdown cancel the sequence and ignore stale completions',()=>{
+  const h=motion();h.c.syncSimpleSchedulePillMotion();const stale=h.state.driver.onfinish;
+  h.state.query.matches=true;h.c.syncSimpleSchedulePillMotion();assert.equal(h.state.driver,null);assert.equal(h.state.animations.length,0);stale();assert.equal(h.state.index,0);
+  h.state.query.matches=false;h.c.syncSimpleSchedulePillMotion();assert.ok(h.state.driver);h.setEligible(false);h.c.syncSimpleSchedulePillMotion();assert.equal(h.state.driver,null);
+  h.setEligible(true);h.state.stopped=true;h.c.syncSimpleSchedulePillMotion();assert.equal(h.state.driver,null);
+});
+test('narrow screens reveal the next schedule before its pulse and retain the sequence',()=>{
+  const h=motion(3,260);h.c.syncSimpleSchedulePillMotion();h.finish();assert.equal(h.state.index,1);
+  assert.equal(h.state.animations.length,1);assert.equal(h.state.driver.options.duration,560);h.finish();
+  assert.equal(h.state.index,1);assert.equal(h.state.entries[1].element.classList.contains('is-emphasized'),true);assert.ok(h.state.offset>0);
+});
+
+test('schedule rebuilding keeps date labels, D-day priority, decreasing scales and removal behavior',()=>{
+  function node(){const classes=new Set();return {children:[],style:{setProperty(name,value){this[name]=value;}},classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name),toggle(name,value){value?classes.add(name):classes.delete(name);}},append(...children){this.children.push(...children);},appendChild(child){this.children.push(child);},replaceChildren(){this.children=[];},get childElementCount(){return this.children.length;},setAttribute(){}};}
+  const container=node(),state={entries:[],track:null,index:0,offset:0};let enabled=true,stops=0,layouts=0;
+  const schedules=[{date:'2026.12.20',event:'점 형식 날짜',diff:19},{date:'2026-12-21',event:'ISO 날짜',diff:20},{date:'2026.12.03',event:'가까운 일정',diff:2},{date:'2026.11.30',event:'선택한 일정',diff:-1,dday:true}];
+  const c={document:{getElementById:()=>container,createElement:node},schedulePillMotion:state,simpleSchedulePillsDay:'',isSchedulePillsEnabled:()=>enabled,clockDateFormatter:()=>({format:()=>'2026-12-01'}),getCombinedSchedules:()=>schedules,calcDdayDiffDays:date=>schedules.find(item=>item.date===date).diff,stopSimpleSchedulePillEmphasis:()=>{stops++;},layoutSimpleSchedulePills:()=>{layouts++;}};
+  const renderEnd=html.indexOf('        function updateDdayBanner()',end);vm.createContext(c);vm.runInContext(html.slice(end,renderEnd),c);
+  c.updateSimpleSchedulePills(true);
+  const pills=Array.from(state.entries,entry=>entry.element);
+  assert.deepEqual(pills.map(pill=>pill.children[0].textContent),['D+1','D-2','12/20','12/21']);
+  assert.equal(pills[0].title,'선택한 일정 (D+1)');assert.equal(layouts,1);
+  assert.deepEqual(Array.from(state.entries,entry=>Number(entry.scale.toFixed(6))),[1,.88,.76,.64]);
+  c.updateSimpleSchedulePills();assert.equal(layouts,1,'Unchanged days do not rebuild or remeasure');
+  enabled=false;c.updateSimpleSchedulePills();assert.equal(container.childElementCount,0);assert.equal(state.entries.length,0);
+  const stopped=stops;c.updateSimpleSchedulePills();assert.equal(stops,stopped,'Disabled empty pills do no repeat cleanup');
+  enabled=true;for(let index=0;index<12;index++)schedules.push({date:'2027.01.'+String(index+1).padStart(2,'0'),event:'추가 일정 '+index,diff:30+index});
+  c.updateSimpleSchedulePills(true);assert.equal(state.entries.length,14);assert.equal(state.entries[0].scale,1);assert.ok(Math.abs(state.entries.at(-1).scale-.45)<1e-10);
+  assert.ok(state.entries.every((entry,index)=>entry.element.style['--pill-scale']===String(entry.scale)&&(!index||entry.scale<state.entries[index-1].scale)));
+});
+
+test('each pill grows at half speed, holds the same peak for five seconds and shrinks at half speed',()=>{
+  const h=motion();h.c.syncSimpleSchedulePillMotion();const peaks=[];
+  for(let index=0;index<3;index++){
+    const {frames,options}=h.state.driver;
+    assert.equal(options.easing,'linear','Overall easing must preserve the five-second hold');
+    assert.equal(options.duration,9320);
+    const times=frames.map(frame=>frame.offset*options.duration);
+    assert.ok(Math.abs(times[1]-2160)<1e-6);
+    assert.ok(Math.abs(times[2]-times[1]-5000)<1e-6);
+    assert.ok(Math.abs(times[3]-times[2]-2160)<1e-6);
+    assert.equal(frames[1].transform,frames[2].transform);
+    const scale=Number(frames[1].transform.match(/scale\(([^)]+)\)/)[1]);
+    assert.ok(Math.abs(scale-1.08)<1e-10);peaks.push(scale);h.finish();
+  }
+  assert.ok(peaks.every(peak=>Math.abs(peak-peaks[0])<1e-10));
+});
+
+test('a smaller pill creates enough space on both sides to grow to the common peak',()=>{
+  const h=motion();h.state.index=1;h.c.syncSimpleSchedulePillMotion();
+  const item=h.state.entries[1],growth=item.width/item.scale*1.08-item.width;
+  const active=h.state.driver.frames[1].transform,follower=h.state.animations[1].frames[1].transform;
+  const translation=transform=>Number(transform.match(/^translate\(([^p]+)px/)[1]);
+  assert.equal(translation(active),6);
+  assert.ok(Math.abs(translation(follower)-growth-12)<1e-10);
+  assert.equal(h.state.entries[1].left-h.state.entries[0].left-h.state.entries[0].width,6,'Baseline spacing stays compact');
+});

@@ -8,6 +8,7 @@
     const track=document.getElementById('update-progress'),fill=document.getElementById('update-fill');
     const retryButton=document.getElementById('update-retry'),returnButton=document.getElementById('update-return');
     const simulation=['cache','empty'].includes(parameters.get('simulate'))?parameters.get('simulate'):null;
+    const hostTest=simulation&&['keep','exit-during','block','close'].includes(parameters.get('host_test'))?parameters.get('host_test'):null;
     const reset=['cache','all'].includes(parameters.get('reset'))?parameters.get('reset'):null;
     let controller=null,running=false,committed=false,resetAuthorized=false;
     function returnURL(fresh=false){
@@ -132,7 +133,11 @@
             progress(100,'업데이트 완료 · 새로고침 중');
         }finally{if(!complete)await caches.delete(dataName);}
     }
-    async function prepare(){title.textContent='업데이트 준비중';for(let step=0;step<30;step++){progress(step/30*100,'업데이트 준비 중');await wait(100);}progress(100,'업데이트 준비 완료');}
+    async function exitSimulationFullscreen(){
+        if(hostTest!=='exit-during')return;
+        try{const owner=window.parent.ADKFullscreenHost?.contains(window)?window.parent.document:document;if(owner.fullscreenElement)await owner.exitFullscreen();else if(owner.webkitFullscreenElement)await owner.webkitExitFullscreen();}catch{}
+    }
+    async function prepare(){title.textContent='업데이트 준비중';for(let step=0;step<30;step++){progress(step/30*100,'업데이트 준비 중');if(step===7)await exitSimulationFullscreen();await wait(100);}progress(100,'업데이트 준비 완료');}
     async function resetStorage(){
         if(!resetAuthorized){
             let intent;try{intent=JSON.parse(sessionStorage.getItem('dashboardResetIntent')||'null');}catch{}
@@ -162,10 +167,11 @@
         if(simulation==='empty')await prepare();
         else{
             title.textContent='캐시 업데이트 진행중';
-            for(let step=0;step<30;step++){progress(step/30*90,'새 패키지 다운로드 중');await wait(100);}
+            for(let step=0;step<30;step++){progress(step/30*90,'새 패키지 다운로드 중');if(step===7)await exitSimulationFullscreen();await wait(100);}
             progress(95,'패키지 파일 확인 중');await wait(400);progress(100,'새 패키지 적용 중');await wait(400);
         }
-        document.body.dataset.state='complete';title.textContent='시뮬레이션 완료';detail.textContent='실제 캐시는 변경하지 않았습니다.';
+        document.body.dataset.state='complete';title.textContent='시뮬레이션 완료';detail.textContent='시뮬레이션 종료 버튼을 눌러 돌아가세요.';
+        if(hostTest){location.replace(returnURL(true).href);return;}
         returnButton.textContent='시뮬레이션 종료';returnButton.hidden=false;
     }
     function showError(error){

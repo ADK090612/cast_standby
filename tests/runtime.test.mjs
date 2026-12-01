@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 const source=await readFile(new URL('../adk-runtime.js',import.meta.url),'utf8');
-function runtime({fetch}={}){
+function runtime({fetch,href='https://example.test/app/index.html',parentIsTop=true}={}){
   class Target extends EventTarget{}
   const jobs=new Map(),frames=new Map(),idle=new Map(),microtasks=[],workers=[],observers=[],contexts=[];let next=0;
   class Worker extends Target{constructor(){super();this.terminated=false;workers.push(this);}terminate(){this.terminated=true;}}
@@ -11,14 +11,23 @@ function runtime({fetch}={}){
   class AudioContext{constructor(){this.closed=false;contexts.push(this);}async close(){this.closed=true;}}
   class LocalURL extends URL{static createObjectURL(){return 'blob:fixture-'+(++next);}static revokeObjectURL(){}}
   const doc=new Target();doc.documentElement={style:{}};doc.body={style:{}};doc.querySelectorAll=()=>[];doc.getAnimations=()=>[];
-  const window=new Target();Object.assign(window,{window,parent:window,document:doc,location:new URL('https://example.test/app/index.html'),EventTarget:Target,Event,URL:LocalURL,DOMException,AbortController,AbortSignal,Promise,
+  const navigation=[],history=[],storage=new Map(),children=[];
+  doc.head={querySelectorAll:()=>[]};doc.body.replaceChildren=(...items)=>{children.splice(0,children.length,...items);};
+  doc.createElement=()=>{
+    const frame=new Target(),contentDocument=new Target();
+    contentDocument.readyState='complete';
+    Object.assign(frame,{style:{},setAttribute(){},contentDocument,contentWindow:{Event,location:new URL('https://example.test/app/adk-update.html')}});
+    return frame;
+  };
+  const location=new URL(href);location.replace=url=>navigation.push(url);
+  const window=new Target();Object.assign(window,{window,parent:parentIsTop?window:{},document:doc,location,history:{state:null,replaceState:(_state,_title,url)=>history.push(url)},sessionStorage:{setItem:(key,value)=>storage.set(key,value)},EventTarget:Target,Event,URL:LocalURL,DOMException,AbortController,AbortSignal,Promise,
     Worker,MutationObserver:Observer,AudioContext,stop(){},
     setTimeout(callback,delay,...args){const id=++next;jobs.set(id,()=>callback(...args));return id;},clearTimeout:id=>jobs.delete(id),
     setInterval(callback,delay,...args){const id=++next;jobs.set(id,()=>callback(...args));return id;},clearInterval:id=>jobs.delete(id),
     requestAnimationFrame(callback){const id=++next;frames.set(id,callback);return id;},cancelAnimationFrame:id=>frames.delete(id),
     requestIdleCallback(callback){const id=++next;idle.set(id,callback);return id;},cancelIdleCallback:id=>idle.delete(id),queueMicrotask:callback=>microtasks.push(callback),
     fetch:fetch||((_url,{signal})=>new Promise((_resolve,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true})))});
-  vm.createContext(window);vm.runInContext(source,window);return {window,api:window.ADKRuntime,jobs,frames,idle,microtasks,workers,observers,contexts};
+  vm.createContext(window);vm.runInContext(source,window);return {window,api:window.ADKRuntime,jobs,frames,idle,microtasks,workers,observers,contexts,navigation,history,storage,children};
 }
 test('shutdown cancels timers, frames, idle callbacks, workers, observers and requests',async()=>{
   const h=runtime();let callbacks=0,cacheStopped=false,weatherStopped=false;
@@ -49,6 +58,47 @@ test('shutdown aborts a response body even after its headers arrived',async()=>{
 test('a child uses only the validated fullscreen host as its owner',()=>{
   const h=runtime(),owner={documentElement:{},fullscreenElement:{}};h.window.parent={document:owner,ADKFullscreenHost:{contains:child=>child.document===h.window.document}};
   assert.equal(h.api.fullscreenDocument(),owner);h.window.parent.ADKFullscreenHost.contains=()=>false;assert.equal(h.api.fullscreenDocument(),h.window.document);
+});
+
+function hosted(){
+  const h=runtime(),doc=h.window.document;doc.fullscreenElement=doc.documentElement;
+  h.window.setInterval(()=>{throw Error('Old application must remain stopped');},1);
+  assert.equal(h.api.hostUpdate('https://example.test/app/adk-update.html'),true);
+  const frame=h.children[0];
+  const load=(url,state='complete')=>{frame.contentWindow.location=new URL(url,'https://example.test/app/');frame.contentDocument.readyState=state;frame.dispatchEvent(new Event('load'));};
+  const exit=()=>{doc.fullscreenElement=null;doc.dispatchEvent(new Event('fullscreenchange'));};
+  return {...h,doc,frame,load,exit};
+}
+
+test('the fullscreen host stays idle and releases the latest app after fullscreen exits',()=>{
+  const h=hosted();h.load('index.html?adk_updated=42#display');assert.equal(h.navigation.length,0);
+  assert.ok(Object.values(h.api.activity).every(value=>value===0));assert.equal(h.jobs.size+h.frames.size+h.idle.size,0);
+  h.exit();assert.equal(h.navigation.length,1);
+  const url=new URL(h.navigation[0]);assert.equal(url.pathname,'/app/index.html');assert.equal(url.searchParams.get('adk_updated'),'42');assert.equal(url.searchParams.get('adk_windowed_handoff'),'1');assert.equal(url.hash,'#display');
+  h.doc.dispatchEvent(new Event('webkitfullscreenchange'));h.frame.dispatchEvent(new Event('load'));assert.equal(h.navigation.length,1,'Release runs once');
+});
+
+test('leaving fullscreen during installation waits until the application finishes loading',()=>{
+  const h=hosted();h.exit();h.load('adk-update.html?simulate=cache');assert.equal(h.navigation.length,0);
+  h.load('index.html','loading');assert.equal(h.navigation.length,0);
+  h.load('index.html?adk_updated=99');assert.equal(h.navigation.length,1);assert.ok(Object.values(h.api.activity).every(value=>value===0));
+});
+
+test('reentering fullscreen before the installer finishes keeps the idle host',()=>{
+  const h=hosted();h.exit();h.doc.fullscreenElement=h.doc.documentElement;h.doc.dispatchEvent(new Event('fullscreenchange'));
+  h.load('index.html');assert.equal(h.navigation.length,0);h.exit();assert.equal(h.navigation.length,1);
+});
+
+test('closing the page, foreign frames and non-application pages cannot trigger a handoff',()=>{
+  const h=hosted();h.exit();h.load('https://foreign.test/app/index.html');h.load('other.html');assert.equal(h.navigation.length,0);
+  h.window.dispatchEvent(new Event('pagehide'));h.load('index.html');assert.equal(h.navigation.length,0);
+});
+
+test('a windowed handoff is consumed only at the top level and preserves other URL state',()=>{
+  const h=runtime({href:'https://example.test/app/index.html?adk_windowed_handoff=1&adk_updated=42#display'});
+  assert.equal(h.api.windowedHandoff,true);assert.deepEqual(h.history,['https://example.test/app/index.html?adk_updated=42#display']);assert.equal(h.storage.get('dashboardFullscreenWasActive'),'false');
+  const child=runtime({href:'https://example.test/app/index.html?adk_windowed_handoff=1',parentIsTop:false});
+  assert.equal(child.api.windowedHandoff,false);assert.equal(child.history.length,0);assert.equal(runtime().api.windowedHandoff,false);
 });
 test('a cancelled ZIP cannot create or click a download after runtime shutdown',async()=>{
   const code=await readFile(new URL('../adk-download.js',import.meta.url),'utf8');let touched=false;

@@ -53,6 +53,15 @@ for(const type of ['cache','empty'])test(type+' simulation leaves cache and sett
   await h.api.run();assert.deepEqual(await h.caches.keys(),names);assert.equal(h.c.localStorage.getItem('preference'),'kept');assert.equal(h.requests.length,0);assert.equal(h.navigations.length,0);
   assert.equal(h.c.document.body.dataset.state,'complete');assert.equal(h.nodes.get('update-return').hidden,false);if(type==='empty')assert.equal(h.delays.reduce((a,b)=>a+b,0),3000);
 });
+for(const scenario of ['keep','exit-during','block','close'])test('fullscreen developer simulation returns to the app without changing cached files: '+scenario,async()=>{
+  const h=harness({query:'?simulate=cache&host_test='+scenario+'&return='+encodeURIComponent(root+'index.html?adk_host_result='+scenario)});
+  let exits=0;const owner={fullscreenElement:{},exitFullscreen:async()=>{exits++;owner.fullscreenElement=null;}};
+  h.c.window.parent={document:owner,ADKFullscreenHost:{contains:()=>true}};
+  await h.seed();const names=await h.caches.keys();await h.api.run();
+  assert.deepEqual(await h.caches.keys(),names);assert.equal(h.requests.length,0);assert.equal(h.navigations.length,1);
+  assert.equal(new URL(h.navigations[0]).searchParams.get('adk_host_result'),scenario);
+  assert.equal(exits,scenario==='exit-during'?1:0);
+});
 for(const type of ['cache','all'])test(type+' reset removes only app caches and leaves manual redownload available',async()=>{
   const h=harness({query:'?reset='+type});await h.seed();await h.caches.open('other-app');h.c.localStorage.setItem('preference','kept');await h.api.run();
   assert.deepEqual(await h.caches.keys(),['other-app']);assert.equal(h.unregistered,1);assert.equal(h.requests.length,0);assert.equal(h.navigations.length,1);
