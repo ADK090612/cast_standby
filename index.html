@@ -571,7 +571,9 @@
         #simple-schedule-pills .simple-schedule-pill.is-emphasized { background:rgba(255,255,255,.22); border-color:rgba(255,255,255,.46); }
         #simple-schedule-pills .simple-schedule-pill { position:absolute; top:50%; transform:translateY(-50%) scale(var(--pill-scale,1)); transform-origin:left center; display:inline-flex; align-items:center; gap:.68rem; width:max-content; max-width:min(36vw,460px,var(--pill-available-width,460px)); overflow:hidden; padding:.16rem 1.14rem .16rem .16rem; border:1px solid rgba(255,255,255,.24); border-radius:999px; color:#fff; background:rgba(255,255,255,.14); box-shadow:none; backdrop-filter:blur(14px) saturate(145%); -webkit-backdrop-filter:blur(14px) saturate(145%); font-size:clamp(.94rem,1.47vw,1.22rem); font-weight:800; line-height:1.05; opacity:.88; white-space:nowrap; }
         #simple-schedule-pills .simple-schedule-label { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; }
-#simple-schedule-pills .simple-schedule-count { display:inline-flex; flex:0 0 3em; width:3em; height:3em; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,.3); border-radius:50%; background:rgba(255,255,255,.14); box-shadow:inset 0 1px 2px rgba(255,255,255,.2),0 2px 8px rgba(0,0,0,.12); font-size:.7em; font-weight:800; letter-spacing:-.04em; }
+#simple-schedule-pills .simple-schedule-count { display:inline-grid; flex:0 0 3em; width:3em; height:3em; align-items:center; justify-items:center; border:1px solid rgba(255,255,255,.3); border-radius:50%; background:rgba(255,255,255,.14); box-shadow:inset 0 1px 2px rgba(255,255,255,.2),0 2px 8px rgba(0,0,0,.12); font-size:.7em; font-weight:800; letter-spacing:-.04em; }
+#simple-schedule-pills .simple-schedule-count-value { grid-area:1/1; white-space:nowrap; pointer-events:none; }
+#simple-schedule-pills .simple-schedule-count-remaining { opacity:0; }
 #simple-schedule-pills .simple-schedule-pill.is-soon .simple-schedule-count { background:rgba(255,70,70,.2); border-color:rgba(255,155,155,.42); }
 #simple-schedule-pills .simple-schedule-pill.is-dday { background:rgba(255,255,255,.2); border-color:rgba(255,255,255,.42); }
         :root[data-theme="weather"][data-weather-design="simple"] #dday-banner,
@@ -1277,10 +1279,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <!-- release-v2.8.7-start -->
                                 <div>
                                     <h5 class="font-bold text-blue-300 text-lg">v2.8.7</h5>
-                                    <p class="text-xs text-gray-400 mt-1">2026.12.01 · 빌드 Ko-Kr-Daeryun-hs-v.2.8.7-4</p>
+                                    <p class="text-xs text-gray-400 mt-1">2026.12.01 · 빌드 Ko-Kr-Daeryun-hs-v.2.8.7-5</p>
                                     <ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1">
                                         <li>빠른 설정 창의 가로·세로 스크롤바 표시 제거</li>
-                                        <li>작은 화면의 터치·휠 조작과 설정 항목 접근 유지</li>
+                                        <li>일정 pill 강조 시 날짜에서 남은 일수로 자연스럽게 전환</li>
                                         <li>업데이트 후 전체화면 해제 버튼의 iframe 권한 문제 수정</li>
                                         <li>종료 요청 중복 방지·응답 처리와 새 페이지 전환 개선</li>
                                     </ul>
@@ -1977,7 +1979,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
                                     <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.8.7">2.8.7</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.8.7-4">Ko-Kr-Daeryun-hs-v.2.8.7-4</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.8.7-5">Ko-Kr-Daeryun-hs-v.2.8.7-5</p></div>
                                     <div class="software-info-row"><span>기반</span><span>HTML5</span></div>
                                     <div class="software-info-row"><span>플랫폼</span><span>웹 애플리케이션</span></div>
                                     <div class="software-info-row"><span>실행 환경</span><span id="software-runtime-info">브라우저</span></div>
@@ -5068,6 +5070,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const animate=(element,frames)=>{const animation=element.animate(frames,options);if(Number.isFinite(start))animation.startTime=start;state.animations.push(animation);return animation;};
             item.element.classList.add('is-emphasized');
             const driver=animate(item.element,keyframes(weight=>({transform:'translate('+(SCHEDULE_PILL_SPACE*weight)+'px,-50%) scale('+(item.scale+(SCHEDULE_PILL_PEAK-item.scale)*weight)+')',opacity:.88+.12*weight})));
+            if(item.calendarText&&item.countdownText){
+                animate(item.calendarText,keyframes(weight=>({opacity:1-weight})));
+                animate(item.countdownText,keyframes(weight=>({opacity:weight})));
+            }
             for(let index=state.index+1;index<state.entries.length;index++){
                 const entry=state.entries[index];
                 animate(entry.element,keyframes(weight=>({transform:'translate('+(shift*weight)+'px,-50%) scale('+entry.scale+')'})));
@@ -5129,11 +5135,19 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 const pill=document.createElement('span');pill.className='simple-schedule-pill'+(item.isDday?' is-dday':'');pill.setAttribute('role','listitem');
                 const scale=1-index*scaleStep;pill.style.setProperty('--pill-scale',String(scale));
                 const date=new Date(String(item.schedule.date).replace(/\./g,'/')),calendar=Number.isNaN(date.getTime())?item.schedule.date:String(date.getMonth()+1).padStart(2,'0')+'/'+String(date.getDate()).padStart(2,'0');
-                const text=item.diff>7?calendar:item.diff>0?'D-'+item.diff:item.diff===0?'D-Day':'D+'+Math.abs(item.diff);
+                const countdown=item.diff>0?'D-'+item.diff:item.diff===0?'D-Day':'D+'+Math.abs(item.diff);
+                const text=item.diff>7?calendar:countdown;
                 if(item.diff>=0&&item.diff<=7)pill.classList.add('is-soon');
-                const count=document.createElement('span');count.className='simple-schedule-count';count.textContent=text;count.setAttribute('aria-hidden','true');
+                const count=document.createElement('span');count.className='simple-schedule-count';count.setAttribute('aria-hidden','true');
+                let calendarText=null,countdownText=null;
+                if(text!==countdown){
+                    calendarText=document.createElement('span');calendarText.className='simple-schedule-count-value';calendarText.textContent=text;
+                    countdownText=document.createElement('span');countdownText.className='simple-schedule-count-value simple-schedule-count-remaining';countdownText.textContent=countdown;
+                    if(countdown.length>5)countdownText.style.fontSize=Math.max(.6,5/countdown.length)+'em';
+                    count.append(calendarText,countdownText);
+                }else count.textContent=text;
                 const label=document.createElement('span');label.className='simple-schedule-label';label.textContent=item.schedule.event;pill.append(count,label);
-                pill.title=item.schedule.event+' ('+text+')';pill.setAttribute('aria-label',pill.title);track.appendChild(pill);return {element:pill,scale,width:0,left:0};
+                pill.title=item.schedule.event+' ('+text+(text!==countdown?' · '+countdown:'')+')';pill.setAttribute('aria-label',pill.title);track.appendChild(pill);return {element:pill,scale,calendarText,countdownText,width:0,left:0};
             });
             layoutSimpleSchedulePills();
         }
