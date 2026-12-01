@@ -17,3 +17,9 @@ test('fullscreen controls in the reloaded application target the retained owner'
   vm.createContext(c);vm.runInContext(['fullscreenOwnerDocument','isDocumentFullscreen','toggleFullscreen'].map(source).join('\n'),c);
   assert.equal(c.isDocumentFullscreen(),true);await c.toggleFullscreen();assert.equal(exits,1);assert.equal(c.isDocumentFullscreen(),false);await c.toggleFullscreen();assert.equal(entries,1);
 });
+test('the iframe fullscreen button delegates exit to its runtime bridge instead of calling the parent API',async()=>{
+  let exits=0;const owner={documentElement:{},fullscreenElement:{},exitFullscreen(){throw Error('Cross-frame API call must not occur');}};
+  const c={window:{ADKRuntime:{fullscreenDocument:()=>owner,exitFullscreen:async()=>{exits++;}}},document:{fullscreenElement:null},console:{warn(error){throw error;}}};
+  vm.createContext(c);vm.runInContext(['fullscreenOwnerDocument','isDocumentFullscreen','toggleFullscreen'].map(source).join('\n'),c);
+  await c.toggleFullscreen();assert.equal(exits,1);
+});

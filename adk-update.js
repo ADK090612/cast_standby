@@ -135,7 +135,13 @@
     }
     async function exitSimulationFullscreen(){
         if(hostTest!=='exit-during')return;
-        try{const owner=window.parent.ADKFullscreenHost?.contains(window)?window.parent.document:document;if(owner.fullscreenElement)await owner.exitFullscreen();else if(owner.webkitFullscreenElement)await owner.webkitExitFullscreen();}catch{}
+        try{
+            if(window.parent.ADKFullscreenHost?.contains(window)&&window.parent.ADKFullscreenHost.fullscreenExitBridge){
+                window.parent.postMessage({type:'adk-fullscreen-exit-request',requestId:'simulation-'+Date.now()},location.origin);return;
+            }
+            const owner=window.parent.ADKFullscreenHost?.contains(window)?window.parent.document:document;
+            if(owner.fullscreenElement)await owner.exitFullscreen();else if(owner.webkitFullscreenElement)await owner.webkitExitFullscreen();
+        }catch{}
     }
     async function prepare(){title.textContent='업데이트 준비중';for(let step=0;step<30;step++){progress(step/30*100,'업데이트 준비 중');if(step===7)await exitSimulationFullscreen();await wait(100);}progress(100,'업데이트 준비 완료');}
     async function resetStorage(){

@@ -62,6 +62,11 @@ for(const scenario of ['keep','exit-during','block','close'])test('fullscreen de
   assert.equal(new URL(h.navigations[0]).searchParams.get('adk_host_result'),scenario);
   assert.equal(exits,scenario==='exit-during'?1:0);
 });
+test('the mid-update developer simulation can request exit without iframe fullscreen permission',async()=>{
+  const h=harness({query:'?simulate=empty&host_test=exit-during'}),sent=[];
+  h.c.window.parent={ADKFullscreenHost:{contains:()=>true,fullscreenExitBridge:true},postMessage:(data,origin)=>sent.push({data,origin}),get document(){throw Error('No iframe access to fullscreen APIs');}};
+  await h.api.run();assert.equal(sent.length,1);assert.equal(sent[0].data.type,'adk-fullscreen-exit-request');assert.equal(sent[0].origin,'https://example.test');assert.equal(h.navigations.length,1);assert.equal(h.requests.length,0);
+});
 for(const type of ['cache','all'])test(type+' reset removes only app caches and leaves manual redownload available',async()=>{
   const h=harness({query:'?reset='+type});await h.seed();await h.caches.open('other-app');h.c.localStorage.setItem('preference','kept');await h.api.run();
   assert.deepEqual(await h.caches.keys(),['other-app']);assert.equal(h.unregistered,1);assert.equal(h.requests.length,0);assert.equal(h.navigations.length,1);

@@ -1228,7 +1228,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">2.8.6</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">2.8.7</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1274,6 +1274,18 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
+                                <!-- release-v2.8.7-start -->
+                                <div>
+                                    <h5 class="font-bold text-blue-300 text-lg">v2.8.7</h5>
+                                    <p class="text-xs text-gray-400 mt-1">2026.12.01 · 빌드 Ko-Kr-Daeryun-hs-v.2.8.7-4</p>
+                                    <ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1">
+                                        <li>빠른 설정 창의 가로·세로 스크롤바 표시 제거</li>
+                                        <li>작은 화면의 터치·휠 조작과 설정 항목 접근 유지</li>
+                                        <li>업데이트 후 전체화면 해제 버튼의 iframe 권한 문제 수정</li>
+                                        <li>종료 요청 중복 방지·응답 처리와 새 페이지 전환 개선</li>
+                                    </ul>
+                                </div>
+                                <!-- release-v2.8.7-end -->
                                 <!-- release-v2.8.6-start -->
                                 <div>
                                     <h5 class="font-bold text-blue-300 text-lg">v2.8.6</h5>
@@ -1959,13 +1971,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">2.8.6</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">2.8.7</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.8.6">2.8.6</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.8.6-3">Ko-Kr-Daeryun-hs-v.2.8.6-3</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.8.7">2.8.7</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.8.7-4">Ko-Kr-Daeryun-hs-v.2.8.7-4</p></div>
                                     <div class="software-info-row"><span>기반</span><span>HTML5</span></div>
                                     <div class="software-info-row"><span>플랫폼</span><span>웹 애플리케이션</span></div>
                                     <div class="software-info-row"><span>실행 환경</span><span id="software-runtime-info">브라우저</span></div>
@@ -5713,7 +5725,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         async function toggleFullscreen() {
             try {
                 const owner=fullscreenOwnerDocument(),root=owner.documentElement;
-                if(isDocumentFullscreen()){if(owner.exitFullscreen)await owner.exitFullscreen();else if(owner.webkitExitFullscreen)await owner.webkitExitFullscreen();}
+                if(isDocumentFullscreen()){if(window.ADKRuntime?.exitFullscreen)await window.ADKRuntime.exitFullscreen();else if(owner.exitFullscreen)await owner.exitFullscreen();else if(owner.webkitExitFullscreen)await owner.webkitExitFullscreen();}
                 else if(root.requestFullscreen)await root.requestFullscreen();
                 else if(root.webkitRequestFullscreen)await root.webkitRequestFullscreen();
             }catch(error){console.warn('전체 화면 전환이 허용되지 않는 브라우저입니다.',error);}
@@ -10062,7 +10074,8 @@ body.bg-darken #settings-modal::before,body.bg-darken #settings-modal .glass-sec
 #quick-settings-toggle:hover::before,#quick-settings-toggle:focus-visible::before{opacity:1}
 #quick-settings-toggle.is-dragging{cursor:grabbing}
 #quick-settings-toggle:focus-visible{outline:2px solid var(--settings-accent,#70c4df);outline-offset:3px}
-#quick-settings-panel{--quick-text:var(--settings-text);--quick-muted:var(--settings-muted);--quick-tile:color-mix(in srgb,var(--settings-card-2) 70%,transparent);--quick-active:var(--settings-accent);--quick-active-text:var(--settings-bg);position:fixed;left:var(--quick-panel-center,75%);top:calc(var(--safe-top,0px) + 48px);z-index:2147483647;transform:translateX(-50%);box-sizing:border-box;width:min(440px,var(--quick-panel-width,calc(100vw - 32px)));max-height:calc(100dvh - var(--safe-top,0px) - var(--safe-bottom,0px) - 100px);overflow:auto;overscroll-behavior:contain;padding:24px;border:1px solid var(--settings-border);border-radius:36px;background:var(--oneui-screen-bg,var(--settings-bg));background:color-mix(in srgb,var(--oneui-screen-bg,var(--settings-bg)) 70%,transparent);color:var(--quick-text);box-shadow:0 20px 65px #0004;backdrop-filter:blur(12px) saturate(120%);-webkit-backdrop-filter:blur(12px) saturate(120%);scrollbar-width:thin;animation:quickSettingsReveal .8s cubic-bezier(.2,.75,.25,1) both;isolation:isolate}
+#quick-settings-panel{--quick-text:var(--settings-text);--quick-muted:var(--settings-muted);--quick-tile:color-mix(in srgb,var(--settings-card-2) 70%,transparent);--quick-active:var(--settings-accent);--quick-active-text:var(--settings-bg);position:fixed;left:var(--quick-panel-center,75%);top:calc(var(--safe-top,0px) + 48px);z-index:2147483647;transform:translateX(-50%);box-sizing:border-box;width:min(440px,var(--quick-panel-width,calc(100vw - 32px)));max-height:calc(100dvh - var(--safe-top,0px) - var(--safe-bottom,0px) - 100px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:24px;border:1px solid var(--settings-border);border-radius:36px;background:var(--oneui-screen-bg,var(--settings-bg));background:color-mix(in srgb,var(--oneui-screen-bg,var(--settings-bg)) 70%,transparent);color:var(--quick-text);box-shadow:0 20px 65px #0004;backdrop-filter:blur(12px) saturate(120%);-webkit-backdrop-filter:blur(12px) saturate(120%);scrollbar-width:none;animation:quickSettingsReveal .8s cubic-bezier(.2,.75,.25,1) both;isolation:isolate}
+#quick-settings-panel::-webkit-scrollbar{display:none;width:0;height:0}
 #quick-settings-panel[hidden]{display:none!important}
 #quick-settings-panel.is-closing{animation:quickSettingsDismiss .42s ease reverse both;pointer-events:none}
 #quick-settings-panel,#quick-settings-panel *{text-shadow:none!important;font-family:inherit;box-sizing:border-box}

@@ -100,6 +100,37 @@ test('a windowed handoff is consumed only at the top level and preserves other U
   const child=runtime({href:'https://example.test/app/index.html?adk_windowed_handoff=1',parentIsTop:false});
   assert.equal(child.api.windowedHandoff,false);assert.equal(child.history.length,0);assert.equal(runtime().api.windowedHandoff,false);
 });
+function message(target,source,data,origin='https://example.test'){
+  const event=new Event('message');Object.assign(event,{source,data,origin});target.dispatchEvent(event);
+}
+test('only the hosted iframe can ask the idle parent to exit fullscreen in its own document',async()=>{
+  const h=hosted(),replies=[];let exits=0,boundDocument;
+  h.doc.exitFullscreen=async function(){exits++;boundDocument=this;};
+  h.frame.contentWindow.postMessage=(data,origin)=>replies.push({data,origin});
+  const data={type:'adk-fullscreen-exit-request',requestId:'exit-test'};
+  message(h.window,{},data);message(h.window,h.frame.contentWindow,data,'https://foreign.test');
+  message(h.window,h.frame.contentWindow,{...data,requestId:null});assert.equal(exits,0);
+  message(h.window,h.frame.contentWindow,data);await Promise.resolve();
+  assert.equal(exits,1);assert.equal(boundDocument,h.doc);assert.equal(replies[0].data.ok,true);assert.equal(replies[0].origin,'https://example.test');
+  assert.ok(Object.values(h.api.activity).every(value=>value===0));assert.equal(h.jobs.size+h.frames.size+h.idle.size,0);
+  h.doc.exitFullscreen=async()=>{throw Error('Exit rejected');};message(h.window,h.frame.contentWindow,{...data,requestId:'exit-error'});await Promise.resolve();
+  assert.equal(replies[1].data.ok,false);assert.equal(replies[1].data.message,'Exit rejected');
+});
+test('iframe exit requests use the parent message bridge and clean their one-shot listener and timer',async()=>{
+  const h=runtime(),sent=[],parent={ADKFullscreenHost:{contains:child=>child.document===h.window.document,fullscreenExitBridge:true},postMessage:(data,origin)=>sent.push({data,origin})};
+  Object.defineProperty(parent,'document',{get(){throw Error('The child must not call parent document APIs');}});h.window.parent=parent;
+  const first=h.api.exitFullscreen(),second=h.api.exitFullscreen();assert.equal(sent.length,1);assert.equal(h.jobs.size,1);
+  const response={type:'adk-fullscreen-exit-result',requestId:sent[0].data.requestId,ok:true};
+  message(h.window,{},response);message(h.window,parent,response,'https://foreign.test');assert.equal(h.jobs.size,1);
+  message(h.window,parent,response);assert.deepEqual(await Promise.all([first,second]),[true,true]);assert.equal(h.jobs.size,0);assert.equal(h.api.activity.listeners,0);
+});
+test('a refused or unanswered fullscreen exit request fails without leaving child timers or listeners',async()=>{
+  const h=runtime(),sent=[],parent={ADKFullscreenHost:{contains:()=>true,fullscreenExitBridge:true},postMessage:data=>sent.push(data)};h.window.parent=parent;
+  const failed=h.api.exitFullscreen(),rejected=assert.rejects(failed,/Not allowed/);
+  message(h.window,parent,{type:'adk-fullscreen-exit-result',requestId:sent[0].requestId,ok:false,message:'Not allowed'});await rejected;assert.equal(h.jobs.size,0);
+  const timed=h.api.exitFullscreen(),timeout=assert.rejects(timed,{name:'TimeoutError'});[...h.jobs.values()][0]();await timeout;
+  assert.equal(h.jobs.size,0);assert.equal(h.api.activity.listeners,0);
+});
 test('a cancelled ZIP cannot create or click a download after runtime shutdown',async()=>{
   const code=await readFile(new URL('../adk-download.js',import.meta.url),'utf8');let touched=false;
   const c={window:{},URL,TextEncoder,document:{currentScript:{src:'https://example.test/app/adk-download.js'},createElement(){touched=true;throw Error('Must not create a download');}}};
