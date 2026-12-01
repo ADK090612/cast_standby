@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const html=await readFile(new URL('../adk-app.html',import.meta.url),'utf8');
 function source(name){
   const pattern=new RegExp('^        (?:async )?function '+name+'\\(','m'),start=html.search(pattern);
   assert.ok(start>=0,name);const rest=html.slice(start+10),next=rest.search(/^        (?:async )?function /m);

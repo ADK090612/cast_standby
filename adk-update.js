@@ -7,9 +7,14 @@
     const title=document.getElementById('update-title'),detail=document.getElementById('update-detail');
     const track=document.getElementById('update-progress'),fill=document.getElementById('update-fill');
     const retryButton=document.getElementById('update-retry'),returnButton=document.getElementById('update-return');
+    const notice=document.getElementById('update-notice');
     const simulation=['cache','empty'].includes(parameters.get('simulate'))?parameters.get('simulate'):null;
-    const hostTest=simulation&&['keep','exit-during','block','close'].includes(parameters.get('host_test'))?parameters.get('host_test'):null;
+    const hostTest=simulation&&['keep','exit-during','block','close','inspect','failure'].includes(parameters.get('host_test'))?parameters.get('host_test'):null;
     const reset=['cache','all'].includes(parameters.get('reset'))?parameters.get('reset'):null;
+    const abc=parameters.get('abc_shell')==='1',abcToken=parameters.get('abc_token'),abcOperation=parameters.get('abc_operation');
+    const messageOrigin=base.protocol==='file:'?'null':base.origin,abcOrigin=messageOrigin==='null'?'*':messageOrigin;
+    let stagedPackage=null,inspectionReady=false,duplicateNotice=null,errorReturnTimer=null;
+    const abcPost=data=>window.parent.postMessage({...data,token:abcToken,operation:abcOperation},abcOrigin);
     let controller=null,running=false,committed=false,resetAuthorized=false;
     function returnURL(fresh=false){
         const fallback=new URL('index.html',base);let url;
@@ -100,6 +105,7 @@
         const resources=await manifest(),saved=await readSaved(),source=saved?await caches.open(saved.cacheName):null;
         await activateWorker();controller.signal.throwIfAborted();
         const dataName=cacheName+':'+resources.revision+':'+Date.now(),destination=await caches.open(dataName);
+        if(abc){const url=new URL(location.href);url.searchParams.set('adk_cache_pending',dataName);try{history.replaceState(history.state,'',url.href);}catch{}}
         let complete=false;
         try{
             const files=resources.files.filter(file=>file.name!==resources.pageName);let cursor=0,done=0,failed=false;
@@ -127,15 +133,89 @@
             const current=await manifest();if(current.revision!==resources.revision)throw new Error('저장 중 새 버전이 배포되었습니다. 다시 시도해 주세요.');
             controller.signal.throwIfAborted();progress(98,'새 패키지 적용 중');
             const info={pageURL:pageURL.href,pageURLs,cacheName:dataName,savedAt:new Date().toISOString(),fonts:resources.fontCount,revision:resources.revision,appVersion:resources.appVersion};
+            if(abc){
+                stagedPackage={info,previous:saved};complete=true;return info;
+            }
             const control=await caches.open(cacheName);await control.put(statusURL,new Response(JSON.stringify(info),{headers:{'Content-Type':'application/json'}}));
             complete=true;committed=true;
             for(const name of await caches.keys())if((name.startsWith(cacheName+':')&&name!==dataName)||name===oldCache)try{await caches.delete(name);}catch{}
             progress(100,'업데이트 완료 · 새로고침 중');
         }finally{if(!complete)await caches.delete(dataName);}
     }
+    async function finishToApp(fresh=true){
+        if(duplicateNotice)await duplicateNotice;
+        if(!committed)controller?.signal.throwIfAborted();
+        const url=returnURL(fresh);
+        if(abc){abcPost({type:'abc-package-prepared',info:stagedPackage?.info||null,returnURL:url.href});return;}
+        location.replace(url.href);
+    }
+    function showDuplicateNotice(){
+        if(duplicateNotice)return duplicateNotice;
+        const signal=controller?.signal;if(!signal||signal.aborted||document.body.dataset.state==='error')return Promise.resolve();
+        notice.hidden=false;document.body.dataset.notice='duplicate';
+        duplicateNotice=wait(5000,signal).finally(()=>{notice.hidden=true;delete document.body.dataset.notice;duplicateNotice=null;});
+        return duplicateNotice;
+    }
+    async function commitStaged(){
+        if(stagedPackage){
+            const action=async()=>{
+                const saved=await readSaved();
+                if(saved?.cacheName!==stagedPackage.previous?.cacheName||saved?.revision!==stagedPackage.previous?.revision)throw new Error('다른 창에서 캐시가 변경되었습니다. 다시 확인해 주세요.');
+                const latest=await manifest();if(latest.revision!==stagedPackage.info.revision)throw new Error('새 버전이 배포되었습니다. 다시 시도해 주세요.');
+                const control=await caches.open(cacheName);await control.put(statusURL,new Response(JSON.stringify(stagedPackage.info),{headers:{'Content-Type':'application/json'}}));committed=true;
+            };
+            if(navigator.locks?.request)await navigator.locks.request('adk-offline:'+base.pathname,action);else await action();
+        }
+        abcPost({type:'abc-package-committed'});
+    }
+    async function cleanupStaged(){
+        if(stagedPackage&&committed){
+            if(navigator.serviceWorker?.controller&&typeof MessageChannel==='function'){
+                await new Promise(resolve=>{
+                    const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();resolve();},2000);
+                    channel.port1.onmessage=()=>{clearTimeout(timer);channel.port1.close();resolve();};
+                    navigator.serviceWorker.controller.postMessage({type:'adk-prune-caches'},[channel.port2]);
+                });
+            }else for(const name of await caches.keys())if((name.startsWith(cacheName+':')&&name!==stagedPackage.info.cacheName)||name===oldCache)await caches.delete(name);
+        }
+        abcPost({type:'abc-cleanup-complete'});
+    }
+    async function discardStaged(){
+        if(stagedPackage&&!committed)await caches.delete(stagedPackage.info.cacheName);stagedPackage=null;
+        if(abc){const url=new URL(location.href);url.searchParams.delete('adk_cache_pending');try{history.replaceState(history.state,'',url.href);}catch{}}
+    }
+    async function revertStaged(message){
+        if(stagedPackage&&committed){
+            const action=async()=>{
+                const current=await readSaved();
+                // Do not overwrite a newer successful update committed by another window.
+                if(current?.cacheName===stagedPackage.info.cacheName){
+                    const control=await caches.open(cacheName);await control.put(statusURL,new Response(JSON.stringify(stagedPackage.previous),{headers:{'Content-Type':'application/json'}}));
+                }
+                committed=false;
+            };
+            if(navigator.locks?.request)await navigator.locks.request('adk-offline:'+base.pathname,action);else await action();
+        }
+        await discardStaged();showError(new Error(message||'새 화면을 시작하지 못했습니다.'));
+    }
+    if(abc)window.addEventListener('message',event=>{
+        if(event.source!==window.parent||event.origin!==messageOrigin||event.data?.token!==abcToken||event.data.operation!==abcOperation)return;
+        if(event.data.type==='abc-duplicate-update')showDuplicateNotice().catch(()=>{});
+        else if(event.data.type==='abc-commit')commitStaged().catch(async error=>{await discardStaged();showError(error);});
+        else if(event.data.type==='abc-cleanup')cleanupStaged().catch(()=>abcPost({type:'abc-cleanup-complete'}));
+        else if(event.data.type==='abc-stage-failed')discardStaged().then(()=>showError(new Error(event.data.message)));
+        else if(event.data.type==='abc-revert')revertStaged(event.data.message).catch(showError);
+        else if(event.data.type==='abc-inspection-ready'){
+            inspectionReady=true;document.body.dataset.state='complete';title.textContent='새 파티션 B 준비 완료';
+            detail.textContent='파티션 B 실행 중: 타이머 '+(event.data.activity?.timers??'?')+' · 프레임 '+(event.data.activity?.frames??'?')+' · 요청 '+(event.data.activity?.requests??'?')+' · 작업자 '+(event.data.activity?.workers??'?');
+            const signal=controller.signal;
+            wait(2000,signal).then(()=>{if(!inspectionReady||controller?.signal!==signal)return;inspectionReady=false;abcPost({type:'abc-apply-stage'});}).catch(()=>{});
+        }
+    });
     async function exitSimulationFullscreen(){
         if(hostTest!=='exit-during')return;
         try{
+            if(abc){abcPost({type:'adk-fullscreen-exit-request',requestId:'simulation-'+Date.now()});return;}
             if(window.parent.ADKFullscreenHost?.contains(window)&&window.parent.ADKFullscreenHost.fullscreenExitBridge){
                 window.parent.postMessage({type:'adk-fullscreen-exit-request',requestId:'simulation-'+Date.now()},location.origin);return;
             }
@@ -176,22 +256,27 @@
             for(let step=0;step<30;step++){progress(step/30*90,'새 패키지 다운로드 중');if(step===7)await exitSimulationFullscreen();await wait(100);}
             progress(95,'패키지 파일 확인 중');await wait(400);progress(100,'새 패키지 적용 중');await wait(400);
         }
-        document.body.dataset.state='complete';title.textContent='시뮬레이션 완료';detail.textContent='시뮬레이션 종료 버튼을 눌러 돌아가세요.';
-        if(hostTest){location.replace(returnURL(true).href);return;}
-        returnButton.textContent='시뮬레이션 종료';returnButton.hidden=false;
+        document.body.dataset.state='complete';title.textContent='시뮬레이션 완료';detail.textContent='원래 화면으로 돌아가는 중';
+        await finishToApp();
     }
     function showError(error){
+        inspectionReady=false;
+        clearTimeout(errorReturnTimer);notice.hidden=true;delete document.body.dataset.notice;
         document.body.dataset.state='error';title.textContent='업데이트를 완료하지 못했습니다';detail.textContent=error.message;
-        retryButton.hidden=false;returnButton.hidden=false;
+        if(abc)abcPost({type:'abc-update-error',message:error.message});
+        retryButton.hidden=true;returnButton.hidden=true;
+        errorReturnTimer=setTimeout(()=>{errorReturnTimer=null;if(abc)abcPost({type:'abc-cancel'});else location.replace(returnURL().href);},5000);
     }
     async function run(){
-        if(running)return;running=true;committed=false;controller=new AbortController();
+        if(running)return;clearTimeout(errorReturnTimer);errorReturnTimer=null;running=true;committed=false;controller=new AbortController();
+        await discardStaged();inspectionReady=false;
         document.body.dataset.state='running';retryButton.hidden=true;returnButton.hidden=true;progress(0,'저장된 패키지 확인 중');
+        if(parameters.get('duplicate')==='1'||hostTest==='block')showDuplicateNotice().catch(()=>{});
         try{
             if(reset){
                 await resetStorage();
                 if(navigator.onLine===false){document.body.dataset.state='complete';title.textContent='초기화 완료';detail.textContent='인터넷 연결 후 돌아가기를 눌러 주세요.';returnButton.hidden=false;return;}
-                location.replace(returnURL(true).href);return;
+                await finishToApp();return;
             }
             if(simulation){await simulate();return;}
             const saved=await readSaved();
@@ -200,11 +285,11 @@
                 const action=()=>savePackage();
                 if(navigator.locks?.request)await navigator.locks.request('adk-offline:'+base.pathname,{signal:controller.signal},action);else await action();
             }else await prepare();
-            location.replace(returnURL(true).href);
-        }catch(error){if(committed)location.replace(returnURL(true).href);else showError(error);}
+            await finishToApp();
+        }catch(error){if(committed)await finishToApp();else showError(error);}
         finally{running=false;}
     }
     window.addEventListener('storage',event=>{if(event.key===null||event.key==='dashboardOfflineReset:'+base.pathname)controller?.abort(new Error('오프라인 데이터가 초기화되어 업데이트를 중지했습니다.'));});
-    retryButton.addEventListener('click',run);returnButton.addEventListener('click',()=>location.replace(returnURL().href));
+    retryButton.addEventListener('click',run);returnButton.addEventListener('click',()=>{if(abc){if(inspectionReady){inspectionReady=false;returnButton.hidden=true;abcPost({type:'abc-apply-stage'});}else if(simulation&&document.body.dataset.state==='complete')finishToApp();else discardStaged().then(()=>abcPost({type:'abc-cancel'}));}else location.replace(returnURL().href);});
     run();
 })();

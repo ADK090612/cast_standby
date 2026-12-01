@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const html=await readFile(new URL('../adk-app.html',import.meta.url),'utf8');
 function source(name,async=false){
   const start=html.indexOf('        '+(async?'async ':'')+'function '+name+'(');
   const next=html.indexOf('\n        function ',start+10),nextAsync=html.indexOf('\n        async function ',start+10);

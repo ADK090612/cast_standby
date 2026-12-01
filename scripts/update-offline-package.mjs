@@ -6,9 +6,19 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
+// The application is the source of truth for the lightweight entry's release metadata.
+const app=await readFile(path.join(root,'adk-app.html'),'utf8'),entry=await readFile(path.join(root,'index.html'),'utf8');
+let synced=entry;
+for(const [id,attribute] of [['app-version-text','version'],['app-build-number','build']]){
+  const value=app.match(new RegExp('id="'+id+'"[^>]*data-'+attribute+'="([^"]+)"'))?.[1];
+  if(!value)throw Error('Application release metadata missing: '+id);
+  synced=synced.replace(new RegExp('(<p id="'+id+'" data-'+attribute+'=")[^"]+(">)[^<]*(</p>)'),(_all,start,middle,end)=>start+value+middle+value+end);
+}
+if(synced!==entry)await writeFile(path.join(root,'index.html'),synced);
 const listName='adk-assets/resource-list.js',packageName='adk-package-data.js';
 const source=await readFile(path.join(root,listName),'utf8');
 const resources=JSON.parse(source.replace(/^\s*window\.ADKOfflineResources\s*=\s*/,'').replace(/;\s*$/,''));
+if(resources.files.some(file=>file.name==='adk-shell.js'))resources.abcProtocol=1;
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const contents=new Map();
 for(const file of resources.files) {

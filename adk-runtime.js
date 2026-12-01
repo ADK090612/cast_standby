@@ -1,15 +1,28 @@
 (() => {
     'use strict';
+    const runtimeURL=new URL(location.href);
+    const abcMode=window.parent!==window&&runtimeURL.searchParams.get('adk_frame')==='app'&&Boolean(runtimeURL.searchParams.get('adk_shell_token'));
+    const messageOrigin=runtimeURL.protocol==='file:'?'null':runtimeURL.origin;
+    const abcToken=runtimeURL.searchParams.get('adk_shell_token'),abcOrigin=messageOrigin==='null'?'*':messageOrigin;
+    let holding=abcMode&&runtimeURL.searchParams.get('adk_stage')==='1',abcFullscreen=runtimeURL.searchParams.get('adk_fullscreen')==='1';
+    let managerState={phase:holding?'preparing':'booting',busy:true};
+    let stageError='',stageStyle=null;
+    if(holding){
+        document.documentElement.classList.add('adk-stage-held');stageStyle=document.createElement('style');
+        stageStyle.textContent='html.adk-stage-held *,html.adk-stage-held *::before,html.adk-stage-held *::after{animation-play-state:paused!important;transition:none!important}';
+        document.head.append(stageStyle);
+    }
+    const parked=new Map(),aliases=new Map();let parkedId=0;
     // Loaded before application scripts so a fullscreen owner can become an idle host.
     const windowedParameter='adk_windowed_handoff';
-    let windowedHandoff=false;
+    let windowedHandoff=abcMode&&runtimeURL.searchParams.get('adk_windowed_handoff')==='1';
     try{
         const url=new URL(location.href);
         if(window.parent===window&&url.searchParams.get(windowedParameter)==='1'){
             windowedHandoff=true;url.searchParams.delete(windowedParameter);
             try{window.history.replaceState(window.history.state,'',url.href);}catch{}
             try{sessionStorage.setItem('dashboardFullscreenWasActive','false');}catch{}
-        }else if(window.parent!==window&&window.parent.ADKFullscreenHost?.contains(window)){
+        }else if(!abcMode&&window.parent!==window&&window.parent.ADKFullscreenHost?.contains(window)){
             const owner=window.parent.document;
             windowedHandoff=!owner.fullscreenElement&&!owner.webkitFullscreenElement;
         }
@@ -25,23 +38,60 @@
     const timers=new Map(),frames=new Set(),idleJobs=new Set(),listeners=new Set(),listenerIndex=new WeakMap();
     const workers=new Set(),observers=new Set(),requests=new Set(),audioContexts=new Set(),objectURLs=new Set();
     let stopped=false,hostFrame=null,fullscreenExitRequest=null,fullscreenExitSequence=0;
+    const park=(kind,args)=>{const id=--parkedId;parked.set(id,{kind,args});return id;};
+    const unpark=id=>{if(parked.delete(id))return null;const actual=aliases.get(id)||id;aliases.delete(id);return actual;};
+    const abcPost=data=>window.parent.postMessage({...data,token:abcToken},abcOrigin);
+    function activateStage(){
+        if(!holding||stopped)return;holding=false;
+        document.documentElement.classList.remove('adk-stage-held');stageStyle?.remove();stageStyle=null;
+        const pending=[...parked];parked.clear();
+        for(const [id,job] of pending){
+            if(job.kind==='fetch'){window.fetch(...job.args.values).then(job.args.resolve,job.args.reject);continue;}
+            if(job.kind==='microtask'){window.queueMicrotask(job.args[0]);continue;}
+            const args=[...job.args];
+            if(job.kind!=='interval'&&typeof args[0]==='function'){const handler=args[0];args[0]=function(...values){aliases.delete(id);return handler.apply(this,values);};}
+            const handle=job.kind==='timeout'?window.setTimeout(...args):job.kind==='interval'?window.setInterval(...args):job.kind==='frame'?window.requestAnimationFrame(args[0]):window.requestIdleCallback(...args);
+            aliases.set(id,handle);
+        }
+        try{const url=new URL(location.href);url.searchParams.delete('adk_stage');history.replaceState(history.state,'',url.href);}catch{}
+        window.dispatchEvent(new Event('standby-stage-activated'));
+    }
+    if(abcMode){
+        native.add.call(window,'error',event=>{
+            if(!holding)return;
+            const target=event.target,core=target?.tagName==='SCRIPT'||target?.tagName==='LINK'&&target.rel==='stylesheet';
+            if(event.error||core)stageError=event.message||'새 화면 실행 파일을 불러오지 못했습니다: '+(target.src||target.href||'');
+        },true);
+        native.add.call(window,'message',event=>{
+            if(event.source!==window.parent||event.origin!==messageOrigin||event.data?.token!==abcToken)return;
+            if(event.data.manager)managerState=event.data.manager;
+            if(event.data.type==='abc-stop'){shutdown();return;}
+            if(['abc-fullscreen-state','abc-activate'].includes(event.data.type)){
+                abcFullscreen=Boolean(event.data.fullscreen);
+                if(event.data.type==='abc-activate')activateStage();
+                try{document.dispatchEvent(new Event('fullscreenchange'));}catch{}
+                try{window.dispatchEvent(new Event('standby-shell-state'));}catch{}
+            }
+        });
+    }
     function schedule(handler,delay,args,interval){
         if(stopped)return 0;let id;
+        if(holding)return park(interval?'interval':'timeout',[handler,delay,...args]);
         const callback=typeof handler==='function'?function(...values){if(!interval)timers.delete(id);if(!stopped)return handler.apply(this,values);}:handler;
         id=(interval?native.interval:native.timeout)(callback,delay,...args);timers.set(id,interval);return id;
     }
     window.setTimeout=(handler,delay,...args)=>schedule(handler,delay,args,false);
     window.setInterval=(handler,delay,...args)=>schedule(handler,delay,args,true);
-    window.clearTimeout=window.clearInterval=id=>{timers.delete(id);native.clearTimeout(id);};
+    window.clearTimeout=window.clearInterval=id=>{id=unpark(id);if(id===null)return;timers.delete(id);native.clearTimeout(id);};
     if(native.raf){
-        window.requestAnimationFrame=handler=>{if(stopped)return 0;const id=native.raf(time=>{frames.delete(id);if(!stopped)handler(time);});frames.add(id);return id;};
-        window.cancelAnimationFrame=id=>{frames.delete(id);native.cancelRaf(id);};
+        window.requestAnimationFrame=handler=>{if(stopped)return 0;if(holding)return park('frame',[handler]);const id=native.raf(time=>{frames.delete(id);if(!stopped)handler(time);});frames.add(id);return id;};
+        window.cancelAnimationFrame=id=>{id=unpark(id);if(id===null)return;frames.delete(id);native.cancelRaf(id);};
     }
     if(native.idle){
-        window.requestIdleCallback=(handler,options)=>{if(stopped)return 0;const id=native.idle(deadline=>{idleJobs.delete(id);if(!stopped)handler(deadline);},options);idleJobs.add(id);return id;};
-        window.cancelIdleCallback=id=>{idleJobs.delete(id);native.cancelIdle(id);};
+        window.requestIdleCallback=(handler,options)=>{if(stopped)return 0;if(holding)return park('idle',[handler,options]);const id=native.idle(deadline=>{idleJobs.delete(id);if(!stopped)handler(deadline);},options);idleJobs.add(id);return id;};
+        window.cancelIdleCallback=id=>{id=unpark(id);if(id===null)return;idleJobs.delete(id);native.cancelIdle(id);};
     }
-    if(native.microtask)window.queueMicrotask=handler=>{if(!stopped)native.microtask(()=>{if(!stopped)handler();});};
+    if(native.microtask)window.queueMicrotask=handler=>{if(stopped)return;if(holding){park('microtask',[handler]);return;}native.microtask(()=>{if(!stopped)handler();});};
     function forget(entry){
         listeners.delete(entry);entry.entries.delete(entry.listener);
         if(entry.signal&&entry.abort)native.remove.call(entry.signal,'abort',entry.abort);
@@ -89,6 +139,7 @@
     }
     if(native.fetch)window.fetch=(input,options={})=>{
         if(stopped)return Promise.reject(new DOMException('Application runtime stopped','AbortError'));
+        if(holding)return new Promise((resolve,reject)=>park('fetch',{values:[input,options],resolve,reject}));
         const controller=new AbortController(),signal=options?.signal||input?.signal;
         requests.add(controller);
         return native.fetch(input,{...options,signal:signal?AbortSignal.any([signal,controller.signal]):controller.signal}).then(
@@ -114,6 +165,7 @@
         try{window.dispatchEvent(new Event('standby-runtime-stop'));}catch{}
         try{window.ADKDiagnostics?.deactivate();}catch{}
         stopped=true;
+        parked.clear();aliases.clear();
         for(const controller of requests)controller.abort();requests.clear();
         for(const id of timers.keys())native.clearTimeout(id);timers.clear();
         for(const id of frames)native.cancelRaf(id);frames.clear();
@@ -133,6 +185,7 @@
     }
     async function exitFullscreen(){
         let host=null;
+        if(abcMode)host=window.parent;
         try{if(window.parent!==window&&window.parent.ADKFullscreenHost?.contains(window)&&window.parent.ADKFullscreenHost.fullscreenExitBridge)host=window.parent;}catch{}
         if(host){
             if(fullscreenExitRequest)return fullscreenExitRequest;
@@ -141,13 +194,13 @@
                 let timeout;
                 const cleanup=()=>{window.removeEventListener('message',receive);window.clearTimeout(timeout);};
                 const receive=event=>{
-                    if(event.source!==host||event.origin!==location.origin||event.data?.type!=='adk-fullscreen-exit-result'||event.data.requestId!==requestId)return;
+                    if(event.source!==host||event.origin!==messageOrigin||event.data?.type!=='adk-fullscreen-exit-result'||event.data.requestId!==requestId)return;
                     cleanup();
                     if(event.data.ok)resolve(true);else reject(new Error(event.data.message||'전체화면을 종료하지 못했습니다.'));
                 };
                 window.addEventListener('message',receive);
                 timeout=window.setTimeout(()=>{cleanup();reject(new DOMException('전체화면 종료 요청에 응답이 없습니다.','TimeoutError'));},3000);
-                try{host.postMessage({type:'adk-fullscreen-exit-request',requestId},location.origin);}catch(error){cleanup();reject(error);}
+                try{host.postMessage({type:'adk-fullscreen-exit-request',requestId,token:abcToken},abcMode?abcOrigin:location.origin);}catch(error){cleanup();reject(error);}
             });
             fullscreenExitRequest=request;
             try{return await request;}finally{if(fullscreenExitRequest===request)fullscreenExitRequest=null;}
@@ -157,7 +210,16 @@
         const exit=owner.exitFullscreen||owner.webkitExitFullscreen;if(!exit)return false;
         await exit.call(owner);return true;
     }
+    function notifyUpdateBlocked(){
+        if(!abcMode)return false;
+        abcPost({type:'abc-update-duplicate'});return true;
+    }
     function hostUpdate(url){
+        if(abcMode){
+            const target=new URL(url,location.href);
+            if(target.origin!==runtimeURL.origin||target.pathname!==new URL('./adk-update.html',location.href).pathname)return false;
+            shutdown();abcPost({type:'abc-update',url:target.href});return true;
+        }
         const owner=fullscreenDocument(),element=owner.fullscreenElement||owner.webkitFullscreenElement;
         if(owner!==document||!element||![document.documentElement,document.body].includes(element))return false;
         const target=new URL(url,location.href);
@@ -214,5 +276,22 @@
         document.body.replaceChildren(hostFrame);hostFrame.src=target.href;
         return true;
     }
-    window.ADKRuntime=Object.freeze({shutdown,hostUpdate,fullscreenDocument,exitFullscreen,windowedHandoff,get stopped(){return stopped;},get activity(){return {timers:timers.size,frames:frames.size,idle:idleJobs.size,listeners:listeners.size,workers:workers.size,observers:observers.size,requests:requests.size};}});
+    async function requestFullscreen(){
+        if(!abcMode){const root=fullscreenDocument().documentElement,request=root.requestFullscreen||root.webkitRequestFullscreen;if(request)await request.call(root);return;}
+        const requestId='enter-'+Date.now()+'-'+(++fullscreenExitSequence);
+        await new Promise((resolve,reject)=>{
+            let timeout;const cleanup=()=>{window.removeEventListener('message',receive);window.clearTimeout(timeout);};
+            const receive=event=>{if(event.source!==window.parent||event.origin!==messageOrigin||event.data?.type!=='adk-fullscreen-exit-result'||event.data.requestId!==requestId)return;cleanup();event.data.ok?resolve():reject(new Error(event.data.message));};
+            window.addEventListener('message',receive);timeout=window.setTimeout(()=>{cleanup();reject(new Error('전체화면 전환 요청에 응답이 없습니다.'));},3000);
+            abcPost({type:'abc-fullscreen-enter',requestId});
+        });
+    }
+    const stageReady=error=>{
+        if(!abcMode||stopped)return;
+        if(error){abcPost({type:'abc-app-error',message:error.message||String(error)});return;}
+        if(holding&&(stageError||runtimeURL.searchParams.get('adk_fail_stage')==='1')){abcPost({type:'abc-stage-error',message:stageError||'개발자 시험: 새 파티션 B의 준비 실패'});return;}
+        abcPost({type:holding?'abc-stage-ready':'abc-app-ready'});
+    };
+    const canStartUpdate=()=>{if(!abcMode)return true;try{const state=window.parent.ADKFullscreenHost.snapshot();return state.phase==='active'&&!state.busy;}catch{return managerState.phase==='active'&&!managerState.busy;}};
+    window.ADKRuntime=Object.freeze({shutdown,hostUpdate,notifyUpdateBlocked,fullscreenDocument,exitFullscreen,requestFullscreen,stageReady,canStartUpdate,abcMode,windowedHandoff,isFullscreen:()=>abcMode?abcFullscreen:Boolean(fullscreenDocument().fullscreenElement||fullscreenDocument().webkitFullscreenElement),get managerState(){return managerState;},get staged(){return holding;},get stopped(){return stopped;},get parked(){return parked.size;},get activity(){return {timers:timers.size,frames:frames.size,idle:idleJobs.size,listeners:listeners.size,workers:workers.size,observers:observers.size,requests:requests.size};}});
 })();

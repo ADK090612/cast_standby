@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const html=await readFile(new URL('../adk-app.html',import.meta.url),'utf8');
 function source(name){
-  const start=html.indexOf('        function '+name+'('),end=html.indexOf('\n        function ',start+10);
+  const start=html.indexOf('        function '+name+'('),next=html.slice(start+10).search(/\n        (?:async )?function /),end=start+10+next;
   assert.ok(start>=0&&end>start,name);return html.slice(start,end);
 }
 const helperSource=['isHostedUpdateBlocked','stopHostedAutoUpdate','readReleaseMetadata','releaseUpdateAvailable','releaseLabel'].map(source).join('\n');
@@ -39,7 +39,7 @@ function checkController({remote=remoteMarkup(),auto=true,snooze='0',offline=fal
   function node(){const classes=new Set(['hidden']);return {textContent:'',classList:{add:(...names)=>names.forEach(n=>classes.add(n)),remove:(...names)=>names.forEach(n=>classes.delete(n)),contains:name=>classes.has(name)},getAttribute(){},querySelector:()=>node()};}
   for(const id of ['app-version-text','app-build-number','update-status-text','install-update-btn'])nodes.set(id,node());
   nodes.get('app-version-text').getAttribute=()=>local.version;nodes.get('app-build-number').getAttribute=()=>local.build;
-  const context={developerUpdateSimulationActive:false,detectedUpdateRelease:null,updateCheckGeneration:0,document:{getElementById:id=>nodes.get(id)},localStorage:{getItem:()=>snooze},UPDATE_URL:'https://example.test/',REPO_URL:'https://example.test/repo',updateNotification:node(),updateNotificationHeader:node(),
+  const context={AbortController,AbortSignal,updateCheckRequest:null,developerUpdateSimulationActive:false,detectedUpdateRelease:null,updateCheckGeneration:0,document:{getElementById:id=>nodes.get(id)},localStorage:{getItem:()=>snooze},UPDATE_URL:'https://example.test/',REPO_URL:'https://example.test/repo',updateNotification:node(),updateNotificationHeader:node(),
     fetch:async()=>{requests++;if(offline)throw Error('offline');return {ok:true,text:async()=>remote};},console:{error(){}},alert:message=>alerts.push(message),isAutoUpdateEnabled:()=>auto,scheduleAutoUpdate:(...args)=>scheduled.push(args),cancelScheduledAutoUpdate:()=>cancelled++,
     addCustomNotification(type,title,message,url,settingsView,options){const notification={type,title,message,url,settingsView,...options};notifications.push(notification);return notification;},refreshUpdateNotificationActions(){}};
   const start=html.indexOf('        async function checkForUpdates('),end=html.indexOf('\n        updateNotificationHeader.addEventListener',start);
@@ -69,8 +69,8 @@ test('matching and older releases clear stale installation and countdown state',
   }
 });
 
-test('network failure reports the existing error without offering a fabricated build',async()=>{
-  const c=checkController({offline:true});await c.context.checkForUpdates(true);assert.equal(c.scheduled.length,0);assert.equal(c.alerts[0],'서버에 연결할 수 없습니다.');
+test('network failure reports a five-second notice without offering a fabricated build',async()=>{
+  const c=checkController({offline:true});await c.context.checkForUpdates(true);assert.equal(c.scheduled.length,0);assert.equal(c.alerts.length,0);assert.equal(c.notifications[0].message,'서버에 연결할 수 없습니다.');assert.equal(c.notifications[0].previewDurationMs,5000);
 });
 
 test('auto-update identity includes the build and coalesces repeated checks',()=>{
@@ -143,4 +143,29 @@ test('normal automatic update keeps its one-hour wait and uses the unified insta
 });
 test('a restored real deadline retains its remaining duration',()=>{
   const s=scheduler({auto:true});s.c.scheduleAutoUpdate('99.0.0','real',{dueAt:6000});s.tick(4999);assert.equal(s.installations.length,0);s.tick(1);assert.equal(s.installations.length,1);
+});
+
+test('overlapping automatic checks coalesce and a manual check replaces an older response',async()=>{
+  const h=checkController(),signals=[],pending=[];h.context.fetch=(_url,options)=>{signals.push(options.signal);assert.equal(options.cache,'no-store');return new Promise(resolve=>pending.push(resolve));};
+  const older=h.context.checkForUpdates();await h.context.checkForUpdates();assert.equal(signals.length,1);
+  const fresh=h.context.checkForUpdates(true);assert.equal(signals.length,2);assert.equal(signals[0].aborted,true);
+  pending[1]({ok:true,text:async()=>remoteMarkup('2.8.0','Ko-Kr-Daeryun-hs-v.2.8.0-6')});await fresh;
+  pending[0]({ok:true,text:async()=>remoteMarkup('2.8.0','Ko-Kr-Daeryun-hs-v.2.8.0-5')});await older;
+  assert.equal(h.scheduled.length,1);assert.equal(h.scheduled[0][1],'Ko-Kr-Daeryun-hs-v.2.8.0-6');assert.equal(h.context.updateCheckRequest,null);
+});
+
+test('automatic checks use a fifteen-second timeout and a failed poll keeps an existing reservation',async()=>{
+  const h=checkController(),timeouts=[];
+  h.context.AbortSignal={any:signals=>AbortSignal.any(signals),timeout:ms=>{timeouts.push(ms);return new AbortController().signal;}};
+  await h.context.checkForUpdates();h.context.fetch=async()=>{throw Error('offline');};await h.context.checkForUpdates();
+  assert.deepEqual(timeouts,[15000,15000]);assert.equal(h.scheduled.length,1);assert.equal(h.cancelled,0);assert.equal(h.context.updateCheckRequest,null);
+});
+
+test('enabling automatic updates keeps one five-minute poll and disabling cancels timers and pending automatic checks',()=>{
+  const h=scheduler({auto:true}),preferences=new Map();let polls=0;
+  Object.assign(h.c,{localStorage:{getItem:key=>preferences.get(key),setItem:(key,value)=>preferences.set(key,value)},autoUpdateIntervalId:null,updateCheckRequest:null,updateCheckGeneration:0,AUTO_UPDATE_INTERVAL:300000,checkForUpdates:()=>polls++});
+  h.c.isAutoUpdateEnabled=()=>preferences.get('dashboardAutoUpdateEnabled')!=='false';vm.runInContext(source('configureAutoUpdate'),h.c);
+  h.c.configureAutoUpdate(true);h.c.configureAutoUpdate(true);assert.equal(h.timers.size,1);h.tick(299999);assert.equal(polls,0);h.tick(1);assert.equal(polls,1);
+  h.c.scheduleAutoUpdate('99.0.0','real');const stale=h.c.autoUpdateGeneration,controller=new AbortController();h.c.updateCheckRequest={controller,manual:false};h.c.configureAutoUpdate(false);
+  assert.equal(controller.signal.aborted,true);assert.equal(h.timers.size,0);assert.equal(h.c.autoUpdateIntervalId,null);h.c.beginScheduledUpdate('99.0.0','real',stale);assert.equal(h.installations.length,0);
 });

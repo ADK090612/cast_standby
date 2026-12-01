@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const html=await readFile(new URL('../adk-app.html',import.meta.url),'utf8');
 function source(a,b){const from=html.indexOf(a),to=html.indexOf(b,from+a.length);assert.ok(from>=0&&to>from);return html.slice(from,to);}
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),bounds={left:0,top:0,width:100,height:100};
 const mask=alpha=>({width:2,height:2,alpha:new Uint8Array(4).fill(alpha)});

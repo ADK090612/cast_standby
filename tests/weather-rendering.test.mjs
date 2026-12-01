@@ -10,7 +10,7 @@ import {createRequire} from 'node:module';
 const astronomy=createRequire(import.meta.url)('../adk-astronomy.js');
 
 const root=new URL('../',import.meta.url);
-const html=await readFile(new URL('index.html',root),'utf8');
+const html=await readFile(new URL('adk-app.html',root),'utf8');
 function sourceBetween(start,end) {
   const from=html.indexOf(start),to=html.indexOf(end,from+start.length);
   assert.ok(from>=0&&to>from,`Missing source boundary: ${start}`);

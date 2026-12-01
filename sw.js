@@ -3,6 +3,18 @@ const directory = new URL('./', self.registration.scope).pathname;
 const CACHE_NAME = 'adk-standby-offline-v2:' + directory;
 const OLD_CACHE = 'adk-standby-offline-v1:' + directory;
 const STATUS_URL = new URL('./__adk_offline_status__', self.registration.scope).href;
+const pinnedClients=new Map();
+async function pinnedCache(event){
+    let url=new URL(event.request.url);
+    if(event.request.mode!=='navigate'&&event.clientId){
+        if(pinnedClients.has(event.clientId))return pinnedClients.get(event.clientId);
+        const client=await self.clients.get(event.clientId);if(client)url=new URL(client.url);
+    }
+    const name=url.searchParams.get('adk_cache');
+    if(!name||!name.startsWith(CACHE_NAME+':'))return null;
+    if(event.resultingClientId)pinnedClients.set(event.resultingClientId,name);
+    return name;
+}
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', event => {
@@ -12,6 +24,16 @@ self.addEventListener('fetch', event => {
     event.respondWith((async()=>{
         // Explicit refreshes from the cache manager must reach the server.
         if(request.cache==='reload'||request.cache==='no-store')return fetch(request);
+        const pinned=await pinnedCache(event);
+        if(pinned){
+            const exists=(await caches.keys()).includes(pinned);
+            if(exists){
+                const clean=new URL(request.url);clean.search='';clean.hash='';
+                const response=await caches.match(clean.href,{cacheName:pinned});
+                if(response)return response;
+                if(url.origin===self.location.origin)throw new Error('Prepared package resource missing: '+clean.pathname);
+            }
+        }
         // Reading an uninstalled package must not recreate caches after a reset.
         const names=await caches.keys();
         if(!names.includes(CACHE_NAME)&&!names.includes(OLD_CACHE))return fetch(request);
@@ -29,6 +51,22 @@ self.addEventListener('fetch', event => {
         }
         if(['script','style','manifest'].includes(request.destination))return networkOrCache(request,()=>caches.match(request,{cacheName:activeName}));
         return(await caches.match(request,{cacheName:activeName}))||fetch(request);
+    })());
+});
+self.addEventListener('message',event=>{
+    if(event.data?.type!=='adk-prune-caches'||!event.source)return;
+    event.waitUntil((async()=>{
+        const current=await caches.match(STATUS_URL,{cacheName:CACHE_NAME}),active=current?await current.json():null;
+        if(!active?.cacheName)return;
+        const keep=new Set([active.cacheName]);
+        const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true}),live=new Set(clients.map(client=>client.id));
+        for(const id of pinnedClients.keys())if(!live.has(id))pinnedClients.delete(id);
+        for(const client of clients){
+            const url=new URL(client.url);
+            for(const key of ['adk_cache','adk_cache_pending','adk_updater_cache']){const pinned=url.searchParams.get(key);if(pinned)keep.add(pinned);}
+        }
+        for(const name of await caches.keys())if((name.startsWith(CACHE_NAME+':')&&!keep.has(name))||name===OLD_CACHE)await caches.delete(name);
+        event.ports[0]?.postMessage({ok:true});
     })());
 });
 async function networkOrCache(request,cached){
