@@ -186,6 +186,8 @@
     }
     async function initializeCache(){
         if(window.ADKRuntime?.staged){window.addEventListener('standby-stage-activated',initializeCache,{once:true});return;}
+        const bootNotice='dashboardOfflineBootCacheNotice:'+new URL('./',location.href).pathname;
+        try{if(sessionStorage.getItem(bootNotice)==='1'){sessionStorage.removeItem(bootNotice);notifyOffline('브라우저 캐싱 완료',{state:'complete'});}}catch{}
         try{
             if(!canCache){await refreshCacheControls();return;}
             const saved=await refreshCacheControls();

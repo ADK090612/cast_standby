@@ -65,6 +65,8 @@
         native.add.call(window,'message',event=>{
             if(event.source!==window.parent||event.origin!==messageOrigin||event.data?.token!==abcToken)return;
             if(event.data.manager)managerState=event.data.manager;
+            if(event.data.type==='abc-test-result')window.dispatchEvent(new CustomEvent('standby-kernel-test-result',{detail:event.data.result}));
+            if(event.data.type==='abc-kernel-error')window.dispatchEvent(new CustomEvent('standby-kernel-test-result',{detail:{error:event.data.message}}));
             if(event.data.type==='abc-stop'){shutdown();return;}
             if(['abc-fullscreen-state','abc-activate'].includes(event.data.type)){
                 abcFullscreen=Boolean(event.data.fullscreen);

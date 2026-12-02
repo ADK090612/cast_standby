@@ -1231,7 +1231,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">2.8.8</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">2.9.0</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1277,6 +1277,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
+                                <!-- release-v2.9.0-start -->
+                                <div><h5 class="font-bold text-blue-300 text-lg">v2.9.0</h5><p class="text-xs text-gray-400 mt-1">2026.12.02 · 빌드 Ko-Kr-Daeryun-hs-v.2.9.0-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>시작 준비 화면과 같은 버전 패키지 무결성 검사 추가</li><li>손상 감지 시 실행 중단·왼쪽 정렬 안내·강제 초기화 제공</li><li>커널 버전 별도 관리와 전체화면을 유지하는 심리스 업데이트</li><li>정보 탭 커널 정보 및 개발자 검사·복구·교체 테스트 추가</li></ul></div>
+                                <!-- release-v2.9.0-end -->
                                 <!-- release-v2.8.8-start -->
                                 <div>
                                     <h5 class="font-bold text-blue-300 text-lg">v2.8.8</h5>
@@ -1986,13 +1989,16 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">2.8.8</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">2.9.0</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.8.8">2.8.8</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.8.8-8">Ko-Kr-Daeryun-hs-v.2.8.8-8</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.9.0">2.9.0</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.9.0-1">Ko-Kr-Daeryun-hs-v.2.9.0-1</p></div>
+                                    <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.0.0">1.0.0</p></div>
+                                    <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.0.0-1">ADK-Kernel-v.1.0.0-1</p></div>
+                                    <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
                                     <div class="software-info-row"><span>기반</span><span>HTML5</span></div>
                                     <div class="software-info-row"><span>플랫폼</span><span>웹 애플리케이션</span></div>
                                     <div class="software-info-row"><span>실행 환경</span><span id="software-runtime-info">브라우저</span></div>
@@ -2032,6 +2038,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <p class="text-xs text-white/60">교체 후 다시 시험해 연속 업데이트를 확인할 수 있습니다. Esc 또는 전체화면 버튼으로 진입·해제를 확인하세요. 창 닫기는 별도 시험 창만 종료합니다.</p>
                                 <pre id="dev-host-test-status" class="developer-diagnostics-output" aria-live="polite">시험 대기 중입니다.</pre>
                             </section>
+                            <section class="glass-section p-4 space-y-3" id="dev-kernel-tests"><h5 class="font-semibold">무결성·커널 시험</h5><label class="block text-sm space-y-1">시험 상황<select id="dev-kernel-test-case" class="glass-input w-full"><option value="success">시작 무결성 검사 다시 실행</option><option value="failure">무결성 실패·블랙아웃·강제 초기화 화면</option><option value="different-release">다른 버전 배포본 비교 제외</option><option value="kernel">커널 심리스 교체·전체화면 유지</option><option value="kernel-failure">손상된 커널 교체 차단</option></select></label><button type="button" id="dev-run-kernel-test" class="glass-button">시험 시작</button><p class="text-xs text-white/60">실패 시험 후 강제 초기화를 선택하면 저장된 앱 데이터가 전체 초기화됩니다.</p><pre id="dev-kernel-test-status" class="developer-diagnostics-output" aria-live="polite">시험 대기 중입니다.</pre></section>
                             <section class="glass-section p-4 space-y-3" id="dev-runtime-diagnostics">
                                 <h5 class="font-semibold">API 원본·실행 로그·성능</h5>
                                 <div class="developer-record-options text-sm"><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-api-recording"><span class="glass-checkbox-box"></span><span>API 원본 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-log-recording"><span class="glass-checkbox-box"></span><span>실행 로그 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-longtask-recording"><span class="glass-checkbox-box"></span><span>긴 작업 상세 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-performance-enabled"><span class="glass-checkbox-box"></span><span>FPS·성능 측정</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-performance-overlay"><span class="glass-checkbox-box"></span><span>화면에 성능 표시</span></label></div>
@@ -3012,7 +3019,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(release.simulation!==developerUpdateSimulationActive)return false;
             const current=release.simulation?developerUpdateTarget:detectedUpdateRelease;
             if(release.simulation&&['current','preparing','complete'].includes(developerUpdatePhase))return false;
-            return !!current&&release.version===current.version&&release.build===current.build;
+            return !!current&&release.version===current.version&&release.build===current.build&&(release.kernel?.version||'')===(current.kernel?.version||'')&&(release.kernel?.build||'')===(current.kernel?.build||'');
         }
 
         function readReleaseMetadata(markup) {
@@ -3020,7 +3027,19 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 const tag=String(markup).match(new RegExp('<[^>]*\\sid\\s*=\\s*["\']'+id+'["\'][^>]*>','i'))?.[0]||'';
                 return tag.match(new RegExp('\\s'+name+'\\s*=\\s*["\']([^"\']+)["\']','i'))?.[1]?.trim()||'';
             };
-            return {version:attribute('app-version-text','data-version'),build:attribute('app-build-number','data-build')};
+            const release={version:attribute('app-version-text','data-version'),build:attribute('app-build-number','data-build')};
+            const version=attribute('kernel-version-text','data-version'),build=attribute('kernel-build-number','data-build');if(version&&build)release.kernel={version,build};return release;
+        }
+        function runningKernelMetadata() {
+            try{const current=window.parent.ADKFullscreenHost?.snapshot().kernel||window.ADKRuntime?.managerState?.kernel;if(current)return current;}catch{}
+            return {version:document.getElementById('kernel-version-text')?.getAttribute('data-version')||'0.0.0',build:document.getElementById('kernel-build-number')?.getAttribute('data-build')||''};
+        }
+        function kernelUpdateAvailable(remote) {return !!remote&&releaseUpdateAvailable(runningKernelMetadata(),remote);}
+        function syncKernelInformation() {
+            const kernel=runningKernelMetadata();let state;try{state=window.parent.ADKFullscreenHost?.snapshot();}catch{}state=state||window.ADKRuntime?.managerState;
+            const version=document.getElementById('kernel-version-text'),build=document.getElementById('kernel-build-number'),integrity=document.getElementById('kernel-integrity-info');
+            if(version)version.textContent=kernel.version;if(build)build.textContent=kernel.build;
+            if(integrity)integrity.textContent=state?.integrity?.verified?'검증 완료 · '+state.integrity.checked+'개 파일'+(state.integrity.comparison==='different-release-skipped'?' · 다른 버전 비교 제외':''):'확인 대기';
         }
         function releaseUpdateAvailable(local,remote) {
             if(!/^\d+(?:\.\d+)*$/.test(remote.version)||!/^\d+(?:\.\d+)*$/.test(local.version))return false;
@@ -3177,11 +3196,11 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
                 const local={version:document.getElementById('app-version-text')?.getAttribute('data-version')||'0.0.0',build:document.getElementById('app-build-number')?.getAttribute('data-build')||''};
                 const remoteVersion=remote.version,remoteBuild=remote.build;
-                const localLabel=releaseLabel(local.version,local.build),remoteLabel=releaseLabel(remoteVersion,remoteBuild);
-                const isUpdateAvailable=releaseUpdateAvailable(local,remote);
+                const localLabel=releaseLabel(local.version,local.build),kernelAvailable=kernelUpdateAvailable(remote.kernel),remoteLabel=releaseLabel(remoteVersion,remoteBuild)+(kernelAvailable?' · 커널 '+releaseLabel(remote.kernel.version,remote.kernel.build):'');
+                const isUpdateAvailable=releaseUpdateAvailable(local,remote)||kernelAvailable;
 
                 if (isUpdateAvailable) {
-                    if(!simulation)detectedUpdateRelease={version:remoteVersion,build:remoteBuild};
+                    if(!simulation)detectedUpdateRelease={version:remoteVersion,build:remoteBuild,kernel:remote.kernel};
                     const statusText = document.getElementById('update-status-text');
                     if(statusText) statusText.textContent = `새로운 업데이트(${remoteLabel})가 발견되었습니다!`;
                     
@@ -3200,7 +3219,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                         updateNotification.classList.add('flex');
                     }
                     const notice=simulation?`시험: ${remoteLabel} 업데이트를 감지했습니다. ${automatic?Math.round(simulation.delayMs/1000)+'초 뒤 적용 흐름을 시험합니다.':'지금 설치 버튼으로 적용 흐름을 시험할 수 있습니다.'}`:automatic?`새로운 업데이트(${remoteLabel})가 발견되었습니다. 설치하지 않으면 1시간 뒤 자동으로 새로고침됩니다.`:`새로운 업데이트(${remoteLabel})가 발견되었습니다. 설치 버튼을 눌러주세요.`;
-                    addCustomNotification('update','업데이트 안내',notice,REPO_URL,'update',{updateRelease:{version:remoteVersion,build:remoteBuild,simulation:!!simulation}});
+                    addCustomNotification('update','업데이트 안내',notice,REPO_URL,'update',{updateRelease:{version:remoteVersion,build:remoteBuild,kernel:remote.kernel,simulation:!!simulation}});
                     refreshUpdateNotificationActions();
                 } else {
                     if(!simulation)detectedUpdateRelease=null;
@@ -4944,6 +4963,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             nav?.classList.toggle('hidden',!developerOptionsEnabled);
             if(developerOptionsEnabled)enableDeveloperRuntime();
             document.getElementById('dev-run-host-test')?.addEventListener('click',startDeveloperFullscreenTest);
+            document.getElementById('dev-run-kernel-test')?.addEventListener('click',()=>{if(!developerOptionsEnabled)return;const output=document.getElementById('dev-kernel-test-status');if(window.ADKRuntime?.canStartUpdate()===false){output.textContent='현재 업데이트가 끝난 후 시험해 주세요.';return;}output.textContent='시험 진행 중';window.parent.postMessage({type:'abc-integrity-test',kind:document.getElementById('dev-kernel-test-case').value,token:new URL(location.href).searchParams.get('adk_shell_token')},location.protocol==='file:'?'*':location.origin);});
+            window.addEventListener('standby-kernel-test-result',event=>{const output=document.getElementById('dev-kernel-test-status');if(output)output.textContent=JSON.stringify(event.detail,null,2);});
+            window.addEventListener('standby-shell-state',syncKernelInformation);syncKernelInformation();
             document.getElementById('dev-inspect-host')?.addEventListener('click',renderDeveloperFullscreenTest);
             window.addEventListener('message',event=>{
                 if(!developerOptionsEnabled||event.origin!==window.location.origin||event.source!==developerFullscreenTestWindow||event.data?.type!=='adk-close-test-result')return;
@@ -6501,7 +6523,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         window.addEventListener('load', ()=>{
             if(window.ADKRuntime?.staged){
                 window.addEventListener('standby-stage-activated',()=>{try{initApp();window.ADKRuntime.stageReady();}catch(error){window.ADKRuntime.stageReady(error);}},{once:true});window.ADKRuntime.stageReady();
-            }else{try{initApp();}finally{window.ADKRuntime?.stageReady?.();}}
+            }else{try{initApp();window.ADKRuntime?.stageReady?.();}catch(error){window.ADKRuntime?.stageReady?.(error);}}
         });
     </script>
 

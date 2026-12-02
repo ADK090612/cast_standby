@@ -8,7 +8,7 @@ function source(name){
   const start=html.indexOf('        function '+name+'('),next=html.slice(start+10).search(/\n        (?:async )?function /),end=start+10+next;
   assert.ok(start>=0&&end>start,name);return html.slice(start,end);
 }
-const helperSource=['isHostedUpdateBlocked','stopHostedAutoUpdate','readReleaseMetadata','releaseUpdateAvailable','releaseLabel'].map(source).join('\n');
+const helperSource=['isHostedUpdateBlocked','stopHostedAutoUpdate','readReleaseMetadata','releaseUpdateAvailable','releaseLabel','runningKernelMetadata','kernelUpdateAvailable'].map(source).join('\n');
 const helpers={};vm.createContext(helpers);vm.runInContext(helperSource,helpers);
 const local={version:'2.8.0',build:'Ko-Kr-Daeryun-hs-v.2.8.0-4'};
 function remoteMarkup(version='2.8.0',build='Ko-Kr-Daeryun-hs-v.2.8.0-5'){
@@ -52,6 +52,19 @@ test('a newer build takes the existing manual install and auto-update route',asy
   assert.equal(c.nodes.get('install-update-btn').classList.contains('hidden'),false);assert.equal(c.scheduled.length,1);assert.deepEqual(c.scheduled[0],['2.8.0','Ko-Kr-Daeryun-hs-v.2.8.0-5']);
   assert.ok(c.notifications[0].message.includes('2.8.0-5'));assert.ok(c.notifications[0].message.includes('1시간'));assert.ok(c.nodes.get('update-status-text').textContent.includes('빌드'));
   assert.equal(c.notifications[0].settingsView,'update');assert.deepEqual(JSON.parse(JSON.stringify(c.notifications[0].updateRelease)),{version:'2.8.0',build:'Ko-Kr-Daeryun-hs-v.2.8.0-5',simulation:false});
+});
+
+test('a kernel-only release uses the existing installer and automatic update route',async()=>{
+  const current={version:'1.0.0',build:'ADK-Kernel-v.1.0.0-1'},next={version:'1.0.1',build:'ADK-Kernel-v.1.0.1-1'};
+  const c=checkController({remote:remoteMarkup(local.version,local.build)+`<p id="kernel-version-text" data-version="${next.version}"></p><p id="kernel-build-number" data-build="${next.build}"></p>`});
+  c.context.window={parent:{ADKFullscreenHost:{snapshot:()=>({kernel:current})}}};await c.context.checkForUpdates();
+  assert.equal(c.scheduled.length,1);assert.equal(c.nodes.get('install-update-btn').classList.contains('hidden'),false);assert.ok(c.nodes.get('update-status-text').textContent.includes('커널'));assert.equal(c.notifications[0].updateRelease.kernel.version,next.version);
+});
+
+test('notification actions exclude stale kernel releases even when application metadata matches',()=>{
+  const c=checkController(),kernel={version:'1.0.1',build:'kernel-2'};c.nodes.get('install-update-btn').classList.remove('hidden');c.context.detectedUpdateRelease={...local,kernel};vm.runInContext(source('updateNotificationReleaseAvailable'),c.context);
+  assert.equal(c.context.updateNotificationReleaseAvailable({...local,kernel,simulation:false}),true);
+  assert.equal(c.context.updateNotificationReleaseAvailable({...local,kernel:{...kernel,build:'kernel-1'},simulation:false}),false);
 });
 
 test('automatic detection displays the existing banner and honors disabled automatic installation',async()=>{

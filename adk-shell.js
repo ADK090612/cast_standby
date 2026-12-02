@@ -1,228 +1,150 @@
 (() => {
     'use strict';
-    const base=new URL('./',location.href),urlOrigin=base.origin,origin=base.protocol==='file:'?'null':urlOrigin,targetOrigin=origin==='null'?'*':origin;
-    const token=crypto.randomUUID(),cachePrefix='adk-standby-offline-v2:'+base.pathname;
-    const statusURL=new URL('__adk_offline_status__',base).href,slots={A:null,B:null,C:null};
-    const timers=new Set(),requests=new Set(),loading=document.getElementById('adk-shell-loading');
-    let generation=0,phase='booting',operation=null,activeCache=null,previousRemoved=false,lastRollback=false,duplicateRequested=false;
-    const fullscreen=()=>Boolean(document.fullscreenElement||document.webkitFullscreenElement);
-    const validOrigin=event=>event.origin===origin;
-    const post=(frame,data)=>{try{frame?.contentWindow.postMessage({...data,token},targetOrigin);}catch{}};
-    const later=(callback,delay)=>{const id=setTimeout(()=>{timers.delete(id);callback();},delay);timers.add(id);return id;};
-    const cancel=id=>{if(id){clearTimeout(id);timers.delete(id);}};
-    const appURL=(value=location.href,cache=null,stage=false)=>{
-        const url=new URL('adk-app.html',base),source=new URL(value,base);
-        for(const [key,value] of source.searchParams)if(!key.startsWith('adk_slot_')&&!['adk_frame','adk_stage','adk_cache','adk_shell_token','adk_fullscreen'].includes(key))url.searchParams.set(key,value);
-        url.hash=source.hash;url.searchParams.set('adk_frame','app');url.searchParams.set('adk_shell_token',token);url.searchParams.set('adk_fullscreen',fullscreen()?'1':'0');
-        if(cache)url.searchParams.set('adk_cache',cache);
-        if(stage)url.searchParams.set('adk_stage','1');
-        if(operation?.everFullscreen&&!fullscreen())url.searchParams.set('adk_windowed_handoff','1');
-        return url;
-    };
-    function remove(slot){
-        const frame=slots[slot];if(!frame)return;
-        post(frame,{type:'abc-stop'});
-        try{frame.contentWindow.ADKRuntime?.shutdown();frame.contentWindow.stop();}catch{}
-        frame.remove();slots[slot]=null;
+    const base=new URL('./',location.href),prefix='adk-standby-offline-v2:'+base.pathname,statusURL=new URL('__adk_offline_status__',base).href;
+    const loading=document.getElementById('adk-shell-loading'),title=document.getElementById('boot-title'),detail=document.getElementById('boot-detail'),fill=document.getElementById('boot-fill'),retry=document.getElementById('boot-retry'),reset=document.getElementById('boot-force-reset'),testExit=document.getElementById('boot-test-exit');
+    const requests=new Set();let controller=null,current=null,booting=false,disposed=false,bootPhase='checking',lastPercent=-1,testRecovery=null,kernelGeneration=0;
+    const progress=(done,total,message)=>{const percent=Math.round(done/Math.max(1,total)*100);if(percent===lastPercent)return;lastPercent=percent;if(fill)fill.style.width=percent+'%';if(detail)detail.textContent=message||'무결성 검사 중 ('+done+'/'+total+')';};
+    const sha=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
+    function manifest(text){
+        const data=JSON.parse(String(text).replace(/^\s*window\.ADKOfflineResources\s*=\s*/,'').replace(/;\s*$/,'')),names=new Set();
+        if(!/^[a-f0-9]{64}$/.test(data.revision)||!Array.isArray(data.files)||!data.files.length||data.files.length>3000)throw Error('패키지 목록이 올바르지 않습니다.');
+        for(const file of data.files){
+            if(!file||typeof file.name!=='string'||names.has(file.name)||file.name.includes('..')||/[\\?#]/.test(file.name)||file.name.startsWith('/')||new URL(file.name,base).origin!==base.origin)throw Error('패키지 경로가 올바르지 않습니다.');
+            if(!['adk-assets/resource-list.js','adk-package-data.js'].includes(file.name)&&!/^[a-f0-9]{64}$/.test(file.sha256))throw Error('검증 정보가 없습니다: '+file.name);
+            names.add(file.name);
+        }
+        if(!data.kernel){const error=Error('커널을 처음 설치하려면 인터넷 연결이 필요합니다.');error.code='KERNEL_MIGRATION';throw error;}
+        if(data.kernel.protocol!==1||!/^\d+(\.\d+)*$/.test(data.kernel.version)||!data.kernel.build||!/^[a-f0-9]{64}$/.test(data.kernel.revision)||!names.has('adk-kernel.js'))throw Error('호환되는 커널 정보가 없습니다. 최신 패키지로 다시 실행해 주세요.');
+        return data;
     }
-    function frame(slot,url){
-        remove(slot);const element=document.createElement('iframe');
-        element.id='adk-slot-'+slot.toLowerCase();element.title=slot==='C'?'ADK 업데이트':'ADK Dash';
-        element.className='adk-slot';element.setAttribute('allow','fullscreen; autoplay');element.setAttribute('allowfullscreen','');
-        element.hidden=slot==='B';slots[slot]=element;document.body.append(element);element.src=url.href;
-        return element;
+    function sameRelease(a,b){return a.appVersion===b.appVersion&&a.appBuild===b.appBuild&&a.kernel?.version===b.kernel?.version&&a.kernel?.build===b.kernel?.build;}
+    async function request(name){
+        const abort=new AbortController();requests.add(abort);
+        try{const url=new URL(name,base);url.searchParams.set('adk_check',Date.now());const response=await fetch(url,{cache:'no-store',signal:AbortSignal.any([abort.signal,AbortSignal.timeout(60000)])});if(!response.ok)throw Error('파일을 가져오지 못했습니다: '+name+' (HTTP '+response.status+')');return new Uint8Array(await response.arrayBuffer());}finally{requests.delete(abort);}
     }
-    function show(slot){
-        for(const [name,element] of Object.entries(slots))if(element)element.hidden=name!==slot;
-        if(loading)loading.hidden=true;
+    async function saved(){try{return await(await caches.match(statusURL,{cacheName:prefix})).json();}catch{return null;}}
+    async function verify(resources,read,onProgress=progress){
+        const files=resources.files.filter(file=>file.sha256),bytes=new Map();let cursor=0,done=0,failed=false;
+        const results=await Promise.allSettled(Array.from({length:4},async()=>{while(!failed&&cursor<files.length){const file=files[cursor++];try{const value=await read(file.name);if(!value||await sha(value)!==file.sha256)throw Error('저장된 파일이 같은 버전의 패키지와 다릅니다: '+file.name);bytes.set(file.name,value);onProgress(++done,files.length);}catch(error){failed=true;throw error;}}}));
+        const failure=results.find(result=>result.status==='rejected');if(failure)throw failure.reason;
+        return {bytes,integrity:{verified:true,checked:files.length,total:files.length,source:location.protocol==='file:'?'embedded-package':'cache',completedAt:new Date().toISOString()}};
     }
-    async function savedInfo(){
-        try{return await(await caches.match(statusURL,{cacheName:cachePrefix})).json();}catch{return null;}
+    async function readCache(info,onProgress,compareDeployment=false){
+        const cache=await caches.open(info.cacheName),list=await cache.match(new URL('adk-assets/resource-list.js',base));if(!list)throw Error('저장된 패키지 목록이 없습니다.');
+        const resources=manifest(await list.text());if(resources.revision!==info.revision)throw Error('저장된 패키지 버전이 일치하지 않습니다.');
+        let reference=resources,comparison='stored-package';
+        if(compareDeployment&&navigator.onLine!==false){
+            let remote;try{remote=manifest(new TextDecoder().decode(await request('adk-assets/resource-list.js')));}catch{}
+            if(remote){if(sameRelease(resources,remote)){reference=remote;comparison='same-release-deployment';}else comparison='different-release-skipped';}
+        }
+        const result=await verify(reference,async name=>{const response=await cache.match(new URL(name,base));return response?new Uint8Array(await response.arrayBuffer()):null;},onProgress);result.integrity.comparison=comparison;
+        return {...result,resources,cacheName:info.cacheName,info};
     }
-    function snapshot(){
-        return {phase,generation,busy:Boolean(operation),activeSlot:slots.A?'A':null,frames:Object.fromEntries(Object.entries(slots).map(([name,value])=>[name,Boolean(value)])),parentActivity:{timers:timers.size,frames:0,idle:0,listeners:4,workers:0,observers:0,requests:requests.size},previousRemoved,lastRollback,activeCache};
+    async function localScript(name,global){
+        if(window[global])return window[global];
+        await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL(name,base).href;script.onload=()=>{script.remove();resolve();};script.onerror=()=>{script.remove();reject(Error('패키지 파일을 읽지 못했습니다: '+name));};document.head.append(script);});
+        return window[global];
     }
-    async function request(url){
-        const controller=new AbortController();requests.add(controller);
-        try{const response=await fetch(url,{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(20000)])});if(!response.ok)throw new Error('업데이터 파일을 가져오지 못했습니다: HTTP '+response.status);return await response.arrayBuffer();}
-        finally{requests.delete(controller);}
-    }
-    async function prepareUpdater(target,prior){
-        if(!/^https?:$/.test(location.protocol)||!('caches' in window)||!navigator.serviceWorker)return target;
-        const manifestURL=new URL('adk-assets/resource-list.js',base);manifestURL.searchParams.set('check',Date.now());
-        let resources;
+    async function fresh(onProgress=progress,attempt=0){
+        const local=location.protocol==='file:';
+        const resources=local?manifest('window.ADKOfflineResources='+JSON.stringify(await localScript('adk-assets/resource-list.js','ADKOfflineResources'))+';'):manifest(new TextDecoder().decode(await request('adk-assets/resource-list.js')));
+        if(title)title.textContent='프로그램을 준비하는 중';detail.textContent=local?'내장 패키지 읽는 중':'패키지 다운로드 중';
+        const encoded=local?await localScript('adk-package-data.js','ADKOfflinePackageData'):JSON.parse(new TextDecoder().decode(await request('adk-package-data.js')).replace(/^\s*window\.ADKOfflinePackageData\s*=\s*/,'').replace(/;\s*$/,''));
+        if(local){delete window.ADKOfflinePackageData;delete window.ADKOfflineResources;}
+        if(typeof encoded!=='string'||encoded.length>100000000)throw Error('패키지 데이터가 올바르지 않습니다.');
+        const compressed=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),archive=JSON.parse(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+        const entries=new Map();for(const file of archive.files||[]){if(entries.has(file.name))throw Error('중복된 패키지 파일이 있습니다.');entries.set(file.name,Uint8Array.from(atob(file.base64),c=>c.charCodeAt(0)));}
+        const list=entries.get('adk-assets/resource-list.js');if(!list)throw Error('내장 패키지 목록이 없습니다.');
+        const embedded=manifest(new TextDecoder().decode(list));
+        if(embedded.revision!==resources.revision){if(!sameRelease(embedded,resources)&&attempt<2)return fresh(onProgress,attempt+1);throw Error('같은 버전의 배포 파일이 일치하지 않습니다.');}
+        const result=await verify(resources,name=>entries.get(name),onProgress);
+        result.integrity.source=local?'embedded-package':'download';result.integrity.comparison=local?'embedded-package':'same-release-deployment';
+        const candidate={...result,resources,cacheName:null,info:null};
+        if(local)return candidate;
+        const name=prefix+':boot:'+resources.revision+':'+crypto.randomUUID(),cache=await caches.open(name);candidate.created=true;candidate.cacheName=name;
+        const url=new URL(location.href);url.searchParams.set('adk_cache_pending',name);history.replaceState(history.state,'',url.href);
         try{
-            const text=new TextDecoder().decode(await request(manifestURL));
-            resources=JSON.parse(text.replace(/^\s*window\.ADKOfflineResources\s*=\s*/,'').replace(/;\s*$/,''));
-        }catch(error){
-            if(prior?.cacheName){
-                const html=await caches.match(new URL('adk-update.html',base).href,{cacheName:prior.cacheName});
-                if(html&&(await html.text()).includes('name="adk-abc-protocol" content="1"')){target.searchParams.set('adk_cache',prior.cacheName);return target;}
-            }
-            throw error;
+            for(const file of resources.files){const bytes=file.name==='adk-package-data.js'?new TextEncoder().encode('window.ADKOfflinePackageData='+JSON.stringify(encoded)+';\n'):entries.get(file.name);if(!bytes)throw Error('패키지 파일이 없습니다: '+file.name);await cache.put(new URL(file.name,base),new Response(bytes,{headers:{'Content-Type':file.type||(/\.html$/.test(file.name)?'text/html;charset=utf-8':/\.js$/.test(file.name)?'text/javascript;charset=utf-8':/\.woff2$/.test(file.name)?'font/woff2':'application/octet-stream')}}));}
+            const pageURL=new URL('index.html',base).href;await cache.put(base.href,(await cache.match(pageURL)).clone());
+            candidate.info={pageURL,pageURLs:[pageURL,base.href],cacheName:name,revision:resources.revision,appVersion:resources.appVersion,kernel:resources.kernel,savedAt:new Date().toISOString(),fonts:resources.fontCount};
+            return candidate;
+        }catch(error){await caches.delete(name);throw error;}
+    }
+    async function worker(){
+        if(location.protocol==='file:')return;
+        const registration=await navigator.serviceWorker.register(new URL('sw.js',base).href,{scope:base.href,updateViaCache:'none'}),item=registration.installing||registration.waiting||registration.active;
+        if(!item)throw Error('오프라인 실행 기능을 시작하지 못했습니다.');
+        if(item.state!=='activated')await new Promise((resolve,reject)=>{const finish=error=>{clearTimeout(timer);item.removeEventListener('statechange',changed);error?reject(error):resolve();},changed=()=>{if(item.state==='activated')finish();else if(item.state==='redundant')finish(Error('오프라인 실행 기능을 시작하지 못했습니다.'));},timer=setTimeout(()=>finish(Error('오프라인 실행 준비 시간이 초과되었습니다.')),20000);item.addEventListener('statechange',changed);changed();});
+        if(!navigator.serviceWorker.controller)await new Promise((resolve,reject)=>{const changed=()=>{clearTimeout(timer);navigator.serviceWorker.removeEventListener('controllerchange',changed);resolve();},timer=setTimeout(()=>{navigator.serviceWorker.removeEventListener('controllerchange',changed);reject(Error('오프라인 실행 연결에 실패했습니다.'));},10000);navigator.serviceWorker.addEventListener('controllerchange',changed);if(navigator.serviceWorker.controller)changed();});
+    }
+    async function factory(candidate){
+        const prior=window.ADKKernelFactory,url=URL.createObjectURL(new Blob([candidate.bytes.get('adk-kernel.js')],{type:'text/javascript'}));
+        try{await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=url;script.onload=()=>{script.remove();resolve();};script.onerror=()=>{script.remove();reject(Error('검증된 커널을 시작하지 못했습니다.'));};document.head.append(script);});const value=window.ADKKernelFactory;if(typeof value!=='function')throw Error('커널 실행 형식이 올바르지 않습니다.');return value;}finally{window.ADKKernelFactory=prior;URL.revokeObjectURL(url);}
+    }
+    function facade(candidate){return Object.freeze({get info(){return candidate.resources.kernel;},get integrity(){return candidate.integrity;},get cacheName(){return candidate.cacheName;},get generation(){return kernelGeneration;},listenerCount:3,prepareCandidate,activateCandidate,bootError:error=>fail(Error(error)),test});}
+    async function prepareCandidate(info,simulation,onProgress){
+        if(simulation)return current;
+        const candidate=info?await readCache(info,onProgress):await fresh(onProgress);
+        candidate.factory=current&&current.resources.kernel.revision===candidate.resources.kernel.revision?current.factory:await factory(candidate);
+        const probe=candidate.factory(facade(candidate),{token:'probe',slots:{A:null,B:null,C:null},generation:0,activeCache:candidate.cacheName});
+        if(!probe?.mount||!probe.release||!probe.snapshot)throw Error('새 커널의 제어 기능을 준비하지 못했습니다.');
+        if(candidate.created)await commitCandidate(candidate);
+        compact(candidate);
+        return candidate;
+    }
+    function compact(candidate){const bytes=candidate.bytes.get('adk-kernel.js');candidate.bytes.clear();candidate.bytes.set('adk-kernel.js',bytes);}
+    async function commitCandidate(candidate){
+        if(!candidate.created)return;
+        if(localStorage.getItem('dashboardOfflineCacheDeleted:'+base.pathname)!=='true'){
+            const control=await caches.open(prefix);await control.put(statusURL,new Response(JSON.stringify(candidate.info),{headers:{'Content-Type':'application/json'}}));
+            sessionStorage.setItem('dashboardOfflineBootCacheNotice:'+base.pathname,'1');
         }
-        if(resources.abcProtocol!==1)throw new Error('업데이터 형식이 변경되었습니다. 페이지를 새로고침한 후 다시 시도해 주세요.');
-        const names=['adk-update.html','adk-update.js','adk-assets/adk-logo.svg','icon-192.png','adk-assets/fonts/9599f12fd42fc0bce1cd50b47a0c022e108d7aa64dd0d1bb0ed44f3282d900b4.woff2'];
-        const files=await Promise.all(names.map(async name=>{
-            const file=resources.files.find(item=>item.name===name);
-            if(!/^[a-f0-9]{64}$/.test(file?.sha256))throw new Error('업데이터 검증 정보가 없습니다: '+name);
-            if(prior?.cacheName){
-                const cached=await caches.match(new URL(name,base).href,{cacheName:prior.cacheName});
-                if(cached){const bytes=await cached.arrayBuffer(),digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');if(digest===file.sha256)return {name,bytes};}
-            }
-            const url=new URL(name,base);url.searchParams.set('adk_revision',file.sha256);
-            const bytes=await request(url),digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
-            if(digest!==file.sha256)throw new Error('업데이터 파일이 변경되었습니다. 다시 시도해 주세요: '+name);
-            return {name,bytes};
-        }));
-        const registration=await navigator.serviceWorker.register(new URL('sw.js',base).href,{scope:base.href,updateViaCache:'none'});
-        const worker=registration.installing||registration.waiting||registration.active;
-        if(!worker)throw new Error('업데이트 관리 기능을 시작하지 못했습니다.');
-        if(worker?.state!=='activated')await new Promise((resolve,reject)=>{
-            const cleanup=()=>{cancel(timeout);worker.removeEventListener('statechange',changed);};
-            const timeout=later(()=>{cleanup();reject(new Error('업데이트 관리 기능을 시작하지 못했습니다.'));},15000);
-            const changed=()=>{if(worker.state==='activated'){cleanup();resolve();}else if(worker.state==='redundant'){cleanup();reject(new Error('업데이트 관리 기능을 시작하지 못했습니다.'));}};
-            worker.addEventListener('statechange',changed);changed();
-        });
-        if(!navigator.serviceWorker.controller)await new Promise((resolve,reject)=>{
-            const cleanup=()=>{cancel(timeout);navigator.serviceWorker.removeEventListener('controllerchange',changed);};
-            const changed=()=>{cleanup();resolve();},timeout=later(()=>{cleanup();reject(new Error('업데이트 관리 연결에 실패했습니다.'));},15000);
-            navigator.serviceWorker.addEventListener('controllerchange',changed,{once:true});
-        });
-        const name=cachePrefix+':updater:'+resources.revision+':'+crypto.randomUUID();operation.updaterCache=name;
-        const rootURL=new URL(location.href);rootURL.searchParams.set('adk_updater_cache',name);history.replaceState(history.state,'',rootURL.href);
-        const cache=await caches.open(name);
-        for(const file of files)await cache.put(new URL(file.name,base),new Response(file.bytes,{headers:{'Content-Type':file.name.endsWith('.html')?'text/html;charset=utf-8':file.name.endsWith('.js')?'text/javascript;charset=utf-8':file.name.endsWith('.svg')?'image/svg+xml':file.name.endsWith('.woff2')?'font/woff2':'image/png'}}));
-        target.searchParams.set('adk_cache',name);return target;
     }
-    async function cleanUpdater(){
-        const name=operation?.updaterCache;if(name)await caches.delete(name);
-        const url=new URL(location.href);url.searchParams.delete('adk_updater_cache');history.replaceState(history.state,'',url.href);
+    async function activateCandidate(candidate){
+        if(!candidate)return;
+        if(controller&&current&&candidate.resources.kernel.revision===current.resources.kernel.revision){current=candidate;return;}
+        const nextFactory=candidate.factory||await factory(candidate),previous=controller,previousGeneration=kernelGeneration;let next;
+        try{const state=previous?.release();next=nextFactory(facade(candidate),state||null);if(previous)kernelGeneration++;next.mount();controller=next;current=candidate;bootPhase='complete';}
+        catch(error){try{next?.release();}catch{}kernelGeneration=previousGeneration;previous?.mount();controller=previous;throw error;}
+        const url=new URL(location.href);url.searchParams.delete('adk_cache_pending');history.replaceState(history.state,'',url.href);
     }
-    function noteDuplicateUpdate(){
-        if(phase==='active'&&!operation)return;
-        duplicateRequested=true;
-        if(operation)post(slots.C,{type:'abc-duplicate-update',operation:operation.id});
+    function fail(error){
+        if(disposed)return;bootPhase='error';controller?.destroy();controller=null;for(const abort of requests)abort.abort();requests.clear();
+        current=null;const activity=Object.freeze({timers:0,frames:0,idle:0,listeners:3,workers:0,observers:0,requests:0});window.ADKRuntime=Object.freeze({stopped:true,activity});window.ADKFullscreenHost=Object.freeze({abcShell:true,contains:()=>false,snapshot:()=>({phase:'integrity-error',busy:true,frames:{A:false,B:false,C:false},parentActivity:activity})});
+        loading.hidden=false;loading.dataset.state='error';loading.dataset.reason=error.message;title.textContent='무결성검사를 통과 하지 못 함.';detail.textContent='소프트웨어에 손상이 발견 되었습니다. F5키나 브라우저 새로고침 버튼을 눌러주십시오. 이 현상이 반복될 경우 아래 버튼을 눌러 강제초기화를 진행하십시오.';retry.hidden=true;reset.hidden=false;reset.disabled=false;testExit.hidden=!testRecovery;
     }
-    async function startUpdate(url){
-        if(phase!=='active'||operation){noteDuplicateUpdate();return false;}
-        const target=new URL(url,base);
-        if(target.origin!==urlOrigin||target.pathname!==new URL('adk-update.html',base).pathname)return false;
-        phase='updating';previousRemoved=false;lastRollback=false;duplicateRequested=false;
-        const prior=await savedInfo();activeCache=prior?.cacheName||activeCache;
-        operation={id:crypto.randomUUID(),prior,returnURL:target.searchParams.get('return')||location.href,prepared:null,timeout:null,everFullscreen:fullscreen()};
-        try{slots.A.contentWindow.ADKRuntime?.shutdown();slots.A.contentWindow.stop();}catch{}
-        // Free the old application's entire document and realm while preserving its logical slot.
-        slots.A.hidden=true;slots.A.src='about:blank';
-        target.searchParams.set('abc_shell','1');target.searchParams.set('abc_token',token);target.searchParams.set('abc_operation',operation.id);
-        try{const prepared=await prepareUpdater(target,prior);if(duplicateRequested)prepared.searchParams.set('duplicate','1');const updater=frame('C',prepared);updater.addEventListener('load',()=>{if(duplicateRequested&&operation)post(updater,{type:'abc-duplicate-update',operation:operation.id});},{once:true});show('C');}
-        catch(error){const url=new URL(operation.returnURL,base);url.searchParams.set('adk_update_error',error.message);operation.returnURL=url.href;for(const request of requests)request.abort();await rollback();}
-        return true;
-    }
-    function prepare(data){
-        if(!operation||!['updating','error'].includes(phase))return;
-        remove('B');cancel(operation.timeout);
-        const info=data.info;
-        if(info&&(!info.cacheName?.startsWith(cachePrefix+':')||!/^[a-f0-9]{64}$/.test(info.revision)))return fail('새 패키지 정보가 올바르지 않습니다.');
-        operation.prepared=info||null;phase='preparing';
-        const url=appURL(data.returnURL||operation.returnURL,info?.cacheName||null,true),test=new URL(slots.C.src).searchParams;
-        if(test.has('simulate')&&test.get('host_test')==='failure')url.searchParams.set('adk_fail_stage','1');
-        frame('B',url);
-        operation.timeout=later(()=>fail('새 화면이 준비되지 않았습니다. 다시 시도해 주세요.'),20000);
-    }
-    function fail(message){
-        if(!operation)return;cancel(operation.timeout);operation.timeout=null;remove('B');phase='error';
-        post(slots.C,{type:'abc-stage-failed',operation:operation.id,message});show('C');
-    }
-    function activate(){
-        if(!operation||phase!=='committing'||!slots.B)return;
-        cancel(operation.timeout);operation.timeout=null;
-        remove('A');slots.A=slots.B;slots.B=null;slots.A.id='adk-slot-a';generation++;previousRemoved=true;
-        activeCache=new URL(slots.C.src).searchParams.has('reset')?null:operation.prepared?.cacheName||activeCache;phase='activating';
+    async function forceReset(){
+        reset.disabled=true;title.textContent='전체 초기화 중';detail.textContent='앱 데이터와 오프라인 저장소를 지우고 있습니다.';
         try{
-            const url=new URL(operation.returnURL,base);
-            if(url.origin===urlOrigin&&[base.pathname,new URL('index.html',base).pathname].includes(url.pathname)){
-                for(const key of ['adk_frame','adk_stage','adk_cache','adk_shell_token','adk_fullscreen','adk_host_result','adk_host_token','adk_host_close_test','adk_host_close_cache'])url.searchParams.delete(key);
-                history.replaceState(history.state,'',url.href);
-            }
-        }catch{}
-        post(slots.A,{type:'abc-activate',fullscreen:fullscreen(),manager:snapshot()});
+            controller?.destroy();for(const abort of requests)abort.abort();requests.clear();
+            if(navigator.serviceWorker)for(const registration of await navigator.serviceWorker.getRegistrations())if(registration.scope===base.href)await registration.unregister();
+            if('caches' in window)for(const name of await caches.keys())if(name===prefix||name.startsWith(prefix+':')||name.startsWith('adk-standby-offline-v1:'+base.pathname))await caches.delete(name);
+            if(window.indexedDB?.databases)for(const database of await indexedDB.databases())if(database.name&&/^(adk|dashboard|daeryun|standby)/i.test(database.name))await new Promise((resolve,reject)=>{const request=indexedDB.deleteDatabase(database.name);request.onsuccess=resolve;request.onerror=()=>reject(request.error);request.onblocked=()=>reject(Error('열린 앱 저장소를 닫은 후 다시 초기화해 주세요.'));});
+            localStorage.clear();sessionStorage.clear();const url=new URL('index.html',base);url.searchParams.set('adk_reset',Date.now());location.replace(url.href);
+        }catch(error){detail.textContent=error.message;reset.disabled=false;}
     }
-    async function rollback(){
-        if(!operation)return;
-        phase='rolling-back';await cleanUpdater().catch(()=>{});
-        cancel(operation.timeout);remove('B');remove('C');remove('A');
-        const prior=operation.prior,returnTarget=operation.returnURL;activeCache=prior?.cacheName||null;operation=null;phase='booting';lastRollback=true;
-        frame('A',appURL(returnTarget,activeCache,false));show('A');
+    async function test(kind){
+        if(controller?.snapshot().busy)return;
+        if(kind==='failure'){testRecovery=current;fail(Error('개발자 시험으로 파일 불일치가 감지되었습니다. 실행 중인 파티션을 종료했습니다.'));return;}
+        if(kind==='different-release'){const local=current.resources,remote={...local,appBuild:local.appBuild+'-next'};if(sameRelease(local,remote))throw Error('버전 구분 시험 실패');return {skipped:true};}
+        if(kind==='kernel'){const state=controller.release(),next=current.factory(facade(current),state);try{kernelGeneration++;next.mount();controller=next;}catch(error){fail(error);}return {swapped:true,kernel:current?.resources.kernel,generation:kernelGeneration};}
+        if(kind==='kernel-failure'){const bytes=current.bytes.get('adk-kernel.js').slice();bytes[0]^=1;try{await verify({...current.resources,files:current.resources.files.filter(file=>file.name==='adk-kernel.js')},()=>bytes,()=>{});}catch{return {blocked:true,kernel:current.resources.kernel};}throw Error('손상된 커널 차단 시험 실패');}
+        if(kind==='success'){controller?.destroy();controller=null;await boot();}
     }
-    function fullscreenState(event){
-        const active=fullscreen();if(operation&&active)operation.everFullscreen=true;
-        // A boot-time state broadcast must not erase the saved restore intent before the first gesture.
-        if(active||['fullscreenchange','webkitfullscreenchange'].includes(event?.type))try{sessionStorage.setItem('dashboardFullscreenWasActive',String(active));}catch{}
-        for(const item of Object.values(slots))post(item,{type:'abc-fullscreen-state',fullscreen:active,manager:snapshot()});
-    }
-    function fullscreenRequest(event){
-        const data=event.data;
-        if(event.source!==slots.A?.contentWindow&&event.source!==slots.C?.contentWindow)return;
-        const reply=error=>{try{event.source.postMessage({type:'adk-fullscreen-exit-result',requestId:data.requestId,ok:!error,message:error?.message||''},targetOrigin);}catch{}};
+    async function boot(){
+        if(booting||disposed||controller?.snapshot().busy)return;booting=true;bootPhase='checking';lastPercent=-1;loading.hidden=false;loading.dataset.state='running';retry.hidden=true;retry.disabled=true;reset.hidden=true;testExit.hidden=true;title.textContent='프로그램을 준비하는 중';progress(0,1,'저장된 패키지 확인 중');
+        let candidate;
         try{
-            let result;
-            if(data.type==='abc-fullscreen-enter'){
-                const root=document.documentElement,request=root.requestFullscreen||root.webkitRequestFullscreen;
-                if(!request)throw new Error('전체화면 전환을 지원하지 않습니다.');
-                result=request.call(root);
-            }else if(fullscreen()){
-                const exit=document.exitFullscreen||document.webkitExitFullscreen;result=exit.call(document);
-            }
-            Promise.resolve(result).then(()=>{fullscreenState();reply();},reply);
-        }catch(error){reply(error);}
+            const info=await saved();
+            if(info)try{candidate=await readCache(info,progress,true);}catch(error){if(error.code!=='KERNEL_MIGRATION'||info.kernel||navigator.onLine===false)throw error;}
+            if(!candidate)candidate=await fresh();
+            if(disposed)throw Error('실행이 종료되었습니다.');
+            detail.textContent='커널 준비 중';candidate.factory=await factory(candidate);compact(candidate);detail.textContent='오프라인 실행 준비 중';await worker();await commitCandidate(candidate);await activateCandidate(candidate);
+        }catch(error){if(candidate?.created)await caches.delete(candidate.cacheName);fail(error);}finally{booting=false;}
     }
-    window.ADKFullscreenHost=Object.freeze({abcShell:true,fullscreenExitBridge:true,contains:child=>Object.values(slots).some(item=>item?.contentWindow===child),snapshot});
-    window.ADKRuntime=Object.freeze({stopped:true,get activity(){return snapshot().parentActivity;}});
-    document.addEventListener('fullscreenchange',fullscreenState);document.addEventListener('webkitfullscreenchange',fullscreenState);
-    window.addEventListener('message',event=>{
-        if(!validOrigin(event))return;
-        const data=event.data;if(!data||typeof data!=='object')return;
-        if(['adk-fullscreen-exit-request','abc-fullscreen-enter'].includes(data.type)){
-            if(typeof data.requestId==='string'&&data.requestId.length<=96)fullscreenRequest(event);return;
-        }
-        if(data.token!==token)return;
-        if(event.source===slots.A?.contentWindow){
-            if(data.type==='abc-app-ready'&&phase==='booting'){phase='active';show('A');fullscreenState();navigator.serviceWorker?.controller?.postMessage({type:'adk-prune-caches'});}
-            else if(data.type==='abc-app-ready'&&phase==='activating'){phase='finishing';show('A');post(slots.C,{type:'abc-cleanup',operation:operation.id});}
-            else if(data.type==='abc-app-error'&&operation){remove('A');phase='error';show('C');post(slots.C,{type:'abc-revert',operation:operation.id,message:data.message});}
-            else if(data.type==='abc-update')startUpdate(data.url).catch(error=>fail(error.message));
-            else if(data.type==='abc-update-duplicate')noteDuplicateUpdate();
-            else if(data.type==='adk-close-test-result'&&window.opener){window.opener.postMessage(data,targetOrigin);window.close();}
-            return;
-        }
-        if(event.source===slots.B?.contentWindow){
-            if(data.type==='abc-stage-ready'&&phase==='preparing'){
-                cancel(operation.timeout);operation.timeout=null;
-                const test=new URL(slots.C.src).searchParams;
-                if(test.has('simulate')&&test.get('host_test')==='inspect'){
-                    phase='staged';let activity=null;try{activity=slots.B.contentWindow.ADKRuntime.activity;}catch{}
-                    post(slots.C,{type:'abc-inspection-ready',operation:operation.id,snapshot:snapshot(),activity});
-                }else{phase='committing';post(slots.C,{type:'abc-commit',operation:operation.id});}
-            }
-            else if(data.type==='abc-stage-error')fail(data.message||'새 화면을 준비하지 못했습니다.');
-            return;
-        }
-        if(event.source!==slots.C?.contentWindow||!operation||data.operation!==operation.id)return;
-        if(data.type==='abc-package-prepared')prepare(data);
-        else if(data.type==='abc-apply-stage'&&phase==='staged'){phase='committing';post(slots.C,{type:'abc-commit',operation:operation.id});}
-        else if(data.type==='abc-package-committed')activate();
-        else if(data.type==='abc-update-error'){cancel(operation.timeout);operation.timeout=null;remove('B');phase='error';show('C');}
-        else if(data.type==='abc-cleanup-complete'){
-            remove('C');cleanUpdater().catch(()=>{}).finally(()=>{operation=null;phase='active';fullscreenState();navigator.serviceWorker?.controller?.postMessage({type:'adk-prune-caches'});});
-        }
-        else if(data.type==='abc-cancel')rollback();
-    });
-    window.addEventListener('pagehide',()=>{for(const item of Object.values(slots))post(item,{type:'abc-stop'});for(const controller of requests)controller.abort();requests.clear();for(const id of timers)clearTimeout(id);timers.clear();},{once:true});
-    // Pin the initial application too, so an offline reload can navigate to its saved HTML.
-    (async()=>{
-        const info=await savedInfo();
-        if(info?.cacheName&&await caches.match(new URL('adk-app.html',base).href,{cacheName:info.cacheName}))activeCache=info.cacheName;
-        frame('A',appURL(location.href,activeCache));show('A');
-    })().catch(()=>{frame('A',appURL());show('A');});
+    window.ADKBoot=Object.freeze({get phase(){return bootPhase;},get kernel(){return current?.resources.kernel||null;},get integrity(){return current?.integrity||null;},get kernelGeneration(){return kernelGeneration;},retry:boot,test});
+    reset.addEventListener('click',forceReset);
+    testExit.addEventListener('click',async()=>{if(!testRecovery)return;const previous=testRecovery;testRecovery=null;testExit.hidden=true;reset.hidden=true;title.textContent='프로그램을 준비하는 중';loading.dataset.state='running';lastPercent=-1;try{const candidate=previous.info?await readCache(previous.info,progress,true):await fresh();candidate.factory=previous.factory;compact(candidate);await activateCandidate(candidate);}catch(error){fail(error);}});
+    window.addEventListener('pagehide',()=>{disposed=true;for(const abort of requests)abort.abort();requests.clear();},{once:true});
+    boot();
 })();

@@ -3,5 +3,6 @@
 /*.html -text
 /*.js -text
 /manifest.json -text
+/adk-kernel-version.json -text
 "/사용 안내.txt" -text
 /adk-assets/** -text

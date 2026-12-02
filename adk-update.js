@@ -132,7 +132,7 @@
             for(const url of pageURLs)await destination.put(url,page.clone());
             const current=await manifest();if(current.revision!==resources.revision)throw new Error('저장 중 새 버전이 배포되었습니다. 다시 시도해 주세요.');
             controller.signal.throwIfAborted();progress(98,'새 패키지 적용 중');
-            const info={pageURL:pageURL.href,pageURLs,cacheName:dataName,savedAt:new Date().toISOString(),fonts:resources.fontCount,revision:resources.revision,appVersion:resources.appVersion};
+            const info={pageURL:pageURL.href,pageURLs,cacheName:dataName,savedAt:new Date().toISOString(),fonts:resources.fontCount,revision:resources.revision,appVersion:resources.appVersion,kernel:resources.kernel};
             if(abc){
                 stagedPackage={info,previous:saved};complete=true;return info;
             }
@@ -200,7 +200,8 @@
     }
     if(abc)window.addEventListener('message',event=>{
         if(event.source!==window.parent||event.origin!==messageOrigin||event.data?.token!==abcToken||event.data.operation!==abcOperation)return;
-        if(event.data.type==='abc-duplicate-update')showDuplicateNotice().catch(()=>{});
+        if(event.data.type==='abc-verify-progress'){progress(event.data.value/event.data.total*100,event.data.message||'새 패키지 무결성 확인 중');}
+        else if(event.data.type==='abc-duplicate-update')showDuplicateNotice().catch(()=>{});
         else if(event.data.type==='abc-commit')commitStaged().catch(async error=>{await discardStaged();showError(error);});
         else if(event.data.type==='abc-cleanup')cleanupStaged().catch(()=>abcPost({type:'abc-cleanup-complete'}));
         else if(event.data.type==='abc-stage-failed')discardStaged().then(()=>showError(new Error(event.data.message)));

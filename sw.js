@@ -57,8 +57,7 @@ self.addEventListener('message',event=>{
     if(event.data?.type!=='adk-prune-caches'||!event.source)return;
     event.waitUntil((async()=>{
         const current=await caches.match(STATUS_URL,{cacheName:CACHE_NAME}),active=current?await current.json():null;
-        if(!active?.cacheName)return;
-        const keep=new Set([active.cacheName]);
+        const keep=new Set(active?.cacheName?[active.cacheName]:[]);
         const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true}),live=new Set(clients.map(client=>client.id));
         for(const id of pinnedClients.keys())if(!live.has(id))pinnedClients.delete(id);
         for(const client of clients){
