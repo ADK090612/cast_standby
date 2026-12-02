@@ -3,6 +3,36 @@
     const base=new URL('./',location.href),prefix='adk-standby-offline-v2:'+base.pathname,statusURL=new URL('__adk_offline_status__',base).href;
     const loading=document.getElementById('adk-shell-loading'),title=document.getElementById('boot-title'),detail=document.getElementById('boot-detail'),fill=document.getElementById('boot-fill'),retry=document.getElementById('boot-retry'),reset=document.getElementById('boot-force-reset'),testExit=document.getElementById('boot-test-exit');
     const requests=new Set();let controller=null,current=null,inspectedRelease=null,preparedCandidate=null,installedCheck=null,booting=false,disposed=false,bootPhase='checking',lastPercent=-1,testRecovery=null,kernelGeneration=0;
+    const startupFullscreen=createStartupFullscreen();
+    function createStartupFullscreen(){
+        let started=false,pending=false,manualExit=false,hadFullscreen=false,unloading=false;
+        const stateListeners=[],restoreListeners=[];
+        const active=()=>Boolean(document.fullscreenElement||document.webkitFullscreenElement);
+        const remember=value=>{try{if(sessionStorage.getItem('dashboardFullscreenWasActive')!==String(value))sessionStorage.setItem('dashboardFullscreenWasActive',String(value));}catch{}};
+        const enabled=()=>{try{return localStorage.getItem('dashboardFullscreenOnStart')!=='false'||sessionStorage.getItem('dashboardFullscreenWasActive')==='true';}catch{return true;}};
+        const nativeDisplay=()=>window.matchMedia?.('(display-mode: fullscreen)')?.matches===true;
+        const listen=(list,target,type,handler)=>{target.addEventListener(type,handler);list.push({target,type,handler});};
+        const clear=list=>{for(const item of list)item.target.removeEventListener(item.type,item.handler);list.length=0;};
+        const changed=()=>{if(active()){hadFullscreen=true;manualExit=false;remember(true);}else if(hadFullscreen&&!unloading){manualExit=true;remember(false);}};
+        async function request(event){
+            if(!restoreListeners.length||manualExit||pending||document.hidden||active()||nativeDisplay()||!enabled())return;
+            if(event&&(!event.isTrusted||event.target?.closest?.('button,input,select,textarea,a,[contenteditable]')||['Escape','F11'].includes(event.key)))return;
+            if(navigator.userActivation&&!navigator.userActivation.isActive)return;
+            const root=document.documentElement,enter=root.requestFullscreen||root.webkitRequestFullscreen;if(!enter)return;
+            pending=true;try{await enter.call(root);hadFullscreen=true;changed();}catch{/* Retry only on the next trusted input. */}finally{pending=false;}
+        }
+        const complete=()=>clear(restoreListeners);
+        const start=()=>{
+            if(started)return;started=true;hadFullscreen=active();
+            listen(stateListeners,document,'fullscreenchange',changed);listen(stateListeners,document,'webkitfullscreenchange',changed);
+            listen(stateListeners,window,'beforeunload',()=>{unloading=true;if(active())remember(true);});
+            if(!enabled()||nativeDisplay())return;
+            listen(restoreListeners,document,'click',request);listen(restoreListeners,document,'keydown',request);
+            listen(restoreListeners,window,'pageshow',()=>request());listen(restoreListeners,document,'visibilitychange',()=>{if(!document.hidden)request();});
+            request();
+        };
+        return Object.freeze({start,complete,stop(){complete();clear(stateListeners);},get listeners(){return stateListeners.length+restoreListeners.length;},snapshot:()=>({manualExit,pending,restoring:restoreListeners.length>0})});
+    }
     const progress=(done,total,message)=>{const percent=Math.round(done/Math.max(1,total)*100);if(percent===lastPercent)return;lastPercent=percent;if(fill)fill.style.width=percent+'%';if(detail)detail.textContent=message||'무결성 검사 중 ('+done+'/'+total+')';};
     const sha=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
     function manifest(text){
@@ -82,7 +112,7 @@
         const prior=window.ADKKernelFactory,url=URL.createObjectURL(new Blob([candidate.bytes.get('adk-kernel.js')],{type:'text/javascript'}));
         try{await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=url;script.onload=()=>{script.remove();resolve();};script.onerror=()=>{script.remove();reject(Error('검증된 커널을 시작하지 못했습니다.'));};document.head.append(script);});const value=window.ADKKernelFactory;if(typeof value!=='function')throw Error('커널 실행 형식이 올바르지 않습니다.');return value;}finally{window.ADKKernelFactory=prior;URL.revokeObjectURL(url);}
     }
-    function facade(candidate){return Object.freeze({get info(){return candidate.resources.kernel;},get integrity(){return current?.integrity||candidate.integrity;},get cacheName(){return candidate.cacheName;},get generation(){return kernelGeneration;},listenerCount:4,prepareCandidate,activateCandidate,bootError:error=>fail(Error(error)),test});}
+    function facade(candidate){return Object.freeze({get info(){return candidate.resources.kernel;},get integrity(){return current?.integrity||candidate.integrity;},get cacheName(){return candidate.cacheName;},get generation(){return kernelGeneration;},get listenerCount(){return 4+startupFullscreen.listeners;},prepareCandidate,activateCandidate,bootError:error=>fail(Error(error)),test});}
     async function prepareCandidate(info,simulation,onProgress){
         preparedCandidate=null;
         if(simulation){preparedCandidate=current;return current;}
@@ -103,6 +133,11 @@
         detail.textContent='무결성 검사 완료 · 새 화면 준비 중';bootPhase='complete';
     }
     async function gateInstalledVerification(event){
+        if(event.data?.type==='abc-app-ready'){
+            const app=document.getElementById('adk-slot-a');
+            if(app&&event.source===app.contentWindow&&event.origin===(base.protocol==='file:'?'null':base.origin)&&event.data.token===new URL(app.src).searchParams.get('adk_shell_token'))startupFullscreen.complete();
+            return;
+        }
         if(event.data?.type!=='abc-package-committed'||!preparedCandidate)return;
         const frame=document.getElementById('adk-slot-c');
         if(!frame||event.source!==frame.contentWindow||event.origin!==(base.protocol==='file:'?'null':base.origin))return;
@@ -139,8 +174,8 @@
         for(const [id,value] of Object.entries(values)){const element=document.getElementById(id);if(element)element.textContent=value;}
     }
     function fail(error,release){
-        if(disposed)return;renderFailureInformation(release||(controller?current?.resources:inspectedRelease||current?.resources));bootPhase='error';controller?.destroy();controller=null;for(const abort of requests)abort.abort();requests.clear();
-        current=null;preparedCandidate=null;const activity=Object.freeze({timers:0,frames:0,idle:0,listeners:4,workers:0,observers:0,requests:0});window.ADKRuntime=Object.freeze({stopped:true,activity});window.ADKFullscreenHost=Object.freeze({abcShell:true,contains:()=>false,snapshot:()=>({phase:'integrity-error',busy:true,frames:{A:false,B:false,C:false},parentActivity:activity})});
+        if(disposed)return;startupFullscreen.complete();renderFailureInformation(release||(controller?current?.resources:inspectedRelease||current?.resources));bootPhase='error';controller?.destroy();controller=null;for(const abort of requests)abort.abort();requests.clear();
+        current=null;preparedCandidate=null;const activity=Object.freeze({timers:0,frames:0,idle:0,listeners:4+startupFullscreen.listeners,workers:0,observers:0,requests:0});window.ADKRuntime=Object.freeze({stopped:true,activity});window.ADKFullscreenHost=Object.freeze({abcShell:true,contains:()=>false,snapshot:()=>({phase:'integrity-error',busy:true,frames:{A:false,B:false,C:false},parentActivity:activity})});
         loading.hidden=false;loading.dataset.state='error';loading.dataset.reason=error.message;title.textContent='무결성검사를 통과 하지 못 함.';detail.textContent='소프트웨어에 손상이 발견 되었습니다. F5키나 브라우저 새로고침 버튼을 눌러주십시오. 이 현상이 반복될 경우 아래 버튼을 눌러 강제초기화를 진행하십시오.';retry.hidden=true;reset.hidden=false;reset.disabled=false;testExit.hidden=!testRecovery;
     }
     async function forceReset(){
@@ -172,11 +207,12 @@
             detail.textContent='커널 준비 중';candidate.factory=await factory(candidate);compact(candidate);detail.textContent='오프라인 실행 준비 중';await worker();await commitCandidate(candidate);await activateCandidate(candidate);
         }catch(error){if(candidate?.created)await caches.delete(candidate.cacheName);fail(error);}finally{booting=false;}
     }
-    window.ADKBoot=Object.freeze({get phase(){return bootPhase;},get kernel(){return current?.resources.kernel||null;},get integrity(){return current?.integrity||null;},get kernelGeneration(){return kernelGeneration;},retry:boot,test});
+    window.ADKBoot=Object.freeze({get phase(){return bootPhase;},get kernel(){return current?.resources.kernel||null;},get integrity(){return current?.integrity||null;},get kernelGeneration(){return kernelGeneration;},get fullscreen(){return startupFullscreen.snapshot();},retry:boot,test});
     reset.addEventListener('click',forceReset);
     testExit.addEventListener('click',async()=>{if(!testRecovery)return;const previous=testRecovery;testRecovery=null;testExit.hidden=true;reset.hidden=true;title.textContent='프로그램을 준비하는 중';loading.dataset.state='running';lastPercent=-1;try{const candidate=previous.info?await readCache(previous.info,progress,true):await fresh();candidate.factory=previous.factory;compact(candidate);await activateCandidate(candidate);}catch(error){fail(error);}});
-    window.addEventListener('pagehide',()=>{disposed=true;for(const abort of requests)abort.abort();requests.clear();},{once:true});
+    window.addEventListener('pagehide',()=>{disposed=true;startupFullscreen.stop();for(const abort of requests)abort.abort();requests.clear();},{once:true});
     // Gate activation in the stable host, including kernels already saved by older releases.
     window.addEventListener('message',gateInstalledVerification,true);
+    startupFullscreen.start();
     boot();
 })();

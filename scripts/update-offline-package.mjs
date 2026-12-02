@@ -4,8 +4,10 @@ import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import {buildStyles} from './build-styles.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
+await buildStyles();
 // The application is the source of truth for the lightweight entry's release metadata.
 const kernel=JSON.parse(await readFile(path.join(root,'adk-kernel-version.json'),'utf8'));
 if(!/^\d+(\.\d+)*$/.test(kernel.version)||!kernel.build||kernel.protocol!==1)throw Error('Invalid kernel version metadata');
@@ -23,6 +25,8 @@ if(synced!==entry)await writeFile(path.join(root,'index.html'),synced);
 const listName='adk-assets/resource-list.js',packageName='adk-package-data.js';
 const source=await readFile(path.join(root,listName),'utf8');
 const resources=JSON.parse(source.replace(/^\s*window\.ADKOfflineResources\s*=\s*/,'').replace(/;\s*$/,''));
+for(const file of resources.files)if(file.name==='adk-assets/tailwind.js'){file.name='adk-assets/tailwind.css';file.type='text/css;charset=utf-8';}
+if(!resources.files.some(file=>file.name==='adk-assets/tailwind.css'))resources.files.push({name:'adk-assets/tailwind.css',type:'text/css;charset=utf-8'});
 for(const name of ['adk-kernel.js','adk-kernel-version.json'])if(!resources.files.some(file=>file.name===name))resources.files.push({name,type:name.endsWith('.json')?'application/json':'text/javascript;charset=utf-8'});
 if(resources.files.some(file=>file.name==='adk-shell.js'))resources.abcProtocol=1;
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');

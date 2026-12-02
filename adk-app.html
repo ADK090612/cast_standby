@@ -10,7 +10,7 @@
     <link rel="icon" type="image/png" href="./icon-512.png">
     <link rel="apple-touch-icon" href="./icon-192.png">
     <title>ADK Dash</title>
-    <script id="adk-offline-tailwind" src="./adk-assets/tailwind.js"></script>
+
     <script defer src="./adk-assets/astronomy-engine-2.1.19.min.js"></script>
     <script defer src="./adk-astronomy.js"></script>
     <link id="adk-offline-fonts" rel="stylesheet" href="./adk-assets/fonts.css">
@@ -791,6 +791,7 @@
 #weather-render-diagnostics .weather-diagnostics-data{max-height:calc(70vh - 68px)}
 body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 </style>
+    <link id="adk-offline-tailwind" rel="stylesheet" href="./adk-assets/tailwind.css">
 </head>
 <style>
 #weather-scene{position:fixed;inset:0;z-index:0;isolation:isolate;pointer-events:none;overflow:hidden;--sky-top:#397bb6;--sky-mid:#b6d8e9;--sky-low:#f6d7a3;--weather-light:1}
@@ -1278,7 +1279,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
                                 <!-- release-v2.9.0-start -->
-                                <div><h5 class="font-bold text-blue-300 text-lg">v2.9.0</h5><p class="text-xs text-gray-400 mt-1">2026.12.02 · 빌드 Ko-Kr-Daeryun-hs-v.2.9.0-2</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>시작·업데이트 적용 후 같은 버전 패키지 무결성 검사</li><li>무결성 실패 시 실행 중단·강제 초기화와 우측 하단 앱·커널 정보 표시</li><li>커널 버전·정보·개발자 시험 및 전체화면 유지 심리스 업데이트</li><li>급식 이동 알림을 2학년 12:30·1학년 12:40으로 변경하고 이전 기본값 전환</li></ul></div>
+                                <div><h5 class="font-bold text-blue-300 text-lg">v2.9.0</h5><p class="text-xs text-gray-400 mt-1">2026.12.02 · 빌드 Ko-Kr-Daeryun-hs-v.2.9.0-3</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>시작 커널부터 자동 전체화면·시작 및 업데이트 후 무결성 검사</li><li>커널 버전 분리·심리스 업데이트와 무결성 실패 복구·버전 정보</li><li>설정 화면 CSS 사전 생성·가려진 날씨 효과 중단으로 렌더링 부하 감소</li><li>급식 이동 알림을 2학년 12:30·1학년 12:40으로 변경하고 이전 기본값 전환</li></ul></div>
                                 <!-- release-v2.9.0-end -->
                                 <!-- release-v2.8.8-start -->
                                 <div>
@@ -1995,7 +1996,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
                                     <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.9.0">2.9.0</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.9.0-2">Ko-Kr-Daeryun-hs-v.2.9.0-2</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.9.0-3">Ko-Kr-Daeryun-hs-v.2.9.0-3</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.0.0">1.0.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.0.0-1">ADK-Kernel-v.1.0.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -5814,6 +5815,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             try{await request.call(root)}catch(_){/* Retry on the next trusted gesture. */}finally{fullscreenRequestPending=false}
         }
         function startFullscreenWatchdog(){
+            if(window.ADKRuntime?.abcMode)try{if(window.parent.ADKBoot?.fullscreen?.manualExit)userManuallyExitedFullscreen=true;}catch{}
             if(fullscreenWatchdogId!==null){clearInterval(fullscreenWatchdogId);fullscreenWatchdogId=null}
             if(!fullscreenRestoreListenersInstalled){
                 fullscreenRestoreListenersInstalled=true;
@@ -9837,6 +9839,7 @@ body.clock-layout-editing .settings-container{visibility:hidden!important;opacit
 </style><style id="home-render-pause-while-settings-open">
 body.settings-open #default-animated-bg,body.settings-open .screen,body.settings-open .screen *{animation-play-state:paused!important}
 body.settings-open .screen{visibility:hidden!important;pointer-events:none!important}
+body.settings-open #weather-scene,body.settings-open #weather-scene *,body.settings-open #weather-scene *::before,body.settings-open #weather-scene *::after,body.settings-open .weather-water-lens{visibility:hidden!important;animation-play-state:paused!important}
 </style><style id="settings-footer-content-flow">
 #settings-modal #settings-powered-by{position:static!important;display:block;width:100%;box-sizing:border-box;margin:16px 0 0;padding:0 8px 10px;text-align:right;line-height:1.4}
 </style><style id="clock-editor-no-scroll">

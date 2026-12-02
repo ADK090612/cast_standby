@@ -5,7 +5,7 @@ import {webcrypto,createHash} from 'node:crypto';
 import vm from 'node:vm';
 
 const code=await readFile(new URL('../adk-shell.js',import.meta.url),'utf8');
-function between(start,end){return code.slice(code.indexOf(start),code.indexOf(end));}
+function between(start,end){const from=code.indexOf(start);return code.slice(from,code.indexOf(end,from+start.length));}
 function harness(){
  const scope={URL,Uint8Array,crypto:webcrypto,base:new URL('https://example.test/app/'),location:{protocol:'https:'},progress(){}};
  vm.createContext(scope);

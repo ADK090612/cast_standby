@@ -58,3 +58,8 @@ test('manual or Escape exit suppresses automatic re-entry on later input and vis
   for(const type of ['click','keydown','pageshow','visibilitychange'])await h.fire(type,{isTrusted:true});
   assert.equal(h.entries.length,1);assert.equal(h.c.fullscreenWatchdogId,null);
 });
+
+test('a manual exit on the kernel loading screen carries into the application automatic fullscreen logic',async()=>{
+  const h=automatic({activation:true});h.c.window.parent={ADKBoot:{fullscreen:{manualExit:true}}};h.c.window.ADKRuntime.abcMode=true;
+  h.c.startFullscreenWatchdog();await h.c.requestAutomaticFullscreen();assert.equal(h.entries.length,0);assert.equal(h.c.userManuallyExitedFullscreen,true);
+});
