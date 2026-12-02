@@ -16,13 +16,16 @@
 #adk-shell-loading[data-state=error] .boot-track{display:none}
 #adk-shell-loading[data-state=error] .boot-status{display:block;font-size:clamp(15px,1.5vw,20px);max-width:920px;margin:0;text-align:left;word-break:keep-all;overflow-wrap:anywhere}
 #adk-shell-loading[data-state=error] #boot-force-reset,#adk-shell-loading[data-state=error] #boot-test-exit{margin-left:0;margin-right:0;text-align:left}
+#boot-version-info{display:none;position:fixed;right:clamp(24px,4vw,72px);bottom:clamp(24px,4vw,60px);max-width:calc(50vw - 100px);color:#929292;font-size:clamp(11px,.9vw,14px);line-height:1.65;text-align:right;overflow-wrap:anywhere}
+#adk-shell-loading[data-state=error] #boot-version-info{display:block}
+@media(max-width:640px){#adk-shell-loading[data-state=error]{padding-bottom:100px}#adk-shell-loading[data-state=error] .boot-panel{padding-bottom:0;flex-shrink:0}#boot-version-info{position:static;align-self:flex-end;flex-shrink:0;margin-top:auto;padding-top:24px;max-width:100%}}
 #boot-force-reset:disabled{opacity:.5;cursor:wait}
 </style>
 <style>#boot-force-reset,#boot-test-exit{display:block;width:max-content;max-width:100%;margin:28px auto 0;padding:6px 0;border:0;border-radius:0;background:none;box-shadow:none;font:700 18px Pretendard,sans-serif;text-decoration:underline;cursor:pointer}#boot-force-reset{color:#ff4d4f}#boot-test-exit{margin-top:10px;color:#fff}#boot-force-reset:focus-visible,#boot-test-exit:focus-visible{outline:0;text-decoration-thickness:3px}</style>
 </head>
 <body>
-<div hidden><p id="app-version-text" data-version="2.9.0">2.9.0</p><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.9.0-1">Ko-Kr-Daeryun-hs-v.2.9.0-1</p><p id="kernel-version-text" data-version="1.0.0">1.0.0</p><p id="kernel-build-number" data-build="ADK-Kernel-v.1.0.0-1">ADK-Kernel-v.1.0.0-1</p></div>
-<div id="adk-shell-loading" role="status" data-state="running"><main class="boot-panel"><img class="boot-logo" src="./adk-assets/adk-logo.svg" alt="ADK" width="220" height="88"><h1 id="boot-title" class="boot-title">프로그램을 준비하는 중</h1><div class="boot-track"><div id="boot-fill"></div></div><div class="boot-status"><span id="boot-detail">저장된 패키지 확인 중</span><span class="boot-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></span></div><button id="boot-retry" type="button" hidden>다시 검사</button><button id="boot-force-reset" type="button" hidden>강제 초기화</button><button id="boot-test-exit" type="button" hidden>테스트 종료</button></main></div>
+<div hidden><p id="app-version-text" data-version="2.9.0">2.9.0</p><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.9.0-2">Ko-Kr-Daeryun-hs-v.2.9.0-2</p><p id="kernel-version-text" data-version="1.0.0">1.0.0</p><p id="kernel-build-number" data-build="ADK-Kernel-v.1.0.0-1">ADK-Kernel-v.1.0.0-1</p></div>
+<div id="adk-shell-loading" role="status" data-state="running"><main class="boot-panel"><img class="boot-logo" src="./adk-assets/adk-logo.svg" alt="ADK" width="220" height="88"><h1 id="boot-title" class="boot-title">프로그램을 준비하는 중</h1><div class="boot-track"><div id="boot-fill"></div></div><div class="boot-status"><span id="boot-detail">저장된 패키지 확인 중</span><span class="boot-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></span></div><button id="boot-retry" type="button" hidden>다시 검사</button><button id="boot-force-reset" type="button" hidden>강제 초기화</button><button id="boot-test-exit" type="button" hidden>테스트 종료</button></main><aside id="boot-version-info" aria-label="소프트웨어 버전 정보"><div id="boot-app-version"></div><div id="boot-app-build"></div><div id="boot-kernel-version"></div><div id="boot-kernel-build"></div></aside></div>
 <script src="./adk-shell.js"></script>
 </body>
 </html>
