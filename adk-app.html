@@ -4,6 +4,7 @@
     <link rel="manifest" href="./manifest.json">
     <meta charset="UTF-8">
 <script src="./adk-runtime.js"></script>
+<script src="./adk-dialog.js"></script>
 <script src="./adk-assets/resource-list.js"></script>
 <script>window.ADK_OFFLINE_WEATHER_ICONS = window.ADKOfflineResources.weatherIcons;</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1151,7 +1152,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="system" tabindex="0" role="button" aria-pressed="false">
                         <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4M7 8h4m-4 4h10"/></svg></span>
                         <div class="text-sm">
-                            <div class="font-semibold">초기화 및 백업</div>
+                            <div class="font-semibold">초기화 및 복구</div>
                             <div class="text-xs text-gray-300">초기화 / 데이터 저장</div>
                         </div>
                     </div>
@@ -1232,7 +1233,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">2.9.0</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">2.9.1</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1244,7 +1245,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                         업데이트 확인하기
                                     </button>
                                     <button id="install-update-btn" class="glass-button w-full hidden mt-4 bg-blue-500/30 border-blue-400/50 hover:bg-blue-500/50 text-white font-bold transition-all shadow-[0_0_15px_rgba(59,130,246,0.5)]">
-                                        업데이트 설치 및 새로고침
+                                        업데이트
                                     </button>
                                     <button id="view-release-notes-btn" class="glass-button w-full bg-white/5 hover:bg-white/10 text-gray-200">
                                         릴리즈 노트 보기
@@ -1278,8 +1279,11 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
+                                <!-- release-v2.9.1-start -->
+                                <div><h5 class="font-bold text-blue-300 text-lg">v2.9.1</h5><p class="text-xs text-gray-400 mt-1">2026.12.02 · 빌드 Ko-Kr-Daeryun-hs-v.2.9.1-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>3초 시작 로고와 F8 연타로 진입하는 커널 복구 모드</li><li>캐시 삭제·패키지 개별 삭제 및 재다운로드·강제 초기화 제공</li><li>초기화 및 복구 설정·키보드 제어·전체화면을 유지하는 자체 알림 추가</li><li>커널 1.1.0 업데이트·복구 중 앱 연산 중단 및 재시작 무결성 검사</li></ul></div>
+                                <!-- release-v2.9.1-end -->
                                 <!-- release-v2.9.0-start -->
-                                <div><h5 class="font-bold text-blue-300 text-lg">v2.9.0</h5><p class="text-xs text-gray-400 mt-1">2026.12.02 · 빌드 Ko-Kr-Daeryun-hs-v.2.9.0-3</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>시작 커널부터 자동 전체화면·시작 및 업데이트 후 무결성 검사</li><li>커널 버전 분리·심리스 업데이트와 무결성 실패 복구·버전 정보</li><li>설정 화면 CSS 사전 생성·가려진 날씨 효과 중단으로 렌더링 부하 감소</li><li>급식 이동 알림을 2학년 12:30·1학년 12:40으로 변경하고 이전 기본값 전환</li></ul></div>
+                                <div><h5 class="font-bold text-blue-300 text-lg">v2.9.0</h5><p class="text-xs text-gray-400 mt-1">2026.12.02 · 빌드 Ko-Kr-Daeryun-hs-v.2.9.0-4</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>시작 커널부터 자동 전체화면·시작 및 업데이트 후 무결성 검사</li><li>커널 버전 분리·심리스 업데이트와 무결성 실패 복구·버전 정보</li><li>설정 화면 렌더링 부하 감소·업데이트 버튼 문구 간소화</li><li>급식 이동 알림을 2학년 12:30·1학년 12:40으로 변경하고 이전 기본값 전환</li></ul></div>
                                 <!-- release-v2.9.0-end -->
                                 <!-- release-v2.8.8-start -->
                                 <div>
@@ -1969,6 +1973,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <label for="import-data-input" class="glass-button flex-1 bg-blue-500/30 border-blue-400/50 hover:bg-blue-500/50 text-white font-medium transition-all text-sm text-center cursor-pointer m-0 block leading-tight pt-[14px]">데이터 불러오기 (.json)</label>
                                 <input type="file" id="import-data-input" class="hidden" accept=".json">
                             </div>
+                            <h4 class="text-xl font-semibold border-b border-white/30 pb-2 mt-6">복구</h4>
+                            <section class="glass-section p-4 space-y-3">
+                                <button type="button" id="enter-recovery-btn" class="glass-button w-full">복구 모드로 진입하기</button>
+                                <button type="button" id="redownload-package-btn" class="glass-button w-full">패키지 재다운로드</button>
+                                <p id="settings-recovery-status" class="text-sm text-gray-300" role="status"></p>
+                            </section>
                         </div>
 
                         <div id="info-view" class="settings-view hidden space-y-4">
@@ -1990,15 +2000,15 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">2.9.0</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">2.9.1</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.9.0">2.9.0</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.9.0-3">Ko-Kr-Daeryun-hs-v.2.9.0-3</p></div>
-                                    <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.0.0">1.0.0</p></div>
-                                    <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.0.0-1">ADK-Kernel-v.1.0.0-1</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.9.1">2.9.1</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.9.1-1">Ko-Kr-Daeryun-hs-v.2.9.1-1</p></div>
+                                    <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
+                                    <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
                                     <div class="software-info-row"><span>기반</span><span>HTML5</span></div>
                                     <div class="software-info-row"><span>플랫폼</span><span>웹 애플리케이션</span></div>
@@ -2039,7 +2049,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <p class="text-xs text-white/60">교체 후 다시 시험해 연속 업데이트를 확인할 수 있습니다. Esc 또는 전체화면 버튼으로 진입·해제를 확인하세요. 창 닫기는 별도 시험 창만 종료합니다.</p>
                                 <pre id="dev-host-test-status" class="developer-diagnostics-output" aria-live="polite">시험 대기 중입니다.</pre>
                             </section>
-                            <section class="glass-section p-4 space-y-3" id="dev-kernel-tests"><h5 class="font-semibold">무결성·커널 시험</h5><label class="block text-sm space-y-1">시험 상황<select id="dev-kernel-test-case" class="glass-input w-full"><option value="success">시작 무결성 검사 다시 실행</option><option value="failure">무결성 실패·블랙아웃·강제 초기화 화면</option><option value="different-release">다른 버전 배포본 비교 제외</option><option value="kernel">커널 심리스 교체·전체화면 유지</option><option value="kernel-failure">손상된 커널 교체 차단</option></select></label><button type="button" id="dev-run-kernel-test" class="glass-button">시험 시작</button><p class="text-xs text-white/60">실패 시험 후 강제 초기화를 선택하면 저장된 앱 데이터가 전체 초기화됩니다.</p><pre id="dev-kernel-test-status" class="developer-diagnostics-output" aria-live="polite">시험 대기 중입니다.</pre></section>
+                            <section class="glass-section p-4 space-y-3" id="dev-kernel-tests"><h5 class="font-semibold">무결성·커널 시험</h5><label class="block text-sm space-y-1">시험 상황<select id="dev-kernel-test-case" class="glass-input w-full"><option value="startup">3초 시작 화면·F8 복구 진입 시험</option><option value="recovery">커널 복구 모드 진입 시험</option><option value="success">시작 무결성 검사 다시 실행</option><option value="failure">무결성 실패·블랙아웃·강제 초기화 화면</option><option value="different-release">다른 버전 배포본 비교 제외</option><option value="kernel">커널 심리스 교체·전체화면 유지</option><option value="kernel-failure">손상된 커널 교체 차단</option></select></label><button type="button" id="dev-run-kernel-test" class="glass-button">시험 시작</button><p class="text-xs text-white/60">실패 시험 후 강제 초기화를 선택하면 저장된 앱 데이터가 전체 초기화됩니다.</p><pre id="dev-kernel-test-status" class="developer-diagnostics-output" aria-live="polite">시험 대기 중입니다.</pre></section>
                             <section class="glass-section p-4 space-y-3" id="dev-runtime-diagnostics">
                                 <h5 class="font-semibold">API 원본·실행 로그·성능</h5>
                                 <div class="developer-record-options text-sm"><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-api-recording"><span class="glass-checkbox-box"></span><span>API 원본 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-log-recording"><span class="glass-checkbox-box"></span><span>실행 로그 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-longtask-recording"><span class="glass-checkbox-box"></span><span>긴 작업 상세 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-performance-enabled"><span class="glass-checkbox-box"></span><span>FPS·성능 측정</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-performance-overlay"><span class="glass-checkbox-box"></span><span>화면에 성능 표시</span></label></div>
@@ -3138,7 +3148,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             }
             if(stopHostedAutoUpdate(true))return false;
             if(window.location.protocol==='file:'&&!simulation&&!reset){
-                alert('파일 직접 실행에서는 자동 덮어쓰기를 지원하지 않습니다. 새 ZIP 패키지를 다운로드해 주세요.');return false;
+                ADKDialog.notify('파일 직접 실행에서는 자동 덮어쓰기를 지원하지 않습니다. 새 ZIP 패키지를 다운로드해 주세요.');return false;
             }
             if(reset==='all'&&window.location.protocol==='file:')localStorage.clear();
             const url=new URL('./adk-update.html',window.location.href);
@@ -3229,7 +3239,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     updateNotification?.classList.add('hidden');updateNotification?.classList.remove('flex');
                     refreshUpdateNotificationActions();
                     if(statusText) statusText.textContent = `현재 최신 버전(${localLabel})을 사용 중입니다.`;
-                    if (manual) alert(`현재 최신 버전(${localLabel})을 사용 중입니다.`);
+                    if (manual) ADKDialog.notify(`현재 최신 버전(${localLabel})을 사용 중입니다.`);
                 }
             } catch (error) {
                 if(generation!==updateCheckGeneration||request?.controller.signal.aborted)return;
@@ -3301,7 +3311,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             } else {
                 localStorage.setItem('dashboardUpdateSnooze', Date.now() + (mode * 24 * 60 * 60 * 1000));
             }
-            alert("알림 설정이 저장되었습니다.");
+            ADKDialog.notify("알림 설정이 저장되었습니다.");
         });
 
         viewReleaseNotesBtn.addEventListener('click', () => {
@@ -3584,12 +3594,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         async function fetchYoutubeInfoAndAdd(url) {
             const videoIdMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^&]{11})/);
             if (!videoIdMatch) {
-                alert('유효한 YouTube 영상 링크가 아닙니다.');
+                ADKDialog.notify('유효한 YouTube 영상 링크가 아닙니다.');
                 return;
             }
             const videoId = videoIdMatch[1];
             if(ytMusicPlaylist.some(item => item.id === videoId)){
-                alert('이미 플레이리스트에 있는 곡입니다.');
+                ADKDialog.notify('이미 플레이리스트에 있는 곡입니다.');
                 return;
             }
 
@@ -3656,9 +3666,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             });
         }
 
-        window.editMusicTitle = function(e, index) {
+        window.editMusicTitle = async function(e, index) {
             e.stopPropagation();
-            const newTitle = prompt('수정할 영상 제목을 입력하세요:', ytMusicPlaylist[index].title);
+            const newTitle = await ADKDialog.prompt('수정할 영상 제목을 입력하세요:', ytMusicPlaylist[index].title);
             if (newTitle !== null && newTitle.trim() !== '') {
                 ytMusicPlaylist[index].title = newTitle.trim();
                 saveAndRefreshPlaylist();
@@ -3829,7 +3839,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         function saveBellSchedule(){try{bellScheduleSets[activeBellScheduleName]=bellSchedule;localStorage.setItem('dashboardBellSchedules',JSON.stringify(bellScheduleSets));localStorage.setItem('dashboardActiveBellSchedule',activeBellScheduleName);localStorage.setItem('dashboardBellSchedule',JSON.stringify(bellSchedule))}catch(e){console.warn('교시·급식 설정 저장 실패',e)}}
         function renderBellScheduleChoices(){const select=document.getElementById('bell-schedule-select');if(!select)return;select.innerHTML=Object.keys(bellScheduleSets).map(name=>'<option value="'+broadcastEscape(name)+'" '+(name===activeBellScheduleName?'selected':'')+'>'+broadcastEscape(name)+'</option>').join('')}
         function switchBellSchedule(name){if(!bellScheduleSets[name])return;captureBellSchedule();activeBellScheduleName=name;bellSchedule=normalizeBellSchedule(bellScheduleSets[name]);localStorage.setItem('dashboardActiveBellSchedule',name);renderBellScheduleChoices();renderBellSettings();saveBellSchedule();renderBroadcastTimeline()}
-        function addBellSchedule(duplicate=true){captureBellSchedule();const proposed=prompt('새 시정 이름을 입력하세요.',duplicate?'단축 시정':'새 시정');if(!proposed)return;const name=proposed.trim();if(!name)return;if(bellScheduleSets[name]){alert('같은 이름의 시정이 이미 있습니다.');return}bellScheduleSets[name]=normalizeBellSchedule(duplicate?JSON.parse(JSON.stringify(bellSchedule)):defaultBellSchedule());activeBellScheduleName=name;bellSchedule=bellScheduleSets[name];renderBellScheduleChoices();renderBellSettings();saveBellSchedule();renderBroadcastTimeline()}
+        async function addBellSchedule(duplicate=true){captureBellSchedule();const proposed=await ADKDialog.prompt('새 시정 이름을 입력하세요.',duplicate?'단축 시정':'새 시정');if(!proposed)return;const name=proposed.trim();if(!name)return;if(bellScheduleSets[name]){ADKDialog.notify('같은 이름의 시정이 이미 있습니다.');return}bellScheduleSets[name]=normalizeBellSchedule(duplicate?JSON.parse(JSON.stringify(bellSchedule)):defaultBellSchedule());activeBellScheduleName=name;bellSchedule=bellScheduleSets[name];renderBellScheduleChoices();renderBellSettings();saveBellSchedule();renderBroadcastTimeline()}
         function saveTimelineOrder(){try{localStorage.setItem('dashboardBroadcastTimelineOrder',JSON.stringify(broadcastTimelineOrder))}catch{}}
         function bellTimeValue(v){return /^([01]\d|2[0-3]):[0-5]\d$/.test(v||'')}
         function bellEventEditor(event,kind,label){
@@ -4025,7 +4035,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             ['broadcast-message-input','broadcast-pill-color','broadcast-text-color','broadcast-font-select'].forEach(id=>document.getElementById(id).addEventListener('input',updateBroadcastPreview));['broadcast-pill-color','broadcast-text-color','broadcast-font-select'].forEach(id=>document.getElementById(id).addEventListener('change',updateBroadcastPreview));
             document.getElementById('broadcast-save-message-btn').addEventListener('click',saveBroadcastMessageFromForm);document.getElementById('broadcast-cancel-edit-btn').addEventListener('click',clearBroadcastForm);
             document.getElementById('broadcast-message-list').addEventListener('click',e=>{const edit=e.target.closest('[data-broadcast-edit]'),del=e.target.closest('[data-broadcast-delete]');if(edit)editBroadcastMessage(edit.dataset.broadcastEdit);if(del){broadcastMessages=broadcastMessages.filter(x=>x.id!==del.dataset.broadcastDelete);saveBroadcastMessages();renderBroadcastMessages();if(broadcastEditingId===del.dataset.broadcastDelete)clearBroadcastForm()}});
-            document.getElementById('bell-schedule-select').addEventListener('change',e=>switchBellSchedule(e.target.value));document.getElementById('bell-schedule-add-btn').addEventListener('click',()=>addBellSchedule(false));document.getElementById('bell-schedule-duplicate-btn').addEventListener('click',()=>addBellSchedule(true));document.getElementById('bell-schedule-reset-btn').addEventListener('click',()=>{if(!confirm('기본 시정을 학교 기본 교시·급식 시간으로 초기화할까요?'))return;bellScheduleSets['기본 시정']=defaultBellSchedule();activeBellScheduleName='기본 시정';bellSchedule=bellScheduleSets[activeBellScheduleName];localStorage.setItem('dashboardBellScheduleDefaultsVersion','2.7.1-pm-fix');renderBellScheduleChoices();renderBellSettings();saveBellSchedule();renderBroadcastTimeline()});
+            document.getElementById('bell-schedule-select').addEventListener('change',e=>switchBellSchedule(e.target.value));document.getElementById('bell-schedule-add-btn').addEventListener('click',()=>addBellSchedule(false));document.getElementById('bell-schedule-duplicate-btn').addEventListener('click',()=>addBellSchedule(true));document.getElementById('bell-schedule-reset-btn').addEventListener('click',async()=>{if(!await ADKDialog.confirm('기본 시정을 학교 기본 교시·급식 시간으로 초기화할까요?'))return;bellScheduleSets['기본 시정']=defaultBellSchedule();activeBellScheduleName='기본 시정';bellSchedule=bellScheduleSets[activeBellScheduleName];localStorage.setItem('dashboardBellScheduleDefaultsVersion','2.7.1-pm-fix');renderBellScheduleChoices();renderBellSettings();saveBellSchedule();renderBroadcastTimeline()});
             document.getElementById('broadcast-period-count').addEventListener('change',e=>{captureBellSchedule();const n=Math.max(1,Math.min(12,Number(e.target.value)||7)),old=bellSchedule.periods.slice();bellSchedule.periods=Array.from({length:n},(_,i)=>old[i]||({number:i+1,start:'',end:'',startEvent:makeBellEvent(i+1,'start'),endEvent:makeBellEvent(i+1,'end')}));renderBellSettings();saveBellSchedule();renderBroadcastTimeline();autoFillBellPeriods()});
             view.addEventListener('input',e=>{if(e.target.matches('[data-bell-field="displayMode"]'))updateBellDurationVisibility();if(e.target.matches('[data-bell-day],[data-period-time],[data-grade-time],[data-bell-field],#broadcast-lunch-start,#broadcast-lunch-end')){captureBellSchedule();if(e.target.matches('#broadcast-lunch-start,#broadcast-lunch-end')||(e.target.matches('[data-period-time]')&&Number(e.target.closest('.bell-period-card')?.dataset.periodNumber)<=2))autoFillBellPeriods()}});
             view.addEventListener('change',e=>{if(e.target.matches('[data-bell-field="displayMode"]'))updateBellDurationVisibility();if(e.target.matches('[data-bell-day],[data-period-time],[data-grade-time],[data-bell-field],#broadcast-lunch-start,#broadcast-lunch-end')){captureBellSchedule();if(e.target.matches('#broadcast-lunch-start,#broadcast-lunch-end')||(e.target.matches('[data-period-time]')&&Number(e.target.closest('.bell-period-card')?.dataset.periodNumber)<=2))autoFillBellPeriods()}});
@@ -4735,7 +4745,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             } else if (viewName === 'profile') {
                 titleText = '학교 계정 및 시스템 설정'; showBackButton = true; targetView = profileViewEl;
             } else if (viewName === 'system') {
-                titleText = '초기화 및 백업 설정'; showBackButton = true; targetView = systemView;
+                titleText = '초기화 및 복구 설정'; showBackButton = true; targetView = systemView;
             } else if (viewName === 'info') {
                 titleText = '정보'; showBackButton = true; targetView = infoViewEl;
             } else if (viewName === 'developer-options' && developerOptionsEnabled) {
@@ -4965,6 +4975,18 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             nav?.classList.toggle('hidden',!developerOptionsEnabled);
             if(developerOptionsEnabled)enableDeveloperRuntime();
             document.getElementById('dev-run-host-test')?.addEventListener('click',startDeveloperFullscreenTest);
+            const requestRecovery = async action => {
+                const output=document.getElementById('settings-recovery-status');
+                if(window.ADKRuntime?.canStartUpdate()===false){output.textContent='현재 업데이트가 끝난 후 다시 시도해 주세요.';return;}
+                if(action==='menu'&&!await ADKDialog.confirm('실행 중인 화면을 종료하고 복구 모드로 진입할까요?',{title:'복구 모드 진입',acceptLabel:'진입'}))return;
+                if(window.ADKRuntime?.canStartUpdate()===false){output.textContent='현재 업데이트가 끝난 후 다시 시도해 주세요.';return;}
+                output.textContent=action==='redownload'?'패키지 재다운로드 준비 중...':'복구 모드 진입중...';
+                const token=new URL(location.href).searchParams.get('adk_shell_token');
+                if(window.parent!==window&&token)window.parent.postMessage({type:'abc-recovery',action,token},location.protocol==='file:'?'*':location.origin);
+                else {const url=new URL('index.html',location.href);url.searchParams.set('adk_recovery','1');if(action==='redownload')url.searchParams.set('adk_recovery_action',action);location.assign(url.href);}
+            };
+            document.getElementById('enter-recovery-btn')?.addEventListener('click',()=>requestRecovery('menu'));
+            document.getElementById('redownload-package-btn')?.addEventListener('click',()=>requestRecovery('redownload'));
             document.getElementById('dev-run-kernel-test')?.addEventListener('click',()=>{if(!developerOptionsEnabled)return;const output=document.getElementById('dev-kernel-test-status');if(window.ADKRuntime?.canStartUpdate()===false){output.textContent='현재 업데이트가 끝난 후 시험해 주세요.';return;}output.textContent='시험 진행 중';window.parent.postMessage({type:'abc-integrity-test',kind:document.getElementById('dev-kernel-test-case').value,token:new URL(location.href).searchParams.get('adk_shell_token')},location.protocol==='file:'?'*':location.origin);});
             window.addEventListener('standby-kernel-test-result',event=>{const output=document.getElementById('dev-kernel-test-status');if(output)output.textContent=JSON.stringify(event.detail,null,2);});
             window.addEventListener('standby-shell-state',syncKernelInformation);syncKernelInformation();
@@ -5637,9 +5659,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const videoIdMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^&]{11})/);
             if (videoIdMatch) {
                 pipState.src = videoIdMatch[1];
-                alert('유튜브 영상이 PiP 소스로 등록되었습니다.');
+                ADKDialog.notify('유튜브 영상이 PiP 소스로 등록되었습니다.');
             } else {
-                alert('올바른 유튜브 영상 링크를 입력하세요.');
+                ADKDialog.notify('올바른 유튜브 영상 링크를 입력하세요.');
             }
         });
 
@@ -5680,7 +5702,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
               console.error("PiP 전환 중 예외 처리 보호:", e);
          }
 
-         alert('PiP 설정이 저장되었습니다.');
+         ADKDialog.notify('PiP 설정이 저장되었습니다.');
          switchSettingsView('main-menu');
         });
 
@@ -6210,13 +6232,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     localStorage.setItem('dashboardBackground', imgDataUrl); 
                 } catch (error) { 
                     console.error("배경화면 저장 실패:", error);
-                    alert("이미지 저장 중 오류가 발생했습니다. 브라우저 저장 공간이 부족할 수 있습니다."); 
+                    ADKDialog.notify("이미지 저장 중 오류가 발생했습니다. 브라우저 저장 공간이 부족할 수 있습니다.");
                 }
                 
                 try { checkBackgroundBrightnessAndApply(); } catch (err) { console.warn(err); }
                 e.target.value = '';
             }, (message) => {
-                alert(message);
+                ADKDialog.notify(message);
                 e.target.value = '';
             });
         }
@@ -6371,7 +6393,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     pendingProfileLogoDataUrl = null;
                 }
                 
-                alert("학교 계정 및 시스템 정보가 저장되었습니다. 연동 정보를 업데이트합니다.");
+                ADKDialog.notify("학교 계정 및 시스템 정보가 저장되었습니다. 연동 정보를 업데이트합니다.");
                 fetchTodayMeal();
                 fetchApiSchedules();
                 switchSettingsView('main-menu');
@@ -6387,8 +6409,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
             const resetBgBtn = document.getElementById('reset-bg-btn');
             if (resetBgBtn) {
-                resetBgBtn.addEventListener('click', () => {
-                    if (confirm("기본 배경으로 되돌리시겠습니까?")) {
+                resetBgBtn.addEventListener('click', async () => {
+                    if (await ADKDialog.confirm("기본 배경으로 되돌리시겠습니까?")) {
                         localStorage.removeItem('dashboardBackground');
                         document.body.style.backgroundImage = '';
                         const defaultAnimatedBg = document.getElementById('default-animated-bg');
@@ -6402,27 +6424,27 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
             const resetScheduleBtn = document.getElementById('reset-schedule-btn');
             if (resetScheduleBtn) {
-                resetScheduleBtn.addEventListener('click', () => {
-                    if (confirm("수동으로 입력한 학사 일정을 모두 지우시겠습니까?\n(나이스 연동 자동 일정은 유지됩니다.)")) {
+                resetScheduleBtn.addEventListener('click', async () => {
+                    if (await ADKDialog.confirm("수동으로 입력한 학사 일정을 모두 지우시겠습니까?\n(나이스 연동 자동 일정은 유지됩니다.)")) {
                         localStorage.removeItem('daeryunSchedules');
                         loadSchedules();
                         renderModalSchedules();
-                        alert("수동 일정이 초기화되었습니다.");
+                        ADKDialog.notify("수동 일정이 초기화되었습니다.");
                     }
                 });
             }
 
             const resetMessageBtn = document.getElementById('reset-message-btn');
             if (resetMessageBtn) {
-                resetMessageBtn.addEventListener('click', () => {
-                    if (confirm("커스텀 메시지를 초기화하시겠습니까?")) {
+                resetMessageBtn.addEventListener('click', async () => {
+                    if (await ADKDialog.confirm("커스텀 메시지를 초기화하시겠습니까?")) {
                         localStorage.removeItem('dashboardCustomTitle');
                         localStorage.removeItem('dashboardCustomText');
                         localStorage.removeItem('dashboardTextSize');
                         localStorage.removeItem('dashboardFontWeight');
                         localStorage.removeItem('dashboardFontFamily');
                         loadSettings();
-                        alert("메시지가 초기화되었습니다.");
+                        ADKDialog.notify("메시지가 초기화되었습니다.");
                     }
                 });
             }
@@ -6430,12 +6452,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const resetAllBtn = document.getElementById('reset-all-btn');
             if (resetAllBtn) {
                 resetAllBtn.addEventListener('click', async () => {
-                    if(resetAllBtn.disabled||!confirm('모든 설정과 브라우저에 저장된 오프라인 데이터를 초기화하시겠습니까? 이 작업은 되돌릴 수 없습니다.'))return;
+                    if(resetAllBtn.disabled||!await ADKDialog.confirm('모든 설정과 브라우저에 저장된 오프라인 데이터를 초기화하시겠습니까? 이 작업은 되돌릴 수 없습니다.'))return;
                     resetAllBtn.disabled=true;
                     try {
                         startUpdateInstallation({reset:'all'});
                     } catch(error) {
-                        resetAllBtn.disabled=false;alert('초기화하지 못했습니다. '+error.message);
+                        resetAllBtn.disabled=false;ADKDialog.notify('초기화하지 못했습니다. '+error.message);
                     }
                 });
             }
@@ -6464,7 +6486,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     const file = e.target.files[0];
                     if (!file) return;
                     const reader = new FileReader();
-                    reader.onload = (event) => {
+                    reader.onload = async (event) => {
                         try {
                             const importedData = JSON.parse(event.target.result);
                             let importedCount = 0;
@@ -6475,13 +6497,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 }
                             }
                             if(importedCount > 0) {
-                                alert("데이터 복원이 완료되었습니다. 새로고침합니다.");
+                                await ADKDialog.alert("데이터 복원이 완료되었습니다. 새로고침합니다.");
                                 location.reload();
                             } else {
-                                alert("올바른 백업 파일이 아닙니다.");
+                                ADKDialog.notify("올바른 백업 파일이 아닙니다.");
                             }
                         } catch (err) {
-                            alert("유효하지 않은 .json 파일입니다.");
+                            ADKDialog.notify("유효하지 않은 .json 파일입니다.");
                         }
                     };
                     reader.readAsText(file);
@@ -9791,7 +9813,7 @@ input[type="checkbox"]:not(.glass-checkbox-input):focus-visible{outline:2px soli
 </style><style id="system-reset-section-spacing">
 #settings-modal #system-view>h4{width:100%;text-align:left!important;box-sizing:border-box}
 #settings-modal #system-view>h4:first-of-type{margin:20px 0 20px!important;padding-bottom:12px!important}
-#settings-modal #system-view>h4:nth-of-type(2){margin:40px 0 20px!important;padding-bottom:12px!important}
+#settings-modal #system-view>h4:nth-of-type(2),#settings-modal #system-view>h4:nth-of-type(3){margin:40px 0 20px!important;padding-bottom:12px!important}
 </style><style id="clock-editor-scrollbar-unification">
 #clock-layout-editor .clock-editor-settings{scrollbar-width:auto!important;scrollbar-color:rgba(255,255,255,.15) rgba(255,255,255,.02)!important}
 :root[data-theme="light"] #clock-layout-editor .clock-editor-settings{scrollbar-color:rgba(40,46,44,.3) rgba(40,46,44,.04)!important}

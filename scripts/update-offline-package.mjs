@@ -27,7 +27,7 @@ const source=await readFile(path.join(root,listName),'utf8');
 const resources=JSON.parse(source.replace(/^\s*window\.ADKOfflineResources\s*=\s*/,'').replace(/;\s*$/,''));
 for(const file of resources.files)if(file.name==='adk-assets/tailwind.js'){file.name='adk-assets/tailwind.css';file.type='text/css;charset=utf-8';}
 if(!resources.files.some(file=>file.name==='adk-assets/tailwind.css'))resources.files.push({name:'adk-assets/tailwind.css',type:'text/css;charset=utf-8'});
-for(const name of ['adk-kernel.js','adk-kernel-version.json'])if(!resources.files.some(file=>file.name===name))resources.files.push({name,type:name.endsWith('.json')?'application/json':'text/javascript;charset=utf-8'});
+for(const name of ['adk-kernel.js','adk-recovery.js','adk-dialog.js','adk-kernel-version.json'])if(!resources.files.some(file=>file.name===name))resources.files.push({name,type:name.endsWith('.json')?'application/json':'text/javascript;charset=utf-8'});
 if(resources.files.some(file=>file.name==='adk-shell.js'))resources.abcProtocol=1;
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const contents=new Map();
@@ -43,7 +43,7 @@ const version=contents.get('index.html')?.toString('utf8').match(/id="app-versio
 if(!version)throw Error('Current app version was not found');
 resources.appVersion=version;
 resources.appBuild=app.match(/id="app-build-number"[^>]*data-build="([^"]+)"/)?.[1];
-const kernelNames=['adk-kernel.js','adk-kernel-version.json','adk-update.html','adk-update.js','adk-assets/adk-logo.svg','icon-192.png','adk-assets/fonts/9599f12fd42fc0bce1cd50b47a0c022e108d7aa64dd0d1bb0ed44f3282d900b4.woff2'];
+const kernelNames=['adk-kernel.js','adk-recovery.js','adk-kernel-version.json','adk-update.html','adk-update.js','adk-assets/adk-logo.svg','icon-192.png','adk-assets/fonts/9599f12fd42fc0bce1cd50b47a0c022e108d7aa64dd0d1bb0ed44f3282d900b4.woff2'];
 resources.kernel={...kernel,revision:hash(JSON.stringify(resources.files.filter(file=>kernelNames.includes(file.name)).map(({name,sha256})=>({name,sha256})))),files:kernelNames};
 resources.revision=hash(JSON.stringify(resources.files.filter(file=>file.sha256).map(({name,sha256})=>({name,sha256}))));
 const list=Buffer.from('window.ADKOfflineResources='+JSON.stringify(resources)+';\n');

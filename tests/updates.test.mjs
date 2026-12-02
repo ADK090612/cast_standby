@@ -40,7 +40,7 @@ function checkController({remote=remoteMarkup(),auto=true,snooze='0',offline=fal
   for(const id of ['app-version-text','app-build-number','update-status-text','install-update-btn'])nodes.set(id,node());
   nodes.get('app-version-text').getAttribute=()=>local.version;nodes.get('app-build-number').getAttribute=()=>local.build;
   const context={AbortController,AbortSignal,updateCheckRequest:null,developerUpdateSimulationActive:false,detectedUpdateRelease:null,updateCheckGeneration:0,document:{getElementById:id=>nodes.get(id)},localStorage:{getItem:()=>snooze},UPDATE_URL:'https://example.test/',REPO_URL:'https://example.test/repo',updateNotification:node(),updateNotificationHeader:node(),
-    fetch:async()=>{requests++;if(offline)throw Error('offline');return {ok:true,text:async()=>remote};},console:{error(){}},alert:message=>alerts.push(message),isAutoUpdateEnabled:()=>auto,scheduleAutoUpdate:(...args)=>scheduled.push(args),cancelScheduledAutoUpdate:()=>cancelled++,
+    fetch:async()=>{requests++;if(offline)throw Error('offline');return {ok:true,text:async()=>remote};},console:{error(){}},ADKDialog:{notify:message=>alerts.push(message)},isAutoUpdateEnabled:()=>auto,scheduleAutoUpdate:(...args)=>scheduled.push(args),cancelScheduledAutoUpdate:()=>cancelled++,
     addCustomNotification(type,title,message,url,settingsView,options){const notification={type,title,message,url,settingsView,...options};notifications.push(notification);return notification;},refreshUpdateNotificationActions(){}};
   const start=html.indexOf('        async function checkForUpdates('),end=html.indexOf('\n        updateNotificationHeader.addEventListener',start);
   vm.createContext(context);vm.runInContext(helperSource+html.slice(start,end),context);

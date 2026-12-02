@@ -198,6 +198,11 @@ window.ADKKernelFactory = (host, transfer) => {
             else if(data.type==='abc-app-error'&&phase==='booting'){remove('A');host.bootError(data.message);}
             else if(data.type==='abc-update')startUpdate(data.url).catch(error=>fail(error.message));
             else if(data.type==='abc-update-duplicate')noteDuplicateUpdate();
+            else if(data.type==='abc-recovery'&&phase==='active'&&!operation){
+                const action=data.action==='redownload'?'redownload':'menu';
+                if(host.enterRecovery)host.enterRecovery(action);
+                else {const url=new URL('index.html',base);url.searchParams.set('adk_recovery','1');url.searchParams.set('adk_recovery_action',action);location.replace(url.href);}
+            }
             else if(data.type==='abc-integrity-test'&&phase==='active'&&!operation)host.test(data.kind).then(result=>post(slots.A,{type:'abc-test-result',result})).catch(error=>post(slots.A,{type:'abc-test-result',result:{error:error.message}}));
             else if(data.type==='adk-close-test-result'&&window.opener){window.opener.postMessage(data,targetOrigin);window.close();}
             return;
