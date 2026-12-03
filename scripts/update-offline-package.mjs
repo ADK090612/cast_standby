@@ -27,7 +27,7 @@ const source=await readFile(path.join(root,listName),'utf8');
 const resources=JSON.parse(source.replace(/^\s*window\.ADKOfflineResources\s*=\s*/,'').replace(/;\s*$/,''));
 for(const file of resources.files)if(file.name==='adk-assets/tailwind.js'){file.name='adk-assets/tailwind.css';file.type='text/css;charset=utf-8';}
 if(!resources.files.some(file=>file.name==='adk-assets/tailwind.css'))resources.files.push({name:'adk-assets/tailwind.css',type:'text/css;charset=utf-8'});
-for(const name of ['adk-kernel.js','adk-recovery.js','adk-dialog.js','adk-kernel-version.json'])if(!resources.files.some(file=>file.name===name))resources.files.push({name,type:name.endsWith('.json')?'application/json':'text/javascript;charset=utf-8'});
+for(const name of ['adk-kernel.js','adk-recovery.js','adk-dialog.js','adk-air-quality.js','adk-kernel-version.json','adk-assets/licenses/Pretendard-OFL.txt','adk-assets/licenses/Tailwind-MIT.txt'])if(!resources.files.some(file=>file.name===name))resources.files.push({name,type:name.endsWith('.json')?'application/json':name.endsWith('.txt')?'text/plain;charset=utf-8':'text/javascript;charset=utf-8'});
 if(resources.files.some(file=>file.name==='adk-shell.js'))resources.abcProtocol=1;
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const contents=new Map();

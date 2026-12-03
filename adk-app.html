@@ -1233,7 +1233,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">2.9.1</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">2.9.2</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1279,6 +1279,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
+                                <!-- release-v2.9.2-start -->
+                                <div><h5 class="font-bold text-blue-300 text-lg">v2.9.2</h5><p class="text-xs text-gray-400 mt-1">2026.12.03 · 빌드 Ko-Kr-Daeryun-hs-v.2.9.2-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>온도 옆에 에어코리아 미세먼지·초미세먼지 농도와 등급 표시</li><li>대기질 15분 갱신·오프라인 저장·온라인 복귀 재조회</li><li>정보 탭에 법적 정보 및 라이선스 바로가기와 API 출처 추가</li><li>오프라인 패키지와 무결성 검증 정보 갱신</li></ul></div>
+                                <!-- release-v2.9.2-end -->
                                 <!-- release-v2.9.1-start -->
                                 <div><h5 class="font-bold text-blue-300 text-lg">v2.9.1</h5><p class="text-xs text-gray-400 mt-1">2026.12.02 · 빌드 Ko-Kr-Daeryun-hs-v.2.9.1-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>3초 시작 로고와 F8 연타로 진입하는 커널 복구 모드</li><li>캐시 삭제·패키지 개별 삭제 및 재다운로드·강제 초기화 제공</li><li>초기화 및 복구 설정·키보드 제어·전체화면을 유지하는 자체 알림 추가</li><li>커널 1.1.0 업데이트·복구 중 앱 연산 중단 및 재시작 무결성 검사</li></ul></div>
                                 <!-- release-v2.9.1-end -->
@@ -2000,13 +2003,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">2.9.1</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">2.9.2</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.9.1">2.9.1</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.9.1-1">Ko-Kr-Daeryun-hs-v.2.9.1-1</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.9.2">2.9.2</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.9.2-1">Ko-Kr-Daeryun-hs-v.2.9.2-1</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -2017,9 +2020,30 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                     <div class="software-info-row"><span>업데이트 확인</span><span>업데이트 탭에서 확인</span></div>
                                     <div class="software-info-row"><span>저장 방식</span><span>이 브라우저의 로컬 저장소</span></div>
                                 </div>
+                                <button type="button" id="legal-shortcut" class="glass-button w-full" onclick="switchSettingsView('legal')">법적 정보 및 라이선스 →</button>
                             </div>
                         </div>
 
+<div id="legal-view" class="settings-view hidden space-y-4">
+<h4 class="text-xl font-semibold border-b border-white/30 pb-2">법적 정보 및 라이선스</h4>
+<section class="legal-section"><h5>API 및 데이터 출처</h5>
+<div class="legal-source"><strong>한국환경공단 · 에어코리아</strong><p>만촌동 측정소의 실시간 미세먼지(PM10)·초미세먼지(PM2.5) 농도 및 1시간 등급. 15분마다 조회합니다.</p><p>공공누리 제3유형: 출처표시·변경금지. 실시간 자료는 최종 확정 전 자료이며, 측정소 점검 등에 따라 값이 없을 수 있습니다.</p><div class="legal-links"><a href="https://www.data.go.kr/data/15073861/openapi.do" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://www.kogl.or.kr/info/licenseType3.do" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
+<div class="legal-source"><strong>교육부·시도교육청 · 나이스 교육정보 개방 포털</strong><p>학교 검색, 급식 메뉴 및 학사 일정 정보.</p><p>데이터 출처를 표시하며 제공기관의 이용조건을 따릅니다.</p><div class="legal-links"><a href="https://open.neis.go.kr/" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://open.neis.go.kr/portal/userAgreementPage.do" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
+<div class="legal-source"><strong>OpenWeather</strong><p>현재 기온·체감온도·습도·풍속·날씨 아이콘 및 위치 좌표 검색.</p><p>Weather data provided by OpenWeather.</p><div class="legal-links"><a href="https://openweathermap.org/" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://openweathermap.org/terms" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
+<div class="legal-source"><strong>Open-Meteo</strong><p>날씨 배경에 사용하는 기온·구름·강수·풍향·풍속·일출·일몰 자료.</p><p>Weather data by Open-Meteo.com · CC BY 4.0.</p><div class="legal-links"><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
+<div class="legal-source"><strong>행정안전부 · 재난안전데이터 공유 플랫폼</strong><p>긴급·예약 방송의 재난문자 정보(DSSP-IF-00247). 해당 기능을 사용할 때 조회합니다.</p><p>제공기관의 데이터 이용조건을 따릅니다.</p><div class="legal-links"><a href="https://www.safetydata.go.kr/" target="_blank" rel="noopener noreferrer">제공기관·출처</a></div></div>
+<div class="legal-source"><strong>YouTube · Google</strong><p>플레이리스트 및 PiP의 영상 재생(IFrame Player API)과 영상 썸네일.</p><p>영상·음원·썸네일의 권리는 각 권리자에게 있습니다.</p><div class="legal-links"><a href="https://developers.google.com/youtube/iframe_api_reference" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
+<div class="legal-source"><strong>Noembed</strong><p>YouTube 링크 추가 시 영상 제목·작성자 등의 메타데이터 조회.</p><div class="legal-links"><a href="https://noembed.com/" target="_blank" rel="noopener noreferrer">제공기관·출처</a></div></div>
+<div class="legal-source"><strong>GitHub · GitHub Pages</strong><p>ADK Dash 배포 파일 및 업데이트·무결성 검사용 패키지 제공.</p><div class="legal-links"><a href="https://github.com/adk090612/cast_standby" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://docs.github.com/en/site-policy/github-terms/github-terms-of-service" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
+</section>
+<section class="legal-section"><h5>주요 오픈소스 라이선스</h5>
+<div class="legal-source"><strong>Pretendard</strong><p>기본 UI 글꼴 · Copyright © 2021 Kil Hyung-jin 및 원문에 명시된 글꼴 저작자.</p><p>SIL Open Font License 1.1</p><div class="legal-links"><a href="https://github.com/orioncactus/pretendard" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="./adk-assets/licenses/Pretendard-OFL.txt" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
+<div class="legal-source"><strong>Tailwind CSS 3.4.17</strong><p>화면 스타일 생성 · Copyright © Tailwind Labs, Inc.</p><p>MIT License</p><div class="legal-links"><a href="https://github.com/tailwindlabs/tailwindcss" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="./adk-assets/licenses/Tailwind-MIT.txt" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
+<div class="legal-source"><strong>QR Code generator 1.8.0 · Project Nayuki</strong><p>정보 카드의 로컬 QR 코드 생성.</p><p>MIT License · 저작권 및 이용허락문은 배포 파일에 포함됩니다.</p><div class="legal-links"><a href="https://www.nayuki.io/page/qr-code-generator-library" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="./adk-assets/qrcodegen-v1.8.0.js" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
+<div class="legal-source"><strong>Astronomy Engine · Don Cross</strong><p>태양·달 위치와 날씨 배경의 천문 계산.</p><p>MIT License</p><div class="legal-links"><a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="./adk-assets/astronomy-engine-LICENSE.txt" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
+<div class="legal-source"><strong>선택 글꼴</strong><p>추가 글꼴은 각 글꼴의 저작권자와 개별 라이선스를 따릅니다.</p><a href="https://fonts.google.com/" target="_blank" rel="noopener noreferrer">Google Fonts · 글꼴별 정보</a></div>
+</section>
+</div>
                         <div id="developer-options-view" class="settings-view hidden space-y-4 max-h-[70vh] overflow-y-auto pr-2">
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">개발자 옵션</h4>
                             <p class="text-xs text-white/60">테스트 값은 현재 페이지에서만 적용되며 실제 API 설정과 저장된 학교 정보를 바꾸지 않습니다.</p>
@@ -2135,7 +2159,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         <div id="simple-weather-time" aria-label="현재 시각">00:00</div>
         <div id="simple-weather-date" aria-label="오늘 날짜">0000/00/00</div>
     </div>
-    <div id="simple-weather-temperature" aria-label="현재 기온">00°C</div>
+    <div id="ambient-weather"><div id="simple-weather-temperature" aria-label="현재 기온">00°C</div><div id="air-quality" role="status" aria-live="polite" aria-label="미세먼지 정보를 불러오는 중"></div></div>
     <section id="simple-meal" class="glass-card" aria-label="오늘 급식 메뉴"><div id="simple-meal-title">오늘의 급식</div><div id="simple-meal-items"><p>급식 정보를 불러오는 중입니다.</p></div><div id="simple-meal-calories" aria-live="polite"></div></section>
     <div id="weather-screen" class="screen p-4 sm:p-8">
         
@@ -4717,7 +4741,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const infoViewEl = document.getElementById('info-view');
             const developerOptionsView = document.getElementById('developer-options-view');
             
-            [mainMenuView, displayView, customTextView, scheduleEditView, playView, backgroundView, profileViewEl, infoViewEl, developerOptionsView, systemView, updateView, releaseNotesView, pipView, document.getElementById('broadcasts-view'), document.getElementById('offline-view')].forEach(view => view && view.classList.add('hidden'));
+            [mainMenuView, displayView, customTextView, scheduleEditView, playView, backgroundView, profileViewEl, infoViewEl, developerOptionsView, systemView, updateView, releaseNotesView, pipView, document.getElementById('broadcasts-view'), document.getElementById('offline-view'),document.getElementById('legal-view')].forEach(view => view && view.classList.add('hidden'));
             
             let titleText = '대시보드 설정';
             let showBackButton = false;
@@ -4748,6 +4772,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 titleText = '초기화 및 복구 설정'; showBackButton = true; targetView = systemView;
             } else if (viewName === 'info') {
                 titleText = '정보'; showBackButton = true; targetView = infoViewEl;
+            } else if (viewName === 'legal') {
+                titleText = '법적 정보 및 라이선스'; showBackButton = true; targetView = document.getElementById('legal-view');
             } else if (viewName === 'developer-options' && developerOptionsEnabled) {
                 titleText = '개발자 옵션'; showBackButton = true; targetView = developerOptionsView;
             } else if (viewName === 'update') {
@@ -6319,7 +6345,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if (systemFontFamilySelect) systemFontFamilySelect.addEventListener('change', event => applySystemFont(event.target.value, true));
             syncDurationSliderFills();
             closeSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
-            backSettingsBtn.addEventListener('click', () => switchSettingsView('main-menu'));
+            backSettingsBtn.addEventListener('click', () => switchSettingsView(currentSettingsView==='legal'?'info':'main-menu'));
 
             openCustomTextBtn.addEventListener('click', () => switchSettingsView('custom-text'));
             openScheduleEditBtn.addEventListener('click', () => switchSettingsView('schedule-edit'));
@@ -10530,4 +10556,15 @@ body.bg-darken #settings-modal::before,body.bg-darken #settings-modal .glass-sec
 
 
 
+<style id="ambient-air-quality-style">
+#ambient-weather{position:fixed;left:calc(var(--safe-left,0px) + 1.5rem);bottom:calc(var(--safe-bottom,0px) + 1.25rem);z-index:49;display:flex;align-items:center;gap:clamp(12px,1.2vw,20px);max-width:calc(50vw - var(--safe-left,0px) - 150px);font-family:Pretendard,system-ui;color:#fff;text-shadow:0 2px 8px #0009}
+:root #ambient-weather>#simple-weather-temperature{position:static!important;inset:auto!important;flex-shrink:0}
+:root #air-quality .air-pollutant,:root #air-quality .air-pollutant>span{color:var(--air-color,currentColor)!important}
+#air-quality{display:flex;flex-wrap:wrap;gap:3px 16px;font-size:clamp(12px,1.1vw,17px);font-weight:600;line-height:1.5;min-width:0}.air-pollutant{white-space:nowrap}.air-saved{flex-basis:100%;font-size:.75em;color:inherit;opacity:.7}.air-pollutant[data-grade="1"]{--air-color:#7dd3fc}.air-pollutant[data-grade="2"]{--air-color:#bef264}.air-pollutant[data-grade="3"]{--air-color:#ff777d}.air-pollutant[data-grade="4"]{--air-color:#ef4444}
+:root[data-theme="light"] #ambient-weather{color:#263247;text-shadow:0 1px 4px #fffc}:root[data-theme="light"] .air-pollutant[data-grade="1"]{--air-color:#1266b5}:root[data-theme="light"] .air-pollutant[data-grade="2"]{--air-color:#4d7c0f}:root[data-theme="light"] .air-pollutant[data-grade="3"]{--air-color:#dc2626}:root[data-theme="light"] .air-pollutant[data-grade="4"]{--air-color:#991b1b}
+@media(max-width:900px){#air-quality{font-size:12px;flex-direction:column;gap:0}#ambient-weather{gap:10px}}
+@media(max-width:640px){#ambient-weather{left:calc(var(--safe-left,0px) + 12px);max-width:calc(100vw - var(--safe-left,0px) - var(--safe-right,0px) - 24px);bottom:calc(var(--safe-bottom,0px) + 32px)}#air-quality{font-size:11px;flex-direction:row;gap:0 10px}:root[data-theme][data-weather-design] #simple-meal{right:calc(var(--safe-right,0px) + 12px)!important;width:min(50vw,340px)!important;bottom:calc(var(--safe-bottom,0px) + 160px)!important}:root[data-theme][data-weather-design] #dynamic-bottom-bar{bottom:calc(var(--safe-bottom,0px) + 78px)!important}}
+#legal-view .legal-section{margin-bottom:24px}#legal-view h5{font-size:17px;font-weight:700;margin:0 0 10px}#legal-view p{line-height:1.65;margin:6px 0;color:var(--settings-muted,#aab9bf)}#legal-view a{color:var(--settings-accent,#8fc9ef);text-decoration:underline;text-underline-offset:3px}#legal-view .legal-source{padding:14px 0;border-bottom:1px solid var(--settings-border,#ffffff20)}#legal-view .legal-source strong{display:block;color:var(--settings-text,#fff)}#legal-view .legal-links{display:flex;flex-wrap:wrap;gap:8px 18px}#legal-shortcut{margin-top:24px}
+</style>
+<script id="adk-air-quality-runtime" src="./adk-air-quality.js"></script>
 <script id="adk-offline-runtime" src="./adk-offline.js"></script>
