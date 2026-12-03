@@ -72,7 +72,10 @@ test('summary text is bounded, never inserted as HTML, and disappears when no up
 });
 test('the generated entry carries the current release notes without an additional API request',async()=>{
   const entry=await readFile(new URL('../index.html',import.meta.url),'utf8'),release=helpers.readReleaseMetadata(entry),highlights=Array.from(helpers.readReleaseHighlights(entry,release));
-  assert.equal(highlights.length,4);assert.ok(highlights.every(text=>text.length<=220));assert.ok(highlights.some(text=>text.includes('주요 변경점')));assert.doesNotMatch(html,/<button[^>]+id="install-update-btn"/);assert.match(html,/id="manual-check-update-btn"[^>]*data-update-action="check"/);
+  const version=release.version.replace(/\./g,'\\.'),block=html.match(new RegExp('<!-- release-v'+version+'-start -->([\\s\\S]*?)<!-- release-v'+version+'-end -->'))?.[1];
+  assert.ok(block,'Current release notes exist');
+  const expected=Array.from(block.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g),match=>match[1].replace(/<[^>]*>/g,'').trim()).slice(0,4);
+  assert.deepEqual(highlights,expected);assert.equal(highlights.length,4);assert.ok(highlights.every(text=>text.length<=220));assert.doesNotMatch(html,/<button[^>]+id="install-update-btn"/);assert.match(html,/id="manual-check-update-btn"[^>]*data-update-action="check"/);
 });
 
 function unifiedButtonController(options){
