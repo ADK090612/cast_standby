@@ -1241,11 +1241,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <div class="update-illustration" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg></div>
                                 
                                 <div class="flex flex-col gap-2 mt-4">
-                                    <button id="manual-check-update-btn" class="glass-button w-full bg-white/10 hover:bg-white/20">
+                                    <section id="update-release-summary" hidden aria-labelledby="update-release-summary-title"><h5 id="update-release-summary-title">새 버전의 주요 변경점</h5><ul id="update-release-highlights"></ul><p id="update-release-summary-empty" hidden>이번 업데이트의 주요 변경점이 제공되지 않았습니다.</p></section>
+                                    <button id="manual-check-update-btn" data-update-action="check" class="glass-button w-full bg-white/10 hover:bg-white/20">
                                         업데이트 확인하기
-                                    </button>
-                                    <button id="install-update-btn" class="glass-button w-full hidden mt-4 bg-blue-500/30 border-blue-400/50 hover:bg-blue-500/50 text-white font-bold transition-all shadow-[0_0_15px_rgba(59,130,246,0.5)]">
-                                        업데이트
                                     </button>
                                     <button id="view-release-notes-btn" class="glass-button w-full bg-white/5 hover:bg-white/10 text-gray-200">
                                         릴리즈 노트 보기
@@ -1280,7 +1278,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
                                 <!-- release-v2.9.2-start -->
-                                <div><h5 class="font-bold text-blue-300 text-lg">v2.9.2</h5><p class="text-xs text-gray-400 mt-1">2026.12.03 · 빌드 Ko-Kr-Daeryun-hs-v.2.9.2-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>온도 옆에 에어코리아 미세먼지·초미세먼지 농도와 등급 표시</li><li>대기질 15분 갱신·오프라인 저장·온라인 복귀 재조회</li><li>정보 탭에 법적 정보 및 라이선스 바로가기와 API 출처 추가</li><li>오프라인 패키지와 무결성 검증 정보 갱신</li></ul></div>
+                                <div><h5 class="font-bold text-blue-300 text-lg">v2.9.2</h5><p class="text-xs text-gray-400 mt-1">2026.12.03 · 빌드 Ko-Kr-Daeryun-hs-v.2.9.2-2</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>온도 옆에 에어코리아 미세먼지·초미세먼지 농도와 등급 표시</li><li>대기질 15분 갱신·오프라인 저장·온라인 복귀 재조회</li><li>정보 탭에 법적 정보 및 라이선스 바로가기와 API 출처 추가</li><li>업데이트 버튼 통합·새 버전 주요 변경점 표시 및 패키지 갱신</li></ul></div>
                                 <!-- release-v2.9.2-end -->
                                 <!-- release-v2.9.1-start -->
                                 <div><h5 class="font-bold text-blue-300 text-lg">v2.9.1</h5><p class="text-xs text-gray-400 mt-1">2026.12.02 · 빌드 Ko-Kr-Daeryun-hs-v.2.9.1-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>3초 시작 로고와 F8 연타로 진입하는 커널 복구 모드</li><li>캐시 삭제·패키지 개별 삭제 및 재다운로드·강제 초기화 제공</li><li>초기화 및 복구 설정·키보드 제어·전체화면을 유지하는 자체 알림 추가</li><li>커널 1.1.0 업데이트·복구 중 앱 연산 중단 및 재시작 무결성 검사</li></ul></div>
@@ -2009,7 +2007,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
                                     <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.9.2">2.9.2</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.9.2-1">Ko-Kr-Daeryun-hs-v.2.9.2-1</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.9.2-2">Ko-Kr-Daeryun-hs-v.2.9.2-2</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -2058,6 +2056,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <section class="glass-section p-4 space-y-3">
                                 <h5 class="font-semibold">업데이트·강제 적용 시뮬레이션</h5>
                                 <div class="flex flex-wrap gap-3"><label class="flex-1 text-sm space-y-1">가상 최신 버전<input id="dev-update-version" class="glass-input w-full" value="99.0.0"></label><label class="flex-1 text-sm space-y-1">가상 빌드 번호<input id="dev-update-build" class="glass-input w-full" placeholder="비우면 버전만 비교"></label><label class="text-sm space-y-1">강제 적용 대기<select id="dev-update-delay" class="glass-input w-full"><option value="10">10초</option><option value="60">1분</option><option value="3600">1시간</option></select></label></div>
+                                <label class="block text-sm space-y-1">주요 변경점 · 한 줄에 하나, 최대 4개<textarea id="dev-update-highlights" class="glass-input w-full" rows="3">업데이트 버튼 통합
+새 버전의 주요 변경점 표시</textarea></label>
                                 <div class="flex flex-wrap gap-2"><button type="button" id="dev-update-next-build" class="glass-button">현재 버전·다음 빌드 채우기</button><button type="button" id="dev-show-update" class="glass-button">업데이트 감지 시험</button><button type="button" id="dev-force-update" class="glass-button">강제 업데이트 시험</button><button type="button" id="dev-update-expire" class="glass-button" disabled>남은 시간 건너뛰기</button><button type="button" id="dev-hide-update" class="glass-button">시험 취소</button></div>
                                 <label class="block text-sm space-y-1">적용 화면의 캐시 상태<select id="dev-update-cache-state" class="glass-input w-full"><option value="cache">캐시 있음 · 패키지 업데이트</option><option value="empty">캐시 없음 · 3초 준비</option></select></label>
                                 <div class="flex flex-wrap gap-2"><button type="button" id="dev-preview-cached-update" class="glass-button">캐시 있는 업데이트 화면 시험</button><button type="button" id="dev-preview-empty-update" class="glass-button">캐시 없는 업데이트 화면 시험</button></div>
@@ -3049,14 +3049,38 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
         function updateNotificationReleaseAvailable(release) {
             if(!release)return false;
-            const button=document.getElementById('install-update-btn');
-            if(!button||button.disabled||button.classList.contains('hidden'))return false;
+            const button=document.getElementById('manual-check-update-btn');
+            if(!button||button.disabled||button.dataset.updateAction!=='install')return false;
             if(release.simulation!==developerUpdateSimulationActive)return false;
             const current=release.simulation?developerUpdateTarget:detectedUpdateRelease;
             if(release.simulation&&['current','preparing','complete'].includes(developerUpdatePhase))return false;
             return !!current&&release.version===current.version&&release.build===current.build&&(release.kernel?.version||'')===(current.kernel?.version||'')&&(release.kernel?.build||'')===(current.kernel?.build||'');
         }
 
+        function readReleaseHighlights(markup,release) {
+            try {
+                const json=String(markup).match(/<script\b(?=[^>]*\bid\s*=\s*["']adk-release-summary["'])[^>]*>([\s\S]*?)<\/script\s*>/i)?.[1];
+                if(!json)return [];
+                const summary=JSON.parse(json);
+                if(summary.version!==release.version||summary.build!==release.build)return [];
+                if(release.kernel&&(summary.kernel?.version!==release.kernel.version||summary.kernel?.build!==release.kernel.build))return [];
+                return Array.isArray(summary.highlights)?summary.highlights.filter(value=>typeof value==='string').map(value=>value.trim().slice(0,220)).filter(Boolean).slice(0,4):[];
+            } catch { return []; }
+        }
+        function currentUpdateRelease() {
+            if(developerUpdateSimulationActive)return ['detected','countdown'].includes(developerUpdatePhase)?developerUpdateTarget:null;
+            return detectedUpdateRelease;
+        }
+        function renderUpdateAction(release) {
+            const button=document.getElementById('manual-check-update-btn');
+            if(button){button.dataset.updateAction=release?'install':'check';if(button.dataset.checking!=='true'){button.textContent=release?'업데이트':'업데이트 확인하기';button.disabled=false;}}
+            const panel=document.getElementById('update-release-summary'),list=document.getElementById('update-release-highlights'),empty=document.getElementById('update-release-summary-empty');
+            if(panel)panel.hidden=!release;if(!list)return;
+            list.replaceChildren();
+            const highlights=Array.isArray(release?.highlights)?release.highlights.filter(value=>typeof value==='string').map(value=>value.trim().slice(0,220)).filter(Boolean).slice(0,4):[];
+            for(const text of highlights){const item=document.createElement('li');item.textContent=text;list.append(item);}
+            if(empty)empty.hidden=!release||highlights.length>0;
+        }
         function readReleaseMetadata(markup) {
             const attribute=(id,name)=>{
                 const tag=String(markup).match(new RegExp('<[^>]*\\sid\\s*=\\s*["\']'+id+'["\'][^>]*>','i'))?.[0]||'';
@@ -3225,7 +3249,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 else{
                     const remoteRes = await fetch(UPDATE_URL + '?t=' + new Date().getTime(),{cache:'no-store',signal:AbortSignal.any([request.controller.signal,AbortSignal.timeout(15000)])});
                     if (!remoteRes.ok) throw new Error('Remote fetch failed');
-                    remote=readReleaseMetadata(await remoteRes.text());
+                    const markup=await remoteRes.text();remote=readReleaseMetadata(markup);remote.highlights=readReleaseHighlights(markup,remote);
                 }
                 if(generation!==updateCheckGeneration)return;
 
@@ -3235,12 +3259,11 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 const isUpdateAvailable=releaseUpdateAvailable(local,remote)||kernelAvailable;
 
                 if (isUpdateAvailable) {
-                    if(!simulation)detectedUpdateRelease={version:remoteVersion,build:remoteBuild,kernel:remote.kernel};
+                    if(!simulation)detectedUpdateRelease={version:remoteVersion,build:remoteBuild,kernel:remote.kernel,highlights:remote.highlights||[]};
                     const statusText = document.getElementById('update-status-text');
                     if(statusText) statusText.textContent = `새로운 업데이트(${remoteLabel})가 발견되었습니다!`;
                     
-                    const installBtn = document.getElementById('install-update-btn');
-                    if(installBtn){installBtn.classList.remove('hidden');installBtn.disabled=false;}
+                    renderUpdateAction(remote);
 
                     const automatic=simulation?simulation.force:isAutoUpdateEnabled();
                     if (automatic){if(simulation)scheduleAutoUpdate(remoteVersion,remoteBuild,{simulation:true,delayMs:simulation.delayMs});else scheduleAutoUpdate(remoteVersion,remoteBuild);}
@@ -3259,7 +3282,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 } else {
                     if(!simulation)detectedUpdateRelease=null;
                     const statusText = document.getElementById('update-status-text');
-                    cancelScheduledAutoUpdate();document.getElementById('install-update-btn')?.classList.add('hidden');
+                    cancelScheduledAutoUpdate();renderUpdateAction(null);
                     updateNotification?.classList.add('hidden');updateNotification?.classList.remove('flex');
                     refreshUpdateNotificationActions();
                     if(statusText) statusText.textContent = `현재 최신 버전(${localLabel})을 사용 중입니다.`;
@@ -3297,8 +3320,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         });
 
         manualCheckUpdateBtn.addEventListener('click', async () => {
+            if(manualCheckUpdateBtn.dataset.updateAction==='install'){
+                if(!currentUpdateRelease()){renderUpdateAction(null);return;}
+                if(developerUpdateSimulationActive){applyDeveloperUpdateNow();return;}
+                cancelScheduledAutoUpdate();startUpdateInstallation();return;
+            }
             const loadingStartedAt = performance.now();
-            const originalButtonContent = manualCheckUpdateBtn.innerHTML;
+            manualCheckUpdateBtn.dataset.checking='true';
             const statusText = document.getElementById('update-status-text');
             if (statusText) statusText.textContent = '';
             manualCheckUpdateBtn.innerHTML = '<span class="region-loader-dots" role="status" aria-label="업데이트 확인 중"><span class="region-loader-dot"></span><span class="region-loader-dot"></span><span class="region-loader-dot"></span><span class="region-loader-dot"></span></span>';
@@ -3310,19 +3338,17 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 const remainingLoadingTime = 2000 - (performance.now() - loadingStartedAt);
                 if (remainingLoadingTime > 0) await new Promise(resolve => setTimeout(resolve, remainingLoadingTime));
                 if (updateIllustration) { updateIllustration.classList.remove('is-loading'); updateIllustration.removeAttribute('aria-label'); updateIllustration.innerHTML = updateIllustrationMarkup; }
-                manualCheckUpdateBtn.innerHTML = originalButtonContent;
+                delete manualCheckUpdateBtn.dataset.checking;renderUpdateAction(currentUpdateRelease());
                 manualCheckUpdateBtn.removeAttribute('aria-label');
                 manualCheckUpdateBtn.disabled = false;
+                refreshUpdateNotificationActions();
             }
         });
 
         autoUpdateToggle.checked = isAutoUpdateEnabled();
         autoUpdateToggle.addEventListener('change', event => configureAutoUpdate(event.target.checked));
 
-        document.getElementById('install-update-btn').addEventListener('click', () => {
-            if(developerUpdateSimulationActive){applyDeveloperUpdateNow();return;}
-            cancelScheduledAutoUpdate();startUpdateInstallation();
-        });
+
 
         saveUpdateSettingsBtn.addEventListener('click', () => {
             const mode = parseInt(updateSnoozeSelect.value, 10);
@@ -3471,7 +3497,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         const weatherCard = weatherScreen.querySelector('.glass-card.no-initial-blur');
         let developerClockOverride = null, developerTimeZone = 'Asia/Seoul';
         let developerWeatherOverride = null, developerMealOverride = null, developerScheduleOverride = null;
-        let developerTapCount = 0, developerLastTapAt = 0, developerOptionsEnabled = false, developerBroadcastPreviewActive = false, developerUpdateSimulationActive = false, developerUpdateStatusBefore = null, developerUpdateNotificationWasVisible = null, developerUpdateTitleBefore = null, developerUpdateHeaderBefore = null, developerInstallButtonWasVisible = null, developerInstallButtonContent = null;
+        let developerTapCount = 0, developerLastTapAt = 0, developerOptionsEnabled = false, developerBroadcastPreviewActive = false, developerUpdateSimulationActive = false, developerUpdateStatusBefore = null, developerUpdateNotificationWasVisible = null, developerUpdateTitleBefore = null, developerUpdateHeaderBefore = null;
         let developerUpdateScheduleBefore=null,developerUpdatePhase='',developerUpdateTarget=null,developerRuntimePromise=null;
         window.__dashboardDeveloperOptionsEnabled=()=>developerOptionsEnabled;
         function getDeveloperNow() { return developerClockOverride ? new Date(developerClockOverride.timestamp + Date.now() - developerClockOverride.startedAt) : new Date(); }
@@ -4819,15 +4845,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(updateNotificationHeader&&developerUpdateTitleBefore!==null) updateNotificationHeader.title=developerUpdateTitleBefore;
             const header=updateNotificationHeader?.querySelector('.font-semibold');
             if(header&&developerUpdateHeaderBefore!==null) header.textContent=developerUpdateHeaderBefore;
-            const installButton=document.getElementById('install-update-btn');
-            if(installButton&&developerInstallButtonWasVisible!==null) {
-                installButton.classList.toggle('hidden',!developerInstallButtonWasVisible);
-                if(developerInstallButtonContent!==null) installButton.innerHTML=developerInstallButtonContent;
-            }
             const updateStatus=document.getElementById('update-status-text');
             if(updateStatus&&developerUpdateStatusBefore!==null) updateStatus.innerHTML=developerUpdateStatusBefore;
-            developerUpdateSimulationActive=false; developerUpdateStatusBefore=null; developerUpdateNotificationWasVisible=null; developerUpdateTitleBefore=null; developerUpdateHeaderBefore=null; developerInstallButtonWasVisible=null; developerInstallButtonContent=null;
-            developerUpdateScheduleBefore=null;developerUpdateTarget=null;developerUpdatePhase='';
+            developerUpdateSimulationActive=false; developerUpdateStatusBefore=null; developerUpdateNotificationWasVisible=null; developerUpdateTitleBefore=null; developerUpdateHeaderBefore=null;
+            developerUpdateScheduleBefore=null;developerUpdateTarget=null;developerUpdatePhase='';renderUpdateAction(detectedUpdateRelease);
             if(prior&&isAutoUpdateEnabled())scheduleAutoUpdate(prior.version,prior.build,{dueAt:prior.dueAt});
             refreshUpdateNotificationActions();
         }
@@ -4841,15 +4862,14 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             developerUpdateScheduleBefore=scheduledUpdateVersion&&!autoUpdateSimulation?{version:parts.shift(),build:parts.join('|'),dueAt:autoUpdateDueAt}:null;
             developerUpdateNotificationWasVisible=!updateNotification.classList.contains('hidden');developerUpdateTitleBefore=updateNotificationHeader.title;
             developerUpdateHeaderBefore=updateNotificationHeader.querySelector('.font-semibold')?.textContent||'';
-            const install=document.getElementById('install-update-btn');developerInstallButtonWasVisible=!install.classList.contains('hidden');developerInstallButtonContent=install.innerHTML;
             developerUpdateStatusBefore=document.getElementById('update-status-text').innerHTML;
-            cancelScheduledAutoUpdate();updateCheckGeneration++;developerUpdateSimulationActive=true;developerUpdateTarget={version,build};developerUpdatePhase='detected';
+            cancelScheduledAutoUpdate();updateCheckGeneration++;developerUpdateSimulationActive=true;developerUpdateTarget={version,build,highlights:(document.getElementById('dev-update-highlights')?.value||'업데이트 버튼 통합\n새 버전의 주요 변경점 표시').split(/\r?\n/).map(value=>value.trim().slice(0,220)).filter(Boolean).slice(0,4)};developerUpdatePhase='detected';
             const generation=updateCheckGeneration,delayMs=Number(document.getElementById('dev-update-delay').value)*1000;
             await checkForUpdates(false,{remote:developerUpdateTarget,force,delayMs});
             if(!developerUpdateSimulationActive||generation!==updateCheckGeneration)return;
             const local={version:document.getElementById('app-version-text').dataset.version,build:document.getElementById('app-build-number').dataset.build};
             if(!releaseUpdateAvailable(local,developerUpdateTarget)){developerUpdatePhase='current';output.textContent='비교 결과: 새 버전·새 빌드가 없어 강제 업데이트를 예약하지 않았습니다.';return;}
-            install.textContent='시험: 지금 적용';
+            renderUpdateAction(developerUpdateTarget);
             output.textContent=force?`${releaseLabel(version,build)} · ${delayMs/1000}초 강제 적용 카운트다운 시험 중`:`${releaseLabel(version,build)} 업데이트 감지 시험 중 · 설치 버튼으로 적용 흐름 확인`;
             window.ADKDiagnostics?.record('update',output.textContent);
         }
@@ -6789,7 +6809,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         if(!notification||notification.updateActionTaken||!updateNotificationReleaseAvailable(notification.updateRelease)){
             refreshUpdateNotificationActions();return;
         }
-        const control=document.getElementById(action==='install'?'install-update-btn':'remind-later-btn');
+        const control=document.getElementById(action==='install'?'manual-check-update-btn':'remind-later-btn');
         if(!['install','later'].includes(action)||!control)return;
         notification.updateActionTaken=true;notification.read=true;
         updateNotificationContent(notification);
@@ -9662,7 +9682,6 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 #update-view>.glass-card{flex:0 0 auto;margin-top:auto;padding:8px 0 10px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #update-view .update-illustration,#update-view .update-status-spacer,#update-view #view-release-notes-btn{display:none!important}
 #update-view #manual-check-update-btn{width:min(460px,90%)!important;min-height:68px;margin:0 auto;border:0!important;border-radius:999px!important;background:#a7b0a8!important;color:#fff!important;font-size:clamp(18px,2.5vw,25px)!important;font-weight:750!important;box-shadow:none!important}
-#update-view #install-update-btn{width:min(460px,90%)!important;min-height:58px;margin:12px auto 0!important;border-radius:999px!important}
 #update-view .update-settings-popup{background:radial-gradient(ellipse at 50% 8%,rgba(76,67,171,.22),transparent 58%),var(--settings-card)!important}
 #update-view .update-release-menu-item{margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
 #update-view .update-release-menu-item #view-release-notes-btn{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;min-height:48px;border-radius:999px!important;background:var(--settings-card-2)!important;color:var(--settings-text)!important}
@@ -10556,6 +10575,15 @@ body.bg-darken #settings-modal::before,body.bg-darken #settings-modal .glass-sec
 
 
 
+<style id="update-release-summary-style">
+#update-view:has(#update-release-summary:not([hidden])) .update-version-hero{min-height:clamp(160px,32vh,360px)}
+#update-view #update-release-summary{width:min(600px,90%);margin:0 auto 18px!important;text-align:left;box-sizing:border-box}
+#settings-modal #update-release-summary h5{margin:0 0 10px;font-size:17px;font-weight:700;color:var(--settings-text)!important}
+#settings-modal #update-release-summary ul{margin:0;padding-left:1.25em;list-style:disc;font-size:14px;line-height:1.7}
+#settings-modal #update-release-summary li,#settings-modal #update-release-summary p{color:var(--settings-muted)!important;overflow-wrap:anywhere}
+#update-release-summary li+li{margin-top:3px}#update-release-summary p{font-size:14px;line-height:1.6;margin:0}
+@media(max-width:720px){#update-view:has(#update-release-summary:not([hidden])) .update-version-hero{min-height:140px}#update-view #update-release-summary{width:90%;margin-bottom:14px!important}#settings-modal #update-release-summary ul{font-size:13px}}
+</style>
 <style id="ambient-air-quality-style">
 #ambient-weather{position:fixed;left:calc(var(--safe-left,0px) + 1.5rem);bottom:calc(var(--safe-bottom,0px) + 1.25rem);z-index:49;display:flex;align-items:center;gap:clamp(12px,1.2vw,20px);max-width:calc(50vw - var(--safe-left,0px) - 150px);font-family:Pretendard,system-ui;color:#fff;text-shadow:0 2px 8px #0009}
 :root #ambient-weather>#simple-weather-temperature{position:static!important;inset:auto!important;flex-shrink:0}

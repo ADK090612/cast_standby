@@ -21,6 +21,22 @@ for(const [id,attribute] of [['app-version-text','version'],['app-build-number',
   if(!value)throw Error('Application release metadata missing: '+id);
   synced=synced.replace(new RegExp('(<p id="'+id+'" data-'+attribute+'=")[^"]+(">)[^<]*(</p>)'),(_all,start,middle,end)=>start+value+middle+value+end);
 }
+const appVersion=app.match(/id="app-version-text"[^>]*data-version="([^"]+)"/)?.[1];
+const appBuild=app.match(/id="app-build-number"[^>]*data-build="([^"]+)"/)?.[1];
+const escapedVersion=appVersion.replace(/\./g,'\\.');
+const releaseBlock=app.match(new RegExp('<!--\\s*release-v'+escapedVersion+'-start\\s*-->([\\s\\S]*?)<!--\\s*release-v'+escapedVersion+'-end\\s*-->'))?.[1];
+if(!releaseBlock)throw Error('Release notes missing for the current application version');
+const decode=text=>text.replace(/&(?:amp|lt|gt|quot|apos|nbsp|#\d+|#x[\da-f]+);/gi,entity=>{
+  const named={'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&apos;':"'",'&nbsp;':' '};
+  if(named[entity.toLowerCase()])return named[entity.toLowerCase()];
+  const value=entity.slice(2,-1),code=value[0].toLowerCase()==='x'?parseInt(value.slice(1),16):Number(value);
+  return Number.isInteger(code)&&code>=0&&code<=0x10ffff?String.fromCodePoint(code):'\ufffd';
+});
+const highlights=[...releaseBlock.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map(match=>decode(match[1].replace(/<[^>]*>/g,'')).replace(/\s+/g,' ').trim().slice(0,220)).filter(Boolean).slice(0,4);
+const summary=JSON.stringify({version:appVersion,build:appBuild,kernel:{version:kernel.version,build:kernel.build},highlights}).replace(/[<>&]/g,character=>({'<':'\\u003c','>':'\\u003e','&':'\\u0026'}[character]));
+const tag='<script id="adk-release-summary" type="application/json">'+summary+'</script>';
+if(/<script\b[^>]*id="adk-release-summary"[^>]*>[\s\S]*?<\/script>/.test(synced))synced=synced.replace(/<script\b[^>]*id="adk-release-summary"[^>]*>[\s\S]*?<\/script>/,()=>tag);
+else synced=synced.replace('<script src="./adk-shell.js">',()=>tag+'\n<script src="./adk-shell.js">');
 if(synced!==entry)await writeFile(path.join(root,'index.html'),synced);
 const listName='adk-assets/resource-list.js',packageName='adk-package-data.js';
 const source=await readFile(path.join(root,listName),'utf8');

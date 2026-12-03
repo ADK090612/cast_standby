@@ -44,7 +44,7 @@ test('update actions invoke the existing controls once and dismiss only their ow
       dismissNotification:id=>dismissed.push(id),refreshUpdateNotificationActions(){}};
     vm.createContext(context);vm.runInContext(functionSource('runUpdateNotificationAction'),context);
     context.runUpdateNotificationAction('update-1',action);context.runUpdateNotificationAction('update-1',action);
-    assert.deepEqual(clicked,[action==='install'?'install-update-btn':'remind-later-btn']);assert.deepEqual(dismissed,['update-1']);assert.deepEqual(refreshed,['update-1']);
+    assert.deepEqual(clicked,[action==='install'?'manual-check-update-btn':'remind-later-btn']);assert.deepEqual(dismissed,['update-1']);assert.deepEqual(refreshed,['update-1']);
     assert.equal(notification.read,true);assert.equal(context.appNotifications[1].read,false);
   }
 });
