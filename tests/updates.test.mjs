@@ -50,7 +50,7 @@ function checkController({remote=remoteMarkup(),auto=true,snooze='0',offline=fal
 test('a newer build takes the existing manual install and auto-update route',async()=>{
   const c=checkController();await c.context.checkForUpdates(true);
   assert.equal(c.nodes.get('manual-check-update-btn').dataset.updateAction,'install');assert.equal(c.scheduled.length,1);assert.deepEqual(c.scheduled[0],['2.8.0','Ko-Kr-Daeryun-hs-v.2.8.0-5']);
-  assert.ok(c.notifications[0].message.includes('2.8.0-5'));assert.ok(c.notifications[0].message.includes('1시간'));assert.ok(c.nodes.get('update-status-text').textContent.includes('빌드'));
+  assert.ok(c.notifications[0].message.includes('2.8.0-5'));assert.ok(c.notifications[0].message.includes('10분'));assert.ok(c.nodes.get('update-status-text').textContent.includes('빌드'));
   assert.equal(c.notifications[0].settingsView,'update');assert.deepEqual(JSON.parse(JSON.stringify(c.notifications[0].updateRelease)),{version:'2.8.0',build:'Ko-Kr-Daeryun-hs-v.2.8.0-5',simulation:false});
 });
 
@@ -127,7 +127,7 @@ test('network failure reports a five-second notice without offering a fabricated
 
 test('auto-update identity includes the build and coalesces repeated checks',()=>{
   let nextId=0;const timers=new Map();
-  const context={scheduledUpdateVersion:'',autoUpdateDueAt:0,autoUpdateCountdownId:null,autoUpdateReloadId:null,autoUpdateGeneration:0,autoUpdateSimulation:false,autoUpdateDuration:3600000,document:{getElementById:()=>null},AUTO_UPDATE_DELAY:3600000,isAutoUpdateEnabled:()=>true,
+  const context={scheduledUpdateVersion:'',autoUpdateDueAt:0,autoUpdateCountdownId:null,autoUpdateReloadId:null,autoUpdateGeneration:0,autoUpdateSimulation:false,autoUpdateDuration:autoUpdateDelay,document:{getElementById:()=>null},AUTO_UPDATE_DELAY:autoUpdateDelay,isAutoUpdateEnabled:()=>true,
     cancelScheduledAutoUpdate(){timers.clear();},updateAutoUpdateCountdown(){},setInterval(fn,delay){const id=++nextId;timers.set(id,{fn,delay});return id;},setTimeout(fn,delay){const id=++nextId;timers.set(id,{fn,delay});return id;}};
   vm.createContext(context);vm.runInContext(source('isHostedUpdateBlocked')+source('stopHostedAutoUpdate')+source('releaseLabel')+source('scheduleAutoUpdate'),context);
   context.scheduleAutoUpdate('2.8.0','build-5');const first=nextId;context.scheduleAutoUpdate('2.8.0','build-5');assert.equal(nextId,first);assert.equal(timers.size,2);
@@ -167,10 +167,12 @@ test('update notification controls match the detected release and simulation sta
   c.context.developerUpdatePhase='preparing';assert.equal(c.context.updateNotificationReleaseAvailable(simulated),false);
 });
 
+const autoUpdateDelay=vm.runInNewContext(html.match(/const AUTO_UPDATE_DELAY = ([^;]+);/)[1]);
+
 function scheduler({auto=false}={}){
   let now=1000,next=0,reloads=0;const timers=new Map(),nodes=new Map(),installations=[];
   function node(){const classes=new Set();return {textContent:'',disabled:false,style:{},classList:{add:(...x)=>x.forEach(y=>classes.add(y)),remove:(...x)=>x.forEach(y=>classes.delete(y)),contains:x=>classes.has(x)},querySelector(){return node();}};}
-  const c={scheduledUpdateVersion:'',autoUpdateDueAt:0,autoUpdateCountdownId:null,autoUpdateReloadId:null,autoUpdateFinalizeId:null,autoUpdateDuration:3600000,autoUpdateSimulation:false,autoUpdateGeneration:0,AUTO_UPDATE_DELAY:3600000,
+  const c={scheduledUpdateVersion:'',autoUpdateDueAt:0,autoUpdateCountdownId:null,autoUpdateReloadId:null,autoUpdateFinalizeId:null,autoUpdateDuration:autoUpdateDelay,autoUpdateSimulation:false,autoUpdateGeneration:0,AUTO_UPDATE_DELAY:autoUpdateDelay,
     developerUpdateSimulationActive:true,developerOptionsEnabled:true,developerUpdatePhase:'',startUpdateInstallation(options={}){installations.push(options);},isAutoUpdateEnabled:()=>auto,Date:class extends Date{static now(){return now;}},document:{getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);}},updateNotification:node(),updateNotificationHeader:node(),window:{location:{reload(){reloads++;}}},
     setTimeout(fn,ms){const id=++next;timers.set(id,{fn,at:now+ms});return id;},clearTimeout:id=>timers.delete(id),setInterval(fn,ms){const id=++next;timers.set(id,{fn,at:now+ms,interval:ms});return id;},clearInterval:id=>timers.delete(id)};
   vm.createContext(c);vm.runInContext(['isHostedUpdateBlocked','stopHostedAutoUpdate','releaseLabel','updateAutoUpdateCountdown','clearAutoUpdateCountdown','cancelScheduledAutoUpdate','scheduleAutoUpdate','beginScheduledUpdate'].map(source).join('\n'),c);
@@ -190,8 +192,8 @@ test('cancelling a countdown never starts the installer',()=>{
   const s=scheduler();s.c.scheduleAutoUpdate('99.0.0','test',{simulation:true,delayMs:1000});s.tick(500);s.c.cancelScheduledAutoUpdate();
   s.tick(5000);assert.equal(s.timers.size,0);assert.equal(s.installations.length,0);assert.equal(s.reloads,0);assert.equal(s.c.autoUpdateDueAt,0);
 });
-test('normal automatic update keeps its one-hour wait and uses the unified installer',()=>{
-  const s=scheduler({auto:true});s.c.scheduleAutoUpdate('99.0.0','real');s.tick(3599999);assert.equal(s.installations.length,0);s.tick(1);assert.equal(s.timers.size,0);assert.equal(s.installations.length,1);assert.equal(s.installations[0].simulation,undefined);
+test('normal automatic update waits exactly ten minutes, shows matching progress and uses the unified installer',()=>{
+  const s=scheduler({auto:true});assert.equal(autoUpdateDelay,600000);s.c.scheduleAutoUpdate('99.0.0','real');assert.equal(s.nodes.get('update-notification-remaining').textContent,'10:00');s.tick(300000);assert.equal(s.nodes.get('update-notification-remaining').textContent,'05:00');assert.equal(s.nodes.get('update-notification-fill').style.width,'50%');s.tick(299999);assert.equal(s.installations.length,0);s.tick(1);assert.equal(s.timers.size,0);assert.equal(s.installations.length,1);assert.equal(s.installations[0].simulation,undefined);
 });
 test('a restored real deadline retains its remaining duration',()=>{
   const s=scheduler({auto:true});s.c.scheduleAutoUpdate('99.0.0','real',{dueAt:6000});s.tick(4999);assert.equal(s.installations.length,0);s.tick(1);assert.equal(s.installations.length,1);

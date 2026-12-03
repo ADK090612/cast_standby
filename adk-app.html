@@ -995,7 +995,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 <span class="font-semibold text-sm whitespace-nowrap">업데이트 준비 중...</span>
                 <span class="region-loader-dots update-notification-loader" aria-hidden="true"><span class="region-loader-dot"></span><span class="region-loader-dot"></span><span class="region-loader-dot"></span><span class="region-loader-dot"></span></span>
             </div>
-            <div id="update-notification-progress" class="operation-progress hidden shrink-0" role="status" aria-live="polite"><div id="update-notification-time" class="operation-progress-time"><span>강제 업데이트까지 남은 시간</span><span id="update-notification-remaining" class="operation-progress-value">60:00</span></div><div id="update-notification-track" class="operation-progress-track"><span id="update-notification-fill" class="operation-progress-fill"></span></div></div>
+            <div id="update-notification-progress" class="operation-progress hidden shrink-0" role="status" aria-live="polite"><div id="update-notification-time" class="operation-progress-time"><span>강제 업데이트까지 남은 시간</span><span id="update-notification-remaining" class="operation-progress-value">10:00</span></div><div id="update-notification-track" class="operation-progress-track"><span id="update-notification-fill" class="operation-progress-fill"></span></div></div>
             <div class="flex justify-center gap-2 mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 delay-100 w-full">
                 <button id="go-to-update-btn" class="flex-1 bg-white/20 hover:bg-white/30 text-white text-xs py-1.5 px-2 rounded-full transition-colors whitespace-nowrap">업데이트로 이동</button>
                 <button id="remind-later-btn" class="flex-1 bg-black/20 hover:bg-black/30 text-white text-xs py-1.5 px-2 rounded-full transition-colors whitespace-nowrap">나중에 다시 알림</button>
@@ -1278,7 +1278,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
                                 <!-- release-v2.9.3-start -->
-<div><h5 class="font-bold text-blue-300 text-lg">v2.9.3</h5><p class="text-xs text-gray-400 mt-1">2026.12.03 · 빌드 Ko-Kr-Daeryun-hs-v.2.9.3-2</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>급식 종료 후 대중교통 전환·직접 시각 지정·함께 표시 설정 추가</li><li>대구·경산 버스 노선별 색상·도착 시간 색상과 2개씩 10초 순환</li><li>담티역 문양·영남대 방면 다음 열차 2개와 분:초 남은 시간 제공</li><li>파일 실행 버스 조회·실패 재시도·설정 전환 후 갱신 지연 수정</li></ul></div>
+<div><h5 class="font-bold text-blue-300 text-lg">v2.9.3</h5><p class="text-xs text-gray-400 mt-1">2026.12.03 · 빌드 Ko-Kr-Daeryun-hs-v.2.9.3-3</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>급식·대중교통 시간 전환 및 표시 중인 박스에만 비·눈 효과 적용</li><li>대구·경산 버스 노선별 색상·도착 시간 색상과 2개씩 10초 순환</li><li>담티역 문양·영남대 방면 다음 열차 2개와 분:초 남은 시간 제공</li><li>버스 조회 실패 복구·갱신 지연 수정·강제 업데이트 대기 10분</li></ul></div>
 <!-- release-v2.9.3-end -->
                                 <!-- release-v2.9.2-start -->
                                 <div><h5 class="font-bold text-blue-300 text-lg">v2.9.2</h5><p class="text-xs text-gray-400 mt-1">2026.12.03 · 빌드 Ko-Kr-Daeryun-hs-v.2.9.2-3</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>우측 상단에 에어코리아 미세먼지·초미세먼지 농도와 등급 표시</li><li>대기질 15분 갱신·오프라인 저장·온라인 복귀 재조회</li><li>정보 탭에 법적 정보 및 라이선스 바로가기와 API 출처 추가</li><li>업데이트 버튼 통합·새 버전 주요 변경점 표시 및 패키지 갱신</li></ul></div>
@@ -2012,7 +2012,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
                                     <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="2.9.3">2.9.3</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.9.3-2">Ko-Kr-Daeryun-hs-v.2.9.3-2</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.2.9.3-3">Ko-Kr-Daeryun-hs-v.2.9.3-3</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -2063,7 +2063,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <!-- weather-diagnostics-card-end -->
                             <section class="glass-section p-4 space-y-3">
                                 <h5 class="font-semibold">업데이트·강제 적용 시뮬레이션</h5>
-                                <div class="flex flex-wrap gap-3"><label class="flex-1 text-sm space-y-1">가상 최신 버전<input id="dev-update-version" class="glass-input w-full" value="99.0.0"></label><label class="flex-1 text-sm space-y-1">가상 빌드 번호<input id="dev-update-build" class="glass-input w-full" placeholder="비우면 버전만 비교"></label><label class="text-sm space-y-1">강제 적용 대기<select id="dev-update-delay" class="glass-input w-full"><option value="10">10초</option><option value="60">1분</option><option value="3600">1시간</option></select></label></div>
+                                <div class="flex flex-wrap gap-3"><label class="flex-1 text-sm space-y-1">가상 최신 버전<input id="dev-update-version" class="glass-input w-full" value="99.0.0"></label><label class="flex-1 text-sm space-y-1">가상 빌드 번호<input id="dev-update-build" class="glass-input w-full" placeholder="비우면 버전만 비교"></label><label class="text-sm space-y-1">강제 적용 대기<select id="dev-update-delay" class="glass-input w-full"><option value="10">10초</option><option value="60">1분</option><option value="600">10분</option></select></label></div>
                                 <label class="block text-sm space-y-1">주요 변경점 · 한 줄에 하나, 최대 4개<textarea id="dev-update-highlights" class="glass-input w-full" rows="3">업데이트 버튼 통합
 새 버전의 주요 변경점 표시</textarea></label>
                                 <div class="flex flex-wrap gap-2"><button type="button" id="dev-update-next-build" class="glass-button">현재 버전·다음 빌드 채우기</button><button type="button" id="dev-show-update" class="glass-button">업데이트 감지 시험</button><button type="button" id="dev-force-update" class="glass-button">강제 업데이트 시험</button><button type="button" id="dev-update-expire" class="glass-button" disabled>남은 시간 건너뛰기</button><button type="button" id="dev-hide-update" class="glass-button">시험 취소</button></div>
@@ -3045,7 +3045,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         const UPDATE_URL = 'https://adk090612.github.io/cast_standby/';
         const REPO_URL = 'https://github.com/adk090612/cast_standby';
         const AUTO_UPDATE_INTERVAL = 5 * 60 * 1000;
-        const AUTO_UPDATE_DELAY = 60 * 60 * 1000;
+        const AUTO_UPDATE_DELAY = 10 * 60 * 1000;
         const autoUpdateToggle = document.getElementById('auto-update-toggle');
         window.ADKUpdate={install:startUpdateInstallation,isBlocked:isHostedUpdateBlocked};
         let autoUpdateIntervalId = null,updateCheckRequest=null;
@@ -3279,14 +3279,14 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     if (automatic){if(simulation)scheduleAutoUpdate(remoteVersion,remoteBuild,{simulation:true,delayMs:simulation.delayMs});else scheduleAutoUpdate(remoteVersion,remoteBuild);}
                     const headerText = updateNotificationHeader?.querySelector('.font-semibold');
                     if (headerText) headerText.textContent = '업데이트 준비 중...';
-                    if (updateNotificationHeader) updateNotificationHeader.title = simulation?`시험: ${remoteLabel}${automatic?' · 강제 적용 카운트다운':''}`:automatic ? `${remoteLabel} 업데이트가 있습니다. 1시간 뒤 자동 새로고침됩니다.` : `${remoteLabel} 업데이트가 있습니다.`;
+                    if (updateNotificationHeader) updateNotificationHeader.title = simulation?`시험: ${remoteLabel}${automatic?' · 강제 적용 카운트다운':''}`:automatic ? `${remoteLabel} 업데이트가 있습니다. 10분 뒤 자동 새로고침됩니다.` : `${remoteLabel} 업데이트가 있습니다.`;
                     const updateStatus = document.getElementById('update-status-text');
-                    if (updateStatus && automatic) updateStatus.textContent = simulation?`시험: ${remoteLabel} · ${Math.round(simulation.delayMs/1000)}초 뒤 강제 적용 흐름을 실행합니다.`:`새로운 업데이트(${remoteLabel})가 있습니다. 설치하지 않으면 1시간 뒤 자동으로 새로고침됩니다.`;
+                    if (updateStatus && automatic) updateStatus.textContent = simulation?`시험: ${remoteLabel} · ${Math.round(simulation.delayMs/1000)}초 뒤 강제 적용 흐름을 실행합니다.`:`새로운 업데이트(${remoteLabel})가 있습니다. 설치하지 않으면 10분 뒤 자동으로 새로고침됩니다.`;
                     if (!manual) {
                         updateNotification.classList.remove('hidden');
                         updateNotification.classList.add('flex');
                     }
-                    const notice=simulation?`시험: ${remoteLabel} 업데이트를 감지했습니다. ${automatic?Math.round(simulation.delayMs/1000)+'초 뒤 적용 흐름을 시험합니다.':'지금 설치 버튼으로 적용 흐름을 시험할 수 있습니다.'}`:automatic?`새로운 업데이트(${remoteLabel})가 발견되었습니다. 설치하지 않으면 1시간 뒤 자동으로 새로고침됩니다.`:`새로운 업데이트(${remoteLabel})가 발견되었습니다. 설치 버튼을 눌러주세요.`;
+                    const notice=simulation?`시험: ${remoteLabel} 업데이트를 감지했습니다. ${automatic?Math.round(simulation.delayMs/1000)+'초 뒤 적용 흐름을 시험합니다.':'지금 설치 버튼으로 적용 흐름을 시험할 수 있습니다.'}`:automatic?`새로운 업데이트(${remoteLabel})가 발견되었습니다. 설치하지 않으면 10분 뒤 자동으로 새로고침됩니다.`:`새로운 업데이트(${remoteLabel})가 발견되었습니다. 설치 버튼을 눌러주세요.`;
                     addCustomNotification('update','업데이트 안내',notice,REPO_URL,'update',{updateRelease:{version:remoteVersion,build:remoteBuild,kernel:remote.kernel,simulation:!!simulation}});
                     refreshUpdateNotificationActions();
                 } else {
@@ -7069,7 +7069,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
   let cloudCoverageSignature='', precipitationProfileCache=null;
   let lastBackdropAt=0,lastAtmosphereAt=0,lastCelestialAt=0,backdropSignature='',atmosphereSignature='';
   let snowAtlas=null,snowAtlasKey='';
-  let infoCardSurfacesDirty=true,lastInfoCardScan=0,surfaceIndexDirty=true;
+  let infoCardSurfacesDirty=true,lastInfoCardScan=0,surfaceIndexDirty=true,lastSurfaceLayout='';
   const surfacesByKey=new Map(),surfaceBuckets=new Map(),surfaceBucketWidth=128;
   let weatherWorkScale=1,averageFrameCost=0,lastBudgetUpdate=0,starsPainted=false,cloudsPainted=false;
   let lastCelestialSignature='';
@@ -8146,19 +8146,30 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       }
     }
   }
+  function weatherCardSurface(element) {
+    // Hidden replacement cards retain their layout size; they must not catch precipitation.
+    if(!element||element.hidden||!element.offsetWidth||!element.offsetHeight)return null;
+    const style=getComputedStyle(element);
+    if(style.display==='none'||style.visibility==='hidden'||style.visibility==='collapse'||Number(style.opacity)<=.03)return null;
+    const rect=element.getBoundingClientRect();
+    if(rect.width<=0||rect.height<=0||rect.bottom<=0||rect.top>=height||rect.right<=0||rect.left>=width)return null;
+    return {x:rect.left,y:rect.top,w:rect.width,h:rect.height,id:element.id||element.className,element,radius:parseFloat(style.borderTopLeftRadius)||0};
+  }
   function scanSurfaces(now) {
     scanBottomPill();
     scanInfoCardSurfaces(now);
-    if(now-lastShelfScan<600){indexSurfaces();return;}lastShelfScan=now;surfaceIndexDirty=true;
+    const root=document.documentElement,layout=[root.dataset.theme,root.dataset.weatherDesign,root.dataset.transitLayout,width,height].join(':');
+    if(now-lastShelfScan<600&&layout===lastSurfaceLayout){indexSurfaces();return;}lastShelfScan=now;lastSurfaceLayout=layout;surfaceIndexDirty=true;
     const foregroundSurfaces=shelves.filter(surface=>isForegroundSurface(surfaceKey(surface)));
     if(document.documentElement.dataset.theme==='weather'&&document.documentElement.dataset.weatherDesign==='simple') {
-      const card=document.getElementById('simple-meal');
-      if(card&&card.offsetWidth&&card.offsetHeight&&getComputedStyle(card).display!=='none') { const r=card.getBoundingClientRect(),style=getComputedStyle(card); shelves=[{x:r.left,y:r.top,w:r.width,h:r.height,id:card.id,element:card,radius:parseFloat(style.borderTopLeftRadius)||0}]; } else shelves=[];
+      const meal=weatherCardSurface(document.getElementById('simple-meal')),transit=weatherCardSurface(document.getElementById('transit-info'));
+      shelves=[meal,transit].filter(Boolean);
       shelves.push(...foregroundSurfaces);
       const activeKeys=new Set(shelves.map(surfaceKey));
       for(const [key] of snowBeds) if(!activeKeys.has(key)) snowBeds.delete(key);
       snowPatches=snowPatches.filter(patch=>!patch.surfaceKey||activeKeys.has(patch.surfaceKey));
       snowClumps=snowClumps.filter(clump=>activeKeys.has(clump.source));
+      splashes=splashes.filter(splash=>!splash.surfaceKey||activeKeys.has(splash.surfaceKey));
       beads=beads.filter(bead=>{const keep=activeKeys.has(bead.surfaceKey);if(!keep)removeWaterLens(bead);return keep;});
       indexSurfaces();
       return;
@@ -8172,14 +8183,15 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     const regularCentralCard=centralCards.filter(el=>{if(!el.offsetWidth||!el.offsetHeight||el.closest('#settings-modal'))return false;const style=getComputedStyle(el);return style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity)>.03;})
       .sort((a,b)=>{const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect(),ac=Math.hypot(ar.x+ar.width/2-width/2,ar.y+ar.height/2-height/2),bc=Math.hypot(br.x+br.width/2-width/2,br.y+br.height/2-height/2);return (ac-bc)||((br.width*br.height)-(ar.width*ar.height));})[0];
     const simpleMeal=document.documentElement.dataset.weatherDesign==='simple'?document.getElementById('simple-meal'):null;
-    const centralCard=simpleMeal&&simpleMeal.offsetWidth&&simpleMeal.offsetHeight?simpleMeal:regularCentralCard;
-    const primarySurfaces=[];
-    if(centralCard) { const r=centralCard.getBoundingClientRect(); if(r.y>-120&&r.y<height&&r.width>28) { const style=getComputedStyle(centralCard); primarySurfaces.push({x:r.left,y:r.top,w:r.width,h:r.height,id:centralCard.id||centralCard.className,element:centralCard,radius:parseFloat(style.borderTopLeftRadius)||0}); } }
+    const centralSurface=weatherCardSurface(simpleMeal)||weatherCardSurface(regularCentralCard);
+    const transitSurface=root.dataset.theme==='weather'?weatherCardSurface(document.getElementById('transit-info')):null;
+    const primarySurfaces=[centralSurface,transitSurface].filter(Boolean);
     shelves = [...primarySurfaces,...foregroundSurfaces];
     const activeKeys=new Set(shelves.map(surfaceKey));
     for(const [key] of snowBeds) if(!activeKeys.has(key)) snowBeds.delete(key);
     snowPatches=snowPatches.filter(patch=>!patch.surfaceKey||activeKeys.has(patch.surfaceKey));
     snowClumps=snowClumps.filter(clump=>activeKeys.has(clump.source));
+    splashes=splashes.filter(splash=>!splash.surfaceKey||activeKeys.has(splash.surfaceKey));
     beads=beads.filter(bead=>{const keep=activeKeys.has(bead.surfaceKey);if(!keep)removeWaterLens(bead);return keep;});
     indexSurfaces();
   }
