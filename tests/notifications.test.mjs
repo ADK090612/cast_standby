@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const html=await readFile(new URL('../adk-app.html',import.meta.url),'utf8');
 function functionSource(name) {
   const start=html.indexOf('    function '+name+'(');
   const end=html.indexOf('\n    function ',start+10);
@@ -44,7 +44,7 @@ test('update actions invoke the existing controls once and dismiss only their ow
       dismissNotification:id=>dismissed.push(id),refreshUpdateNotificationActions(){}};
     vm.createContext(context);vm.runInContext(functionSource('runUpdateNotificationAction'),context);
     context.runUpdateNotificationAction('update-1',action);context.runUpdateNotificationAction('update-1',action);
-    assert.deepEqual(clicked,[action==='install'?'install-update-btn':'remind-later-btn']);assert.deepEqual(dismissed,['update-1']);assert.deepEqual(refreshed,['update-1']);
+    assert.deepEqual(clicked,[action==='install'?'manual-check-update-btn':'remind-later-btn']);assert.deepEqual(dismissed,['update-1']);assert.deepEqual(refreshed,['update-1']);
     assert.equal(notification.read,true);assert.equal(context.appNotifications[1].read,false);
   }
 });
@@ -67,6 +67,12 @@ test('a new alert previews only itself and starts its exit after three seconds',
   tick(2999);assert.equal(pill.hidden,false);tick(1);assert.equal(pill.hidden,false);assert.ok(pill.classList.contains('notification-preview-closing'));assert.equal(pill.inert,true);
   tick(419);assert.equal(pill.hidden,false);tick(1);assert.equal(pill.hidden,true);
   assert.equal(c.appNotifications.length,2,'Preview timeout must retain notification history');
+});
+
+test('an update failure preview remains for five seconds and repeated failures can be shown again',()=>{
+  const {context:c,tick,pill}=controller({reduced:true});const options={previewDurationMs:5000};
+  c.addCustomNotification('update','업데이트 실패','다시 확인해 주세요.',undefined,'update',options);tick(4999);assert.equal(pill.hidden,false);tick(1);assert.equal(pill.hidden,true);
+  c.addCustomNotification('update','업데이트 실패','다시 확인해 주세요.',undefined,'update',options);assert.equal(c.appNotifications.length,1);assert.equal(pill.hidden,false);tick(4999);assert.equal(pill.hidden,false);tick(1);assert.equal(pill.hidden,true);
 });
 test('an older preview timeout cannot hide a newer alert',()=>{
   const {context:c,tick,pill,message}=controller();

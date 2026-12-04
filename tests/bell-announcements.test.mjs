@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const html=await readFile(new URL('../adk-app.html',import.meta.url),'utf8');
 function source(start,end){const a=html.indexOf(start),b=html.indexOf(end,a+start.length);assert.ok(a>=0&&b>a);return html.slice(a,b);}
 const scheduleSource=source('        function makeBellEvent(', '        function loadBroadcastMessages(');
 
@@ -41,6 +41,29 @@ function controller(hour,minute){
   const tick=ms=>{const target=elapsed+ms;while(true){const due=[...timers].filter(([,t])=>t.at<=target).sort((a,b)=>a[1].at-b[1].at)[0];if(!due)break;timers.delete(due[0]);elapsed=due[1].at;due[1].fn();}elapsed=target;};
   return {c,tick,timers};
 }
+
+test('grade lunch alerts fire at 12:30 for grade two and 12:40 for grade one',()=>{
+  for(const [hour,minute,grade] of [[12,30,2],[12,40,1]]){
+    const {c}=controller(hour,minute);c.scanBroadcastSchedules();assert.equal(c.broadcastActiveMessage.title,grade+'학년 급식 이동');
+  }
+  for(const [hour,minute] of [[12,50],[13,0]]){const {c}=controller(hour,minute);c.scanBroadcastSchedules();assert.equal(c.broadcastActiveMessage,null);}
+});
+
+test('previous saved lunch defaults migrate without changing other grade or event settings',()=>{
+  const c={};vm.createContext(c);vm.runInContext(scheduleSource,c);const saved=JSON.parse(JSON.stringify(c.defaultBellSchedule()));delete saved.lunchTimesVersion;
+  saved.grades[0].time='13:00';saved.grades[1].time='12:50';saved.grades[0].event.displayMinutes=7;saved.grades[1].event.text='저장한 안내';
+  const normalized=c.normalizeBellSchedule(saved);assert.equal(normalized.grades[0].time,'12:40');assert.equal(normalized.grades[1].time,'12:30');assert.equal(normalized.grades[2].time,'12:20');assert.equal(normalized.lunchTimesVersion,1);
+  for(let i=0;i<3;i++)assert.equal(JSON.stringify(normalized.grades[i].event),JSON.stringify(saved.grades[i].event));
+  assert.equal(JSON.stringify(normalized.periods),JSON.stringify(saved.periods));assert.equal(JSON.stringify(normalized.lunch),JSON.stringify(saved.lunch));
+});
+
+test('custom saved lunch times and subsequent edits survive repeated normalization',()=>{
+  const c={};vm.createContext(c);vm.runInContext(scheduleSource,c);const saved=JSON.parse(JSON.stringify(c.defaultBellSchedule()));delete saved.lunchTimesVersion;
+  saved.grades[0].time='12:45';saved.grades[1].time='12:35';let normalized=c.normalizeBellSchedule(saved);
+  assert.equal(normalized.grades[0].time,'12:45');assert.equal(normalized.grades[1].time,'12:35');
+  normalized.grades[0].time='13:00';normalized.grades[1].time='12:50';normalized=c.normalizeBellSchedule(JSON.parse(JSON.stringify(normalized)));
+  assert.equal(normalized.grades[0].time,'13:00');assert.equal(normalized.grades[1].time,'12:50');
+});
 
 test('a scheduled period start remains visible for exactly 20 seconds and then restores the pill',()=>{
   const {c,tick,timers}=controller(10,30);c.scanBroadcastSchedules();

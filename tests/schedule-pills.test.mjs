@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const html=await readFile(new URL('../adk-app.html',import.meta.url),'utf8');
 const start=html.indexOf('        function stopSimpleSchedulePillEmphasis('),end=html.indexOf('        function updateSimpleSchedulePills(',start);
 const constants=html.match(/^        const SCHEDULE_PILL_PEAK=.*$/m)[0]+'\n'+html.match(/^        const schedulePillMotion=.*$/m)[0];
 function motion(count=3,viewport=1000){
@@ -15,7 +15,7 @@ function motion(count=3,viewport=1000){
   state.track=element();state.query={matches:false};state.viewport=viewport;state.total=count*206+6;
   state.entries=Array.from({length:count},(_,index)=>({element:element(),scale:1-index*.12,width:200,left:6+index*206}));
   const finish=()=>{const animation=state.driver,callback=animation.onfinish;animation.playState='finished';callback();};
-  return {c,state,animations,finish,setEligible:value=>{eligible=value;}};
+  return {c,state,animations,finish,element,setEligible:value=>{eligible=value;}};
 }
 test('schedule emphasis visits every pill from left to right and wraps with one active pill',()=>{
   const h=motion();h.c.syncSimpleSchedulePillMotion();
@@ -57,7 +57,9 @@ test('schedule rebuilding keeps date labels, D-day priority, decreasing scales a
   const renderEnd=html.indexOf('        function updateDdayBanner()',end);vm.createContext(c);vm.runInContext(html.slice(end,renderEnd),c);
   c.updateSimpleSchedulePills(true);
   const pills=Array.from(state.entries,entry=>entry.element);
-  assert.deepEqual(pills.map(pill=>pill.children[0].textContent),['D+1','D-2','12/20','12/21']);
+  assert.deepEqual(pills.map(pill=>pill.children[0].children[0]?.textContent||pill.children[0].textContent),['D+1','D-2','12/20','12/21']);
+  assert.equal(state.entries[2].calendarText.textContent,'12/20');assert.equal(state.entries[2].countdownText.textContent,'D-19');assert.ok(pills[2].title.includes('D-19'));
+  assert.equal(state.entries[3].countdownText.textContent,'D-20');assert.equal(state.entries[1].countdownText,null);
   assert.equal(pills[0].title,'선택한 일정 (D+1)');assert.equal(layouts,1);
   assert.deepEqual(Array.from(state.entries,entry=>Number(entry.scale.toFixed(6))),[1,.88,.76,.64]);
   c.updateSimpleSchedulePills();assert.equal(layouts,1,'Unchanged days do not rebuild or remeasure');
@@ -93,4 +95,16 @@ test('a smaller pill creates enough space on both sides to grow to the common pe
   assert.equal(translation(active),6);
   assert.ok(Math.abs(translation(follower)-growth-12)<1e-10);
   assert.equal(h.state.entries[1].left-h.state.entries[0].left-h.state.entries[0].width,6,'Baseline spacing stays compact');
+});
+
+test('calendar and remaining days crossfade on the same timeline as growth, hold and shrink',()=>{
+  const h=motion(),item=h.state.entries[0];item.calendarText=h.element();item.countdownText=h.element();
+  h.c.syncSimpleSchedulePillMotion();const [pulse,calendar,countdown]=h.state.animations;
+  assert.deepEqual(Array.from(calendar.frames,frame=>frame.opacity),[1,0,0,1]);
+  assert.deepEqual(Array.from(countdown.frames,frame=>frame.opacity),[0,1,1,0]);
+  assert.deepEqual(calendar.frames.map(frame=>frame.offset),pulse.frames.map(frame=>frame.offset));assert.equal(countdown.options.duration,pulse.options.duration);
+  assert.equal(calendar.startTime,pulse.startTime);assert.equal(countdown.startTime,pulse.startTime);
+  h.c.homeRuntimePaused=true;h.c.syncSimpleSchedulePillMotion();assert.equal(calendar.playState,'paused');assert.equal(countdown.playState,'paused');
+  h.c.homeRuntimePaused=false;h.c.syncSimpleSchedulePillMotion();assert.equal(calendar.playState,'running');
+  h.c.stopSimpleSchedulePillEmphasis();assert.equal(calendar.playState,'idle');assert.equal(countdown.playState,'idle');
 });

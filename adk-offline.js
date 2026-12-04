@@ -185,6 +185,9 @@
         return saved?info:null;
     }
     async function initializeCache(){
+        if(window.ADKRuntime?.staged){window.addEventListener('standby-stage-activated',initializeCache,{once:true});return;}
+        const bootNotice='dashboardOfflineBootCacheNotice:'+new URL('./',location.href).pathname;
+        try{if(sessionStorage.getItem(bootNotice)==='1'){sessionStorage.removeItem(bootNotice);notifyOffline('브라우저 캐싱 완료',{state:'complete'});}}catch{}
         try{
             if(!canCache){await refreshCacheControls();return;}
             const saved=await refreshCacheControls();
@@ -257,7 +260,7 @@
         await cacheCheckpoint();const registration=await registerWorker();await activeWorker(registration);await cacheCheckpoint();
         const dataName=cacheName+':'+resourceSet.revision+':'+Date.now();
         const cache=await caches.open(dataName);
-        const pageURL=new URL(location.href);pageURL.hash='';pageURL.search='';
+        const pageURL=new URL(resourceSet.pageName||'index.html',location.href);pageURL.hash='';pageURL.search='';
         let committed=false;
         try{
             const resources=resourceSet.files.filter(file=>file.name!==resourceSet.pageName);

@@ -1,0 +1,235 @@
+(() => {
+    'use strict';
+    const core=window.ADKLiquidGlassCore;if(!core)return;
+    const KEY='dashboardLiquidGlassV1',root=document.documentElement,NS='http://www.w3.org/2000/svg';
+    const surfaceSelector='#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card';
+    const clockSelector='#current-time,#current-date,#simple-weather-time,#simple-weather-date,#weather-modern-time,#weather-modern-seconds,#weather-modern-date';
+    const motion=matchMedia('(prefers-reduced-motion: reduce)'),transparency=matchMedia('(prefers-reduced-transparency: reduce)'),contrast=matchMedia('(forced-colors: active)'),moreContrast=matchMedia('(prefers-contrast: more)');
+    const svgBackdrops=/Chrome\//.test(navigator.userAgent)&&CSS.supports('backdrop-filter','url("#adk-lg-probe")');
+    const maskSupported=CSS.supports('mask-image','linear-gradient(black,black)')||CSS.supports('-webkit-mask-image','linear-gradient(black,black)');
+    let prefs=read(),stopped=false,started=false,frame=null,active=false,sequence=0,svg=null,defs=null,resize=null,content=null,watcher=null;
+    let mapsBuilt=0,masksBuilt=0,passes=0,lastCost=0,needsPaint=false,lightUpdates=0,lastLightAt=0,light=null;
+    const geometry=new WeakMap(),surfaceEntries=new WeakMap();
+    const surfaces=new Set(),clocks=new Map(),filters=new Map(),listeners=[],pillMotion=new Map(),opticalImages=new Map();
+    const geometryTransitions=new Set(['width','height','min-width','max-width','max-height','padding-left','padding-right','padding-top','padding-bottom','margin-left','margin-right','gap','column-gap','row-gap','flex-basis']);
+    function read(){try{return core.preferences(JSON.parse(localStorage.getItem(KEY)||'{}'));}catch{return core.preferences();}}
+    function reduced(){return document.body.classList.contains('low-performance-mode')||motion.matches||transparency.matches||contrast.matches||moreContrast.matches;}
+    function eligible(){return started&&!stopped&&!window.ADKRuntime?.stopped&&!window.ADKRuntime?.staged&&!document.hidden&&prefs.enabled&&root.dataset.theme==='weather'&&!document.body.classList.contains('settings-open');}
+    const bind=(target,event,handler)=>{if(target){target.addEventListener(event,handler);listeners.push([target,event,handler]);}};
+    const attr=(node,name,value)=>{if(node.getAttribute(name)!==String(value))node.setAttribute(name,String(value));};
+    function svgNode(tag,values={}){const node=document.createElementNS(NS,tag);for(const [key,value]of Object.entries(values))node.setAttribute(key,value);return node;}
+    function definitions(){if(defs)return;svg=svgNode('svg',{'aria-hidden':'true',focusable:'false',class:'adk-lg-definitions'});defs=svgNode('defs');svg.append(defs);document.body.append(svg);}
+    function tuneFilter(entry,scale){
+        const index=1.333+.187*prefs.distortion/100;if(entry.scale===scale&&entry.index===index)return;
+        const spectrum=core.spectralRefraction(scale,index);
+        // Coalesce wavelength samples when their maximum separation is below a
+        // quarter CSS pixel. Small text/pills gain no visible colour fringe there.
+        const chromatic=entry.area>4096&&(spectrum.scales[2]-spectrum.scales[0])*.44>=.25;
+        if(chromatic&&!entry.channels){
+            const red=svgNode('feDisplacementMap',{in:'SourceGraphic',in2:'normal',xChannelSelector:'R',yChannelSelector:'G',result:'red'}),blue=svgNode('feDisplacementMap',{in:'SourceGraphic',in2:'normal',xChannelSelector:'R',yChannelSelector:'G',result:'blue'});
+            const matrices=['1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0','0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0','0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0'];
+            entry.red=red;entry.blue=blue;entry.channels=[red,blue,...['red','green','blue'].map((channel,i)=>svgNode('feColorMatrix',{in:channel,type:'matrix',values:matrices[i],result:'channel-'+i})),svgNode('feComposite',{in:'channel-0',in2:'channel-1',operator:'arithmetic',k2:1,k3:1,result:'red-green'}),svgNode('feComposite',{in:'red-green',in2:'channel-2',operator:'arithmetic',k2:1,k3:1})];
+        }
+        if(chromatic!==entry.chromatic){if(chromatic)entry.filter.append(...entry.channels);else entry.channels?.forEach(node=>node.remove());entry.chromatic=chromatic;entry.bends=chromatic?[entry.red,entry.bend,entry.blue]:[entry.bend];}
+        const values=chromatic?spectrum.scales:[spectrum.scales[1]];
+        entry.bends.forEach((bend,i)=>attr(bend,'scale',values[i].toFixed(4)));entry.scale=scale;entry.index=index;
+    }
+    function makeFilter(key,w,h,image,scale){
+        definitions();let entry=filters.get(key);
+        if(!entry){
+            const id='adk-lg-'+(++sequence),filter=svgNode('filter',{id,x:'0%',y:'0%',width:'100%',height:'100%','color-interpolation-filters':'sRGB',filterUnits:'objectBoundingBox',primitiveUnits:'userSpaceOnUse'});
+            const source=svgNode('feImage',{x:0,y:0,width:w,height:h,preserveAspectRatio:'none',href:image,result:'normal'}),bend=svgNode('feDisplacementMap',{in:'SourceGraphic',in2:'normal',scale,xChannelSelector:'R',yChannelSelector:'G',result:'green'});
+            filter.append(source,bend);
+            defs.append(filter);entry={id,filter,source,bend,bends:[bend],area:w*h,chromatic:false};filters.set(key,entry);
+        }else{attr(entry.source,'width',w);attr(entry.source,'height',h);attr(entry.source,'href',image);}
+        tuneFilter(entry,scale);
+        return entry;
+    }
+    function specularFilter(entry,w,h){
+        const key='gloss-'+entry.key;definitions();let filter=filters.get(key);
+        if(!filter){
+            const id='adk-lg-'+(++sequence),node=svgNode('filter',{id,x:0,y:0,width:'100%',height:'100%','color-interpolation-filters':'sRGB',filterUnits:'objectBoundingBox',primitiveUnits:'userSpaceOnUse'});
+            const source=svgNode('feImage',{x:0,y:0,width:w,height:h,preserveAspectRatio:'none',href:entry.mask,result:'glyph'}),heightSource=svgNode('feImage',{x:0,y:0,width:w,height:h,preserveAspectRatio:'none',href:entry.heightMask||entry.mask,result:'volume'}),bevel=svgNode('feGaussianBlur',{in:'volume',stdDeviation:.35,result:'bevel'});
+            const shine=svgNode('feSpecularLighting',{in:'bevel',surfaceScale:entry.volumeDepth,specularConstant:.5,specularExponent:32,result:'shine'}),point=svgNode('fePointLight',{x:0,y:-100,z:300});shine.style.lightingColor='var(--lg-light-color,#fff)';shine.append(point);
+            node.append(source,heightSource,bevel,shine,svgNode('feComposite',{in:'shine',in2:'glyph',operator:'in'}));defs.append(node);filter={id,filter:node,source,heightSource,bevel,shine,point,animations:new Map()};filters.set(key,filter);
+        }else{for(const source of [filter.source,filter.heightSource]){attr(source,'width',w);attr(source,'height',h);}attr(filter.source,'href',entry.mask);attr(filter.heightSource,'href',entry.heightMask||entry.mask);attr(filter.shine,'surfaceScale',entry.volumeDepth);}
+        return {key,...filter};
+    }
+    function animateNumber(entry,node,name,target){
+        const key=name+':'+node.tagName,value=Number(target.toFixed(2));let animation=entry.animations.get(key);
+        if(animation?.getAttribute('to')===String(value))return;
+        if(!animation){attr(node,name,value);animation=svgNode('animate',{attributeName:name,dur:'.55s',fill:'freeze',calcMode:'spline',keyTimes:'0;1',keySplines:'0 0 .2 1'});node.append(animation);entry.animations.set(key,animation);attr(animation,'to',value);return;}
+        const current=node[name]?.animVal??Number(node.getAttribute(name));attr(animation,'from',Number.isFinite(current)?current:value);attr(animation,'to',value);
+        if(animation.beginElement)animation.beginElement();else attr(node,name,value);
+    }
+    function normalImage(w,h,radius,bezel=false){
+        const key=[w,h,radius,bezel].join(':');if(opticalImages.has(key)){const cached=opticalImages.get(key);opticalImages.delete(key);opticalImages.set(key,cached);return cached;}
+        const data=bezel?core.bezelDisplacement(w,h,radius):core.displacement(w,h,radius),canvas=document.createElement('canvas');canvas.width=data.width;canvas.height=data.height;
+        const ctx=canvas.getContext('2d');ctx.putImageData(new ImageData(data.data,data.width,data.height),0,0);const normal=canvas.toDataURL();let caustic=null;
+        if(data.caustic){ctx.putImageData(new ImageData(data.caustic,data.width,data.height),0,0);caustic=canvas.toDataURL();}
+        canvas.width=canvas.height=0;mapsBuilt++;const result={normal,caustic};opticalImages.set(key,result);if(opticalImages.size>16)opticalImages.delete(opticalImages.keys().next().value);return result;
+    }
+    function visible(node){
+        geometry.delete(node);if(!node||node.hidden||!node.offsetWidth||!node.offsetHeight)return false;
+        if(node.checkVisibility){if(!node.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return false;}
+        else for(let parent=node;parent;parent=parent.parentElement){const s=getComputedStyle(parent);if(s.display==='none'||s.visibility==='hidden'||Number(s.opacity)<=.03)return false;}
+        const style=getComputedStyle(node),r=node.getBoundingClientRect(),shown=style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity)>.03&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;
+        if(shown)geometry.set(node,r);return shown;
+    }
+    function pillTransition(event){
+        const pill=document.getElementById('dynamic-bottom-bar');
+        if(!pill?.contains(event.target)||!geometryTransitions.has(event.propertyName))return;
+        let properties=pillMotion.get(event.target);
+        if(event.type==='transitionrun'){if(!properties){properties=new Set();pillMotion.set(event.target,properties);}properties.add(event.propertyName);}
+        else if(properties){properties.delete(event.propertyName);if(!properties.size)pillMotion.delete(event.target);}
+        const moving=pillMotion.size>0;if(moving===pill.hasAttribute('data-lg-resizing'))return;
+        pill.toggleAttribute('data-lg-resizing',moving);
+        if(!moving){queue();window.dispatchEvent(new Event('standby-pill-resize-settled'));}
+    }
+    function resized(entries){
+        // The normal map describes geometry, never a captured backdrop. Stretch
+        // its viewport during motion while SourceGraphic keeps sampling live pixels.
+        let full=false;
+        for(const {target,borderBoxSize}of entries){
+            if(target.id!=='dynamic-bottom-bar'||!target.hasAttribute('data-lg-resizing')){full=true;continue;}
+            const ref=surfaceEntries.get(target);if(!ref)continue;
+            const box=borderBoxSize?.[0];attr(ref.entry.source,'width',Math.round(box?.inlineSize||target.offsetWidth));attr(ref.entry.source,'height',Math.round(box?.blockSize||target.offsetHeight));
+            geometry.set(target,target.getBoundingClientRect());
+        }
+        if(full)queue();
+    }
+    function surface(node,used){
+        if(!visible(node)||node.closest('#settings-modal')){node.style.removeProperty('--lg-optics');return;}
+        const box=node.matches('#simple-meal,#transit-info,#meal-screen .glass-card'),kind=node.matches('#simple-meal,#transit-info,#meal-screen .glass-card,.info-card')?'card':'pill',main=box||!node.closest('#meal-screen'),rect=geometry.get(node);
+        const m=main?(box?core.panelMaterial(prefs,rect.width,rect.height,reduced()):core.clearMaterial(prefs,kind,reduced())):core.material(prefs,kind,reduced());
+        node.style.setProperty('--lg-cover',String(m.cover));
+        let optics='blur('+m.blur+'px) saturate('+(main?'1.18':'1.14')+')';
+        const moving=node.hasAttribute('data-lg-resizing')&&surfaceEntries.get(node);
+        if(moving){used.add(moving.key);node.style.setProperty('--lg-optics','url("#'+moving.entry.id+'") '+optics);return;}
+        if(svgBackdrops&&!reduced()&&prefs.distortion>0&&used.size<12&&!node.hasAttribute('data-lg-resizing')){
+            const w=Math.round(node.offsetWidth),h=Math.round(node.offsetHeight),r=Math.min(parseFloat(getComputedStyle(node).borderTopLeftRadius)||20,w/2,h/2),key=(main?'bezel:':'')+w+':'+h+':'+r,scale=Math.min(m.scale,Math.min(w,h)*.7);
+            let entry=filters.get(key);if(!entry){const maps=normalImage(w,h,r,main);entry=makeFilter(key,w,h,maps.normal,scale);entry.caustic=maps.caustic;}else tuneFilter(entry,scale);
+            surfaceEntries.set(node,{key,entry});
+            if(entry.caustic){const mask='url("'+entry.caustic+'")';if(node.style.getPropertyValue('--lg-caustic-mask')!==mask)node.style.setProperty('--lg-caustic-mask',mask);}
+            used.add(key);optics='url("#'+entry.id+'") '+optics;
+        }
+        node.style.setProperty('--lg-optics',optics);
+    }
+    function clearClock(node,entry){node.removeAttribute('data-lg-clock-source');if(entry){entry.layer.hidden=true;geometry.delete(entry.layer);entry.signature='';}}
+    function glyphNormals(mask,w,h){
+        const canvas=document.createElement('canvas'),ratio=Math.min(1,384/Math.max(w,h));canvas.width=Math.max(2,Math.round(w*ratio));canvas.height=Math.max(2,Math.round(h*ratio));
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(mask,0,0,canvas.width,canvas.height);
+        const glyph=ctx.getImageData(0,0,canvas.width,canvas.height),volume=core.glyphVolume(glyph.data,canvas.width,canvas.height);
+        ctx.putImageData(new ImageData(volume.normal,canvas.width,canvas.height),0,0);const normal=canvas.toDataURL();
+        ctx.putImageData(new ImageData(volume.volume,canvas.width,canvas.height),0,0);const height=canvas.toDataURL();canvas.width=canvas.height=0;return {normal,height};
+    }
+    function glyphClip(entry,text,style,sx,sy,ascent,pad){
+        if(!entry.clip){
+            definitions();const id='adk-lg-glyph-'+(++sequence);entry.clip=svgNode('clipPath',{id,clipPathUnits:'userSpaceOnUse'});entry.clipGlyph=svgNode('text',{fill:'#fff'});entry.clip.append(entry.clipGlyph);defs.append(entry.clip);
+            for(const element of [entry.fill,entry.specular])element.style.clipPath='url("#'+id+'")';
+        }
+        for(const node of [entry.clipGlyph]){
+            for(const [name,value]of Object.entries({x:pad/sx,y:pad/sy+ascent,transform:'scale('+sx+' '+sy+')','font-family':style.fontFamily,'font-size':style.fontSize,'font-weight':style.fontWeight,'font-style':style.fontStyle,'letter-spacing':style.letterSpacing==='normal'?'0px':style.letterSpacing}))attr(node,name,value);
+            if(node.textContent!==text)node.textContent=text;
+        }
+    }
+    function clock(node,used){
+        let entry=clocks.get(node);
+        if(!prefs.clock||reduced()||!maskSupported||!visible(node)){clearClock(node,entry);return;}
+        const text=node.textContent.trim(),isDate=node.id.includes('date');if(!text||text.length>80){clearClock(node,entry);return;}
+        const style=getComputedStyle(node),range=document.createRange();range.selectNodeContents(node);const rect=range.getBoundingClientRect();
+        if(!rect.width||!rect.height||rect.width>2000||rect.height>700){clearClock(node,entry);return;}
+        if(!entry){const layer=document.createElement('div'),fill=document.createElement('div'),specular=document.createElement('div');layer.className='adk-lg-clock';layer.setAttribute('aria-hidden','true');fill.className='adk-lg-clock-fill';specular.className='adk-lg-clock-specular';layer.append(fill,specular);document.body.append(layer);entry={layer,fill,specular,signature:'',key:'clock-'+node.id};clocks.set(node,entry);}
+        const pad=3,w=Math.ceil(rect.width)+pad*2,h=Math.ceil(rect.height)+pad*2,pixelRatio=Math.min(2,devicePixelRatio||1,Math.sqrt(524288/(w*h)));
+        const signature=[text,w,h,style.fontFamily,style.fontSize,style.fontWeight,style.fontStyle,style.letterSpacing,pixelRatio,svgBackdrops&&prefs.distortion>0].join('|');
+        const m=core.glyphMaterial(prefs,parseFloat(style.fontSize),isDate);entry.volumeDepth=Math.max(1.2,Math.min(9,parseFloat(style.fontSize)*.07));
+        if(signature!==entry.signature){
+            const canvas=document.createElement('canvas');canvas.width=Math.ceil(w*pixelRatio);canvas.height=Math.ceil(h*pixelRatio);const ctx=canvas.getContext('2d');ctx.scale(pixelRatio,pixelRatio);
+            ctx.font=style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;if('letterSpacing' in ctx)ctx.letterSpacing=/^-?[\d.]+px$/.test(style.letterSpacing)?style.letterSpacing:'0px';
+            const metrics=ctx.measureText(text),ascent=metrics.fontBoundingBoxAscent||parseFloat(style.fontSize)*.9,descent=metrics.fontBoundingBoxDescent||parseFloat(style.fontSize)*.25;
+            ctx.scale(rect.width/Math.max(1,metrics.width),rect.height/(ascent+descent));const sx=rect.width/Math.max(1,metrics.width),sy=rect.height/(ascent+descent),x=pad/sx,y=pad/sy+ascent;
+            // Keep the visible boundary vector-based at every size/font/DPR. The
+            // bounded bitmap is only the cached optical normal/height field.
+            glyphClip(entry,text,style,sx,sy,ascent,pad);
+            ctx.fillStyle='#fff';ctx.fillText(text,x,y);entry.mask=canvas.toDataURL();
+            if(svgBackdrops&&prefs.distortion>0){const volume=glyphNormals(canvas,w,h);entry.normal=volume.normal;entry.heightMask=volume.height;mapsBuilt++;}
+            canvas.width=canvas.height=0;entry.signature=signature;masksBuilt++;
+        }
+        let optics='blur(.45px) saturate(1.12)';if(svgBackdrops&&prefs.distortion>0){if(!entry.normal){entry.signature='';queue();return;}const filter=makeFilter(entry.key,w,h,entry.normal,m.scale);used.add(entry.key);optics='url("#'+filter.id+'") '+optics;}
+        entry.fill.style.setProperty('--lg-clock-optics',optics);
+        const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget'),tint=owner?.dataset.lgColorMode==='auto'?'var(--lg-ink,#fff)':node.style.getPropertyValue('color')||'#ffffff';
+        // Small dates/seconds need a denser face than the large time numerals.
+        const cover=m.cover;
+        entry.fill.style.setProperty('--lg-clock-tint',tint);entry.fill.style.setProperty('--lg-clock-cover',String(cover));
+        Object.assign(entry.layer.style,{left:rect.left-pad+'px',top:rect.top-pad+'px',width:w+'px',height:h+'px',opacity:getComputedStyle(node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget')||node).opacity});
+        if(svgBackdrops&&w*h<=360000){const gloss=specularFilter(entry,w,h);used.add(gloss.key);entry.specular.style.filter='url("#'+gloss.id+'")';entry.specular.hidden=false;}else entry.specular.hidden=true;
+        geometry.set(entry.layer,rect);entry.layer.hidden=false;node.setAttribute('data-lg-clock-source','');
+    }
+    function syncControls(){for(const [id,key]of [['liquid-glass-enabled','enabled'],['liquid-glass-clock','clock']]){const node=document.getElementById(id);if(node)node.checked=prefs[key];}for(const key of ['transparency','distortion']){const input=document.getElementById('liquid-glass-'+key),out=document.getElementById('liquid-glass-'+key+'-value');if(input)input.value=prefs[key];if(out)out.textContent=prefs[key]+'%';}}
+    function paint(){
+        frame=null;if(!eligible())return;const startedAt=performance.now();passes++;
+        const used=new Set();root.dataset.liquidGlass='true';root.dataset.liquidReduced=String(reduced());root.dataset.liquidClock=String(prefs.clock&&!reduced()&&maskSupported);
+        for(const node of surfaces)surface(node,used);
+        for(const node of document.querySelectorAll(clockSelector))clock(node,used);
+        for(const [key,entry]of filters)if(!used.has(key)){entry.filter.remove();filters.delete(key);}
+        for(const [node,entry]of clocks)if(!node.isConnected){entry.layer.remove();entry.clip?.remove();clocks.delete(node);}
+        applyLighting();lastCost=performance.now()-startedAt;
+    }
+    function requestFrame(full){
+        if(!eligible())return;needsPaint=needsPaint||full;
+        if(frame===null)frame=requestAnimationFrame(()=>{frame=null;if(!eligible())return;if(needsPaint){needsPaint=false;paint();}else applyLighting();});
+    }
+    function queue(){requestFrame(true);}
+    function applyLighting(){
+        if(!eligible()||reduced())return;const source=light||{kind:'ambient',x:innerWidth*.25,y:innerHeight*.06,strength:.12,color:'rgb(235 244 255)',environment:core.environment()};
+        for(const node of [...surfaces,...[...clocks.values()].filter(e=>!e.layer.hidden).map(e=>e.layer)]){
+            const rect=geometry.get(node);if(!rect)continue;const values=core.lightAt(rect,source),previous=Number.parseFloat(node.style.getPropertyValue('--lg-light-angle'));if(Number.isFinite(previous))values.angle=core.unwrapAngle(previous,values.angle);
+            for(const [key,value]of Object.entries({'--lg-tint':node.matches('.info-card')&&node.style.backgroundColor?'color-mix(in srgb,'+(source.environment?.tint||core.environment().tint)+' 80%,'+node.style.backgroundColor+' 20%)':source.environment?.tint||core.environment().tint,'--lg-ink':source.environment?.ink||'#fff','--lg-light-color':source.color||'#fff','--lg-light-angle':values.angle.toFixed(1)+'deg','--lg-light-x':values.focusX.toFixed(1)+'%','--lg-light-y':values.focusY.toFixed(1)+'%','--lg-shine-x':values.shadowX.toFixed(2)+'px','--lg-shine-y':values.shadowY.toFixed(2)+'px','--lg-shine':values.shine.toFixed(2),'--lg-glint':values.glint.toFixed(3)}))if(node.style.getPropertyValue(key)!==value)node.style.setProperty(key,value);
+        }
+        if(svg&&svg.style.getPropertyValue('--lg-light-color')!==source.color)svg.style.setProperty('--lg-light-color',source.color||'#fff');
+        for(const entry of clocks.values()){
+            const rect=geometry.get(entry.layer),filter=filters.get('gloss-'+entry.key);if(!rect||entry.layer.hidden||!filter)continue;
+            // The sun is a distant light: keep its direction, not its arbitrary
+            // screen distance, so small glyphs catch the same reflection as large ones.
+            const dx=source.x-(rect.x+rect.width/2),dy=source.y-(rect.y+rect.height/2),distance=Math.hypot(dx,dy)||1,reach=Math.max(64,Math.hypot(rect.width,rect.height)*.65);
+            animateNumber(filter,filter.point,'x',rect.width/2+dx/distance*reach);animateNumber(filter,filter.point,'y',rect.height/2+dy/distance*reach);animateNumber(filter,filter.point,'z',Math.max(180,Math.hypot(rect.width,rect.height)*1.3));animateNumber(filter,filter.shine,'specularConstant',.24+.42*Math.max(0,Math.min(1,source.strength)));
+        }
+        lightUpdates++;
+    }
+    function setLight(value){
+        if(!eligible()||reduced()||!value||![value.x,value.y,value.strength].every(Number.isFinite))return;
+        const now=performance.now(),next={kind:value.kind,x:Math.round(value.x/6)*6,y:Math.round(value.y/6)*6,strength:Math.round(value.strength*20)/20,color:'rgb('+(Array.isArray(value.color)&&value.color.length===3&&value.color.every(Number.isFinite)?value.color:[235,244,255]).map(v=>Math.max(0,Math.min(255,Math.round(v/4)*4))).join(' ')+')',environment:core.environment(value.environment),skyColor:Array.isArray(value.skyColor)&&value.skyColor.length===3&&value.skyColor.every(Number.isFinite)?value.skyColor.map(v=>Math.round(v)):null};
+        if(light&&JSON.stringify(next)===JSON.stringify(light)||light&&now-lastLightAt<250)return;
+        light=next;lastLightAt=now;requestFrame(false);
+    }
+    function observeContent(){
+        resize?.disconnect();content?.disconnect();surfaces.clear();
+        for(const node of document.querySelectorAll(surfaceSelector)){surfaces.add(node);resize?.observe(node);}
+        for(const node of document.querySelectorAll(clockSelector)){resize?.observe(node);content?.observe(node,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class','hidden']});const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget');if(owner)content?.observe(owner,{attributes:true,attributeFilter:['style','class']});const screen=node.closest('.screen');if(screen)content?.observe(screen,{attributes:true,attributeFilter:['style','class']});}
+        const pills=document.getElementById('simple-schedule-pills');if(pills)content?.observe(pills,{childList:true,subtree:true});
+        const bottom=document.getElementById('dynamic-bottom-bar');if(bottom)content?.observe(bottom,{attributes:true,attributeFilter:['class'],childList:true});
+        content?.observe(document.getElementById('transit-info'),{attributes:true,attributeFilter:['hidden']});
+    }
+    function sync(){
+        if(stopped||!started)return;const enabled=eligible();root.dataset.liquidGlass=String(enabled);root.dataset.liquidReduced=String(reduced());
+        if(enabled){if(!active)observeContent();active=true;queue();}
+        else{active=false;resize?.disconnect();content?.disconnect();if(frame!==null)cancelAnimationFrame(frame);frame=null;root.dataset.liquidClock='false';for(const [node,entry]of clocks)clearClock(node,entry);for(const node of surfaces)node.style.removeProperty('--lg-optics');}
+    }
+    function changed(event){if(stopped)return;const node=event.target,key=node.id.replace('liquid-glass-','');prefs=core.preferences({...prefs,[key]:node.type==='checkbox'?node.checked:Number(node.value)});try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}syncControls();sync();}
+    function start(){
+        if(started||stopped||window.ADKRuntime?.staged)return;started=true;syncControls();
+        resize=window.ResizeObserver?new ResizeObserver(resized):null;
+        const pill=document.getElementById('dynamic-bottom-bar');for(const event of ['transitionrun','transitionend','transitioncancel'])bind(pill,event,pillTransition);
+        content=new MutationObserver(records=>{if(records.some(r=>r.type==='childList'&&r.target.closest?.('#simple-schedule-pills')&&[...r.addedNodes].some(n=>n.nodeType===1)))observeContent();queue();});
+        watcher=new MutationObserver(sync);watcher.observe(root,{attributes:true,attributeFilter:['data-theme','data-weather-design','data-transit-layout']});watcher.observe(document.body,{attributes:true,attributeFilter:['class']});
+        for(const id of ['liquid-glass-enabled','liquid-glass-clock','liquid-glass-transparency','liquid-glass-distortion'])bind(document.getElementById(id),'input',changed);
+        bind(document.getElementById('liquid-glass-reset'),'click',()=>{prefs=core.preferences();try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}syncControls();sync();});
+        bind(document.fonts,'loadingdone',queue);document.fonts?.ready.then(()=>{if(!stopped)queue();});sync();
+    }
+    function stop(){if(stopped)return;stopped=true;active=false;if(frame!==null)cancelAnimationFrame(frame);frame=null;resize?.disconnect();content?.disconnect();watcher?.disconnect();for(const [target,type,handler]of listeners)target.removeEventListener(type,handler);for(const [node,entry]of clocks){clearClock(node,entry);entry.layer.remove();}for(const node of surfaces){node.style.removeProperty('--lg-optics');node.style.removeProperty('--lg-cover');node.style.removeProperty('--lg-caustic-mask');}pillMotion.clear();document.getElementById('dynamic-bottom-bar')?.removeAttribute('data-lg-resizing');clocks.clear();surfaces.clear();filters.clear();opticalImages.clear();svg?.remove();defs=svg=null;root.dataset.liquidGlass='false';root.dataset.liquidClock='false';}
+    bind(window,'load',start);bind(window,'standby-stage-activated',start);bind(window,'standby-runtime-stop',stop);bind(window,'pagehide',stop);bind(window,'resize',queue);bind(window,'info-cards-updated',()=>{if(eligible()){observeContent();queue();}});bind(window,'fullscreenchange',queue);bind(document,'visibilitychange',sync);bind(window,'standby-settings-visibility-change',sync);
+    bind(window,'storage',event=>{if(event.key===KEY||event.key===null){prefs=read();syncControls();sync();}});
+    for(const media of [motion,transparency,contrast,moreContrast])bind(media,'change',sync);
+    window.ADKLiquidGlass=Object.freeze({refresh:queue,setLight,snapshot:()=>({active,stopped,reduced:reduced(),backend:svgBackdrops?'svg-backdrop':'css-backdrop',preferences:{...prefs},surfaces:surfaces.size,cachedMaps:opticalImages.size,filters:filters.size,refractionFilters:[...filters.values()].filter(e=>e.bend).length,chromaticFilters:[...filters.values()].filter(e=>e.bends?.length===3).length,specularFilters:[...filters.values()].filter(e=>e.point).length,clocks:[...clocks.values()].filter(e=>!e.layer.hidden).length,pendingFrame:frame!==null,light:light?{...light}:null,lightUpdates,mapsBuilt,masksBuilt,passes,lastCostMs:lastCost})});
+    if(document.readyState==='complete')start();
+})();

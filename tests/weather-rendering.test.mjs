@@ -10,7 +10,7 @@ import {createRequire} from 'node:module';
 const astronomy=createRequire(import.meta.url)('../adk-astronomy.js');
 
 const root=new URL('../',import.meta.url);
-const html=await readFile(new URL('index.html',root),'utf8');
+const html=await readFile(new URL('adk-app.html',root),'utf8');
 function sourceBetween(start,end) {
   const from=html.indexOf(start),to=html.indexOf(end,from+start.length);
   assert.ok(from>=0&&to>from,`Missing source boundary: ${start}`);
@@ -395,4 +395,42 @@ test('offline resource hashes and downloadable package match current files',asyn
     assert.ok(archived.get(file.name)?.equals(bytes),`Stale downloadable resource: ${file.name}`);
   }
   assert.equal(archive.files.length,resources.files.length-1);
+});
+
+function precipitationSurfaces(design='simple') {
+  let reads=0;const removed=[];
+  const card=(id,x,y,w,h)=>({id,hidden:false,offsetWidth:w,offsetHeight:h,style:{display:'block',visibility:'visible',opacity:'1',borderTopLeftRadius:'20px'},rect:{left:x,right:x+w,top:y,bottom:y+h,width:w,height:h},getBoundingClientRect(){reads++;return this.rect;}});
+  const meal=card('simple-meal',700,550,400,300),transit=card('transit-info',700,350,400,500),central=card('meal-card',400,400,400,300);
+  transit.hidden=true;const root={dataset:{theme:'weather',weatherDesign:design,transitLayout:'meal'}},screen={style:{display:'block',visibility:'visible',opacity:'1'},querySelectorAll:()=>[central]};central.closest=()=>null;
+  const c={document:{documentElement:root,getElementById:id=>id==='simple-meal'?meal:id==='transit-info'?transit:null,querySelectorAll:()=>[screen]},getComputedStyle:el=>el.style,width:1200,height:900,
+    lastShelfScan:0,lastSurfaceLayout:'',surfaceIndexDirty:true,surfaceBucketWidth:128,surfacesByKey:new Map(),surfaceBuckets:new Map(),shelves:[],beads:[],snowBeds:new Map(),snowPatches:[],snowClumps:[],splashes:[],
+    scanBottomPill(){},scanInfoCardSurfaces(){},isForegroundSurface:key=>key==='qr',removeWaterLens:bead=>removed.push(bead.surfaceKey),surfaceTopAt:surface=>surface.y};
+  vm.createContext(c);vm.runInContext(sourceBetween('  function indexSurfaces(', '  function drawShootingStars(')+sourceBetween('  function landSurface(', '  function hasSnowDeposits('),c);
+  const ids=()=>Array.from(c.shelves,s=>s.id).sort();
+  return {c,meal,transit,central,root,ids,removed,get reads(){return reads}};
+}
+
+test('hidden meal cards never catch rain or snow, and replacement transit catches at its actual top',()=>{
+  const h=precipitationSurfaces(),{c,meal,transit,root}=h;c.scanSurfaces(1000);assert.deepEqual(h.ids(),['simple-meal']);
+  const mealKey=c.surfaceKey(c.shelves[0]);
+  c.shelves.push({id:'qr',x:20,y:700,w:80,h:100});
+  for(const key of [mealKey,'qr']){c.snowBeds.set(key,{});c.snowPatches.push({surfaceKey:key});c.snowClumps.push({source:key});c.beads.push({surfaceKey:key});c.splashes.push({surfaceKey:key});}
+  meal.style.visibility='hidden';transit.hidden=false;root.dataset.transitLayout='replace';
+  c.scanSurfaces(1016);assert.deepEqual(h.ids(),['qr','transit-info']);assert.equal(c.landSurface(800,351,349)?.id,'transit-info');assert.equal(c.landSurface(800,551,549),undefined);
+  assert.deepEqual(Array.from(c.snowBeds.keys()),['qr']);assert.deepEqual(Array.from(c.snowPatches,p=>p.surfaceKey),['qr']);assert.deepEqual(Array.from(c.snowClumps,p=>p.source),['qr']);assert.deepEqual(Array.from(c.beads,p=>p.surfaceKey),['qr']);assert.deepEqual(Array.from(c.splashes,p=>p.surfaceKey),['qr']);assert.deepEqual(h.removed,[mealKey]);
+  meal.style.visibility='visible';transit.rect.top=200;transit.rect.bottom=700;root.dataset.transitLayout='both';c.scanSurfaces(1032);assert.deepEqual(h.ids(),['qr','simple-meal','transit-info']);assert.equal(c.landSurface(800,201,199)?.id,'transit-info');assert.equal(c.landSurface(800,551,549)?.id,'simple-meal');
+  transit.hidden=true;root.dataset.transitLayout='meal';c.scanSurfaces(1048);assert.deepEqual(h.ids(),['qr','simple-meal']);assert.equal(c.landSurface(800,201,199),undefined);
+});
+
+test('transit joins normal and modern weather cards, with hidden central meals excluded',()=>{
+  for(const design of ['default','modern']){const h=precipitationSurfaces(design);h.transit.hidden=false;h.root.dataset.transitLayout='both';h.c.scanSurfaces(1000);assert.deepEqual(h.ids(),['meal-card','transit-info']);
+    h.central.style.visibility='hidden';h.root.dataset.transitLayout='replace';h.c.scanSurfaces(1016);assert.deepEqual(h.ids(),['transit-info']);}
+});
+
+test('weather collision eligibility checks visibility and geometry, and stable scans retain the existing 600ms limit',()=>{
+  const h=precipitationSurfaces(),{c,meal}=h;
+  for(const [field,value] of [['display','none'],['visibility','hidden'],['visibility','collapse'],['opacity','0']]){const before=meal.style[field];meal.style[field]=value;assert.equal(c.weatherCardSurface(meal),null);meal.style[field]=before;}
+  meal.hidden=true;assert.equal(c.weatherCardSurface(meal),null);meal.hidden=false;meal.offsetWidth=0;assert.equal(c.weatherCardSurface(meal),null);meal.offsetWidth=400;
+  meal.rect.top=901;assert.equal(c.weatherCardSurface(meal),null);meal.rect.top=550;
+  c.scanSurfaces(1000);const reads=h.reads;for(let t=1016;t<1600;t+=16)c.scanSurfaces(t);assert.equal(h.reads,reads);c.scanSurfaces(1600);assert.ok(h.reads>reads);
 });

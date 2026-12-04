@@ -1,0 +1,93 @@
+/* Weather-only optics. Layout, chosen fonts and semantic colours remain owned by the app.
+   Reference: bilalgursen/liquid-glass GlassCard and Apple's WWDC25 Liquid Glass imagery.
+   A clear face, convex optical lip and directional reflections form one material. */
+/* Foreground precipitation is at 71. Schedule glass must sample those particles
+   behind its lens; settings (80+) continue to cover the whole dashboard. */
+:root[data-theme="weather"] #simple-schedule-pills{z-index:72}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card){
+    background:linear-gradient(var(--lg-light-angle,142deg),color-mix(in srgb,var(--lg-light-color,#fff) calc(var(--lg-glint,.12)*100%),transparent),rgba(255,255,255,.018) 38%,rgba(12,28,43,.07)),color-mix(in srgb,var(--lg-tint,rgb(18 35 48)) calc(var(--lg-cover,.24)*100%),transparent)!important;
+    backdrop-filter:var(--lg-optics,blur(3px) saturate(1.14))!important;
+    -webkit-backdrop-filter:var(--lg-optics,blur(3px) saturate(1.14))!important;
+    box-shadow:inset var(--lg-shine-x,0px) var(--lg-shine-y,1px) 1.3px color-mix(in srgb,var(--lg-light-color,#fff) calc(var(--lg-shine,.56)*100%),transparent),inset 1px 0 1px rgba(255,255,255,.15),inset 0 -1px 1px rgba(0,14,27,.28),0 8px 26px rgba(0,9,22,.15)!important;
+    border-color:rgba(255,255,255,.2)!important;
+}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card){
+    --lg-bevel-width:5px;
+    background:linear-gradient(var(--lg-light-angle,142deg),color-mix(in srgb,var(--lg-light-color,#fff) 12%,transparent),transparent 36%,rgba(6,12,20,.035) 65%,rgba(255,255,255,.065)),color-mix(in srgb,color-mix(in srgb,var(--lg-tint,rgb(60 65 72)) 18%,rgb(43 47 53) 82%) calc(var(--lg-cover,.16)*100%),transparent)!important;
+    /* Fresnel glow and the shaded shoulder give the clear face real thickness. */
+    box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1),inset 0 -.7px 1.2px rgba(3,12,21,.12),0 2px 5px rgba(0,9,22,.06),0 12px 30px rgba(0,9,22,.13)!important;
+    border-color:rgba(255,255,255,.12)!important;
+}
+/* The rim is a separate optical layer, so the bright lip never washes out labels.
+   Its wide, soft shoulder echoes the rounded lens in the supplied references. */
+:root[data-theme="weather"][data-liquid-glass="true"][data-liquid-reduced="false"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card)::before,
+:root[data-theme="weather"][data-liquid-glass="true"][data-liquid-reduced="false"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card)::after{
+    content:"";position:absolute;inset:0;box-sizing:border-box;border-radius:inherit;pointer-events:none;
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;
+}
+:root[data-theme="weather"][data-liquid-glass="true"][data-liquid-reduced="false"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card)::before{
+    padding:.75px;background:radial-gradient(ellipse 38% 42% at var(--lg-light-x,28%) var(--lg-light-y,2%),color-mix(in srgb,var(--lg-light-color,#fff) 32%,transparent),transparent 85%);
+}
+:root[data-theme="weather"][data-liquid-glass="true"][data-liquid-reduced="false"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card)::after{
+    /* The cached mask is brightest where the refracted rays bend/focus, inside
+       the shoulder, rather than on the corners. Its colour follows the scene's light. */
+    padding:0;background:radial-gradient(ellipse 38% 42% at var(--lg-light-x,28%) var(--lg-light-y,2%),color-mix(in srgb,var(--lg-light-color,#fff) calc(var(--lg-shine,.56)*28%),transparent),transparent 85%);
+    -webkit-mask:var(--lg-caustic-mask,linear-gradient(transparent,transparent)) center/100% 100% no-repeat;mask:var(--lg-caustic-mask,linear-gradient(transparent,transparent)) center/100% 100% no-repeat;
+}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) :is(#simple-meal,#transit-info,#info-card-layer .info-card){--lg-bevel-width:7px}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) #simple-schedule-pills .simple-schedule-pill{opacity:1}
+/* The track clips travelling pills. Outer shadows would be cut to that rectangular
+   viewport and merge into a dark bar, so depth here comes entirely from the lens. */
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) #simple-schedule-pills .simple-schedule-pill{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1),inset 0 -.7px 1px rgba(3,12,21,.1)!important}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) #simple-schedule-pills .simple-schedule-pill.is-emphasized{border-color:rgba(255,255,255,.28)!important}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) #simple-schedule-pills .simple-schedule-count{background:rgba(255,255,255,.075);border-color:rgba(255,255,255,.12);box-shadow:inset 0 1px .5px rgba(255,255,255,.22);backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) #simple-schedule-pills .is-soon .simple-schedule-count{background:rgba(255,74,88,.24)}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) #dynamic-bottom-bar.broadcast-active{
+    /* A trace of colour in clear glass leaves the moving backdrop visible. */
+    background:linear-gradient(var(--lg-light-angle,135deg),color-mix(in srgb,var(--lg-light-color,#fff) 4%,transparent),transparent 45%,rgba(0,0,0,.025)),color-mix(in srgb,var(--broadcast-pill-color,#dc2626) 8%,transparent)!important;
+    backdrop-filter:var(--lg-optics,blur(1.6px) saturate(1.14))!important;
+    -webkit-backdrop-filter:var(--lg-optics,blur(1.6px) saturate(1.14))!important;
+    box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1),inset 0 -.7px 1.2px rgba(3,12,21,.12),0 2px 5px rgba(0,9,22,.06),0 12px 30px rgba(0,9,22,.13)!important;
+}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) :is(#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card){transition:box-shadow .18s ease,background .18s ease;}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) :is(#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card):hover{box-shadow:inset 0 1px 2px rgba(255,255,255,.85),inset 0 0 16px rgba(255,255,255,.1),0 8px 24px rgba(0,15,28,.22)!important}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) :is(#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card):focus-visible{outline:2px solid #fff!important;outline-offset:4px}
+.adk-lg-definitions{position:fixed;width:0;height:0;overflow:hidden;pointer-events:none}
+.adk-lg-clock{position:fixed;z-index:41;pointer-events:none;user-select:none;contain:layout style;}
+.adk-lg-clock[hidden]{display:none!important}
+.adk-lg-clock-fill{position:absolute;inset:0;backdrop-filter:var(--lg-clock-optics,blur(.45px) saturate(1.12));-webkit-backdrop-filter:var(--lg-clock-optics,blur(.45px) saturate(1.12));background:radial-gradient(ellipse 55% 80% at var(--lg-light-x,28%) var(--lg-light-y,2%),color-mix(in srgb,var(--lg-light-color,#fff) 18%,transparent),transparent 85%),linear-gradient(158deg,rgba(255,255,255,.18),transparent 36%,rgba(10,29,48,.035) 56%,rgba(255,255,255,.12)),color-mix(in srgb,var(--lg-clock-tint,#fff) calc(var(--lg-clock-cover,.45)*100%),transparent);}
+/* Keep the selected typeface/weight while giving its numerals stable, crisp metrics. */
+:root[data-theme="weather"][data-liquid-clock="true"] body:not(.settings-open) :is(#current-time,#simple-weather-time,#weather-modern-time,#weather-modern-seconds){font-variant-numeric:lining-nums tabular-nums;font-kerning:normal;font-optical-sizing:auto}
+:root[data-theme="weather"][data-liquid-clock="true"] body:not(.settings-open) [data-lg-clock-source]{-webkit-text-fill-color:transparent!important;color:transparent!important;text-shadow:none!important;}
+:root:not([data-theme="weather"]) .adk-lg-clock,body.settings-open .adk-lg-clock{display:none!important}
+:root[data-theme="weather"][data-liquid-reduced="true"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar:not(.broadcast-active),#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(25,44,58,.78)!important;box-shadow:inset 0 1px rgba(255,255,255,.35),0 4px 12px rgba(0,0,0,.12)!important}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+ :root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar:not(.broadcast-active),#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:Canvas!important;color:CanvasText!important;outline:1px solid CanvasText!important}
+}
+
+/* Typed optical values interpolate natively only while their light target changes. */
+@property --lg-light-angle{syntax:"<angle>";inherits:true;initial-value:155deg}
+@property --lg-shine-x{syntax:"<length>";inherits:true;initial-value:0px}
+@property --lg-shine-y{syntax:"<length>";inherits:true;initial-value:1px}
+@property --lg-shine{syntax:"<number>";inherits:true;initial-value:.56}
+@property --lg-glint{syntax:"<number>";inherits:true;initial-value:.12}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card,.adk-lg-clock){transition:--lg-tint .8s ease-out,--lg-ink .8s ease-out,--lg-light-color .8s ease-out,--lg-light-angle .55s ease-out,--lg-shine-x .55s ease-out,--lg-shine-y .55s ease-out,--lg-shine .55s ease-out,--lg-glint .55s ease-out,box-shadow .18s ease,background-color .18s ease}
+:root[data-theme="weather"][data-liquid-glass="true"][data-liquid-reduced="false"] body:not(.settings-open) #dynamic-bottom-bar{transition:width .62s cubic-bezier(.2,.75,.22,1),padding .45s ease,--lg-tint .8s ease-out,--lg-light-color .8s ease-out,--lg-light-angle .55s ease-out,box-shadow .18s ease,background-color .18s ease!important}
+:root[data-liquid-reduced="true"] :is(.adk-lg-clock,#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card){transition:none!important}
+
+@property --lg-tint{syntax:"<color>";inherits:true;initial-value:rgb(18 35 48)}
+@property --lg-ink{syntax:"<color>";inherits:true;initial-value:rgb(247 250 253)}
+@property --lg-light-color{syntax:"<color>";inherits:true;initial-value:rgb(235 244 255)}
+.adk-lg-definitions{transition:--lg-light-color .8s ease-out}
+/* A painted input keeps Chromium from culling this otherwise empty filter host.
+   The SVG filter replaces it with lighting clipped to the glyph's bevel. */
+.adk-lg-clock-specular{position:absolute;inset:0;pointer-events:none;contain:layout style;background:#fff;opacity:.75}
+.adk-lg-clock-specular[hidden]{display:none!important}
+:root[data-theme="weather"] body :is(.adk-lg-clock,.adk-lg-definitions),:root[data-theme="weather"] body :is(.adk-lg-clock,.adk-lg-definitions) *{text-shadow:none!important}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-label,#simple-schedule-pills .simple-schedule-count-value,#simple-meal-title,#simple-meal-items,#simple-meal-calories,#transit-info .transit-stop-name,#transit-info .transit-direction,#transit-info .transit-route:not([data-route-kind]) span,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card){color:var(--lg-ink,#fff)!important}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) #transit-info [data-route-kind] .transit-route-label{color:color-mix(in srgb,var(--bus-route-color,#cbd5e1) 96%,var(--lg-ink,#fff) 4%)!important}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) #transit-info [data-arrival-status] [id$="-time"]{color:color-mix(in srgb,var(--bus-arrival-color,#cbd5e1) 96%,var(--lg-ink,#fff) 4%)!important}
+
+#info-card-layer .info-card-text{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+:root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) #info-card-layer .info-card{--info-card-auto-ink:var(--lg-ink,#fff)}

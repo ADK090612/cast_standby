@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
-const root=new URL('../',import.meta.url),html=await readFile(new URL('index.html',root),'utf8');
+const root=new URL('../',import.meta.url),html=await readFile(new URL('adk-app.html',root),'utf8');
 function source(name){
   const start=html.indexOf('    function '+name+'('),end=html.indexOf('\n    function ',start+10);
   assert.ok(start>=0&&end>start,'Missing function: '+name);return html.slice(start,end);

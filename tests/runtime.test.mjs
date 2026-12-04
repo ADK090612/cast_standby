@@ -10,13 +10,13 @@ function runtime({fetch,href='https://example.test/app/index.html',parentIsTop=t
   class Observer{constructor(callback){this.callback=callback;this.disconnected=false;observers.push(this);}disconnect(){this.disconnected=true;}}
   class AudioContext{constructor(){this.closed=false;contexts.push(this);}async close(){this.closed=true;}}
   class LocalURL extends URL{static createObjectURL(){return 'blob:fixture-'+(++next);}static revokeObjectURL(){}}
-  const doc=new Target();doc.documentElement={style:{}};doc.body={style:{}};doc.querySelectorAll=()=>[];doc.getAnimations=()=>[];
+  const doc=new Target();doc.documentElement={style:{},classList:{add(){},remove(){}}};doc.body={style:{}};doc.querySelectorAll=()=>[];doc.getAnimations=()=>[];
   const navigation=[],history=[],storage=new Map(),children=[];
-  doc.head={querySelectorAll:()=>[]};doc.body.replaceChildren=(...items)=>{children.splice(0,children.length,...items);};
+  doc.head={querySelectorAll:()=>[],append(){}};doc.body.replaceChildren=(...items)=>{children.splice(0,children.length,...items);};
   doc.createElement=()=>{
     const frame=new Target(),contentDocument=new Target();
     contentDocument.readyState='complete';
-    Object.assign(frame,{style:{},setAttribute(){},contentDocument,contentWindow:{Event,location:new URL('https://example.test/app/adk-update.html')}});
+    Object.assign(frame,{style:{},remove(){},setAttribute(){},contentDocument,contentWindow:{Event,location:new URL('https://example.test/app/adk-update.html')}});
     return frame;
   };
   const location=new URL(href);location.replace=url=>navigation.push(url);
@@ -131,9 +131,24 @@ test('a refused or unanswered fullscreen exit request fails without leaving chil
   const timed=h.api.exitFullscreen(),timeout=assert.rejects(timed,{name:'TimeoutError'});[...h.jobs.values()][0]();await timeout;
   assert.equal(h.jobs.size,0);assert.equal(h.api.activity.listeners,0);
 });
+test('ABC staging parks timers, frames, idle callbacks and fetches until activation',async()=>{
+  const h=runtime({parentIsTop:false,href:'https://example.test/app/adk-app.html?adk_frame=app&adk_stage=1&adk_shell_token=stage',fetch:async()=>new Response('ready')});
+  let calls=0;const cancelled=h.window.setInterval(()=>calls++,10);h.window.clearInterval(cancelled);
+  const timeout=h.window.setTimeout(()=>calls++,10);h.window.requestAnimationFrame(()=>calls++);h.window.requestIdleCallback(()=>calls++);h.window.queueMicrotask(()=>calls++);
+  const request=h.window.fetch('/api');assert.equal(h.jobs.size+h.frames.size+h.idle.size,0);assert.equal(h.api.activity.requests,0);assert.equal(h.api.staged,true);
+  message(h.window,h.window.parent,{type:'abc-activate',token:'stage',fullscreen:true});
+  assert.equal(h.api.staged,false);assert.equal(h.api.parked,0);assert.equal(h.api.isFullscreen(),true);
+  h.window.clearTimeout(timeout);assert.equal(h.jobs.size,0);assert.equal(await(await request).text(),'ready');
+  h.api.shutdown();assert.ok(Object.values(h.api.activity).every(value=>value===0));
+});
 test('a cancelled ZIP cannot create or click a download after runtime shutdown',async()=>{
   const code=await readFile(new URL('../adk-download.js',import.meta.url),'utf8');let touched=false;
   const c={window:{},URL,TextEncoder,document:{currentScript:{src:'https://example.test/app/adk-download.js'},createElement(){touched=true;throw Error('Must not create a download');}}};
   vm.createContext(c);vm.runInContext(code,c);const controller=new AbortController();controller.abort();
   await assert.rejects(c.window.ADKOfflineDownload(()=>{},()=>{},controller.signal),{name:'AbortError'});assert.equal(touched,false);
+});
+
+test('a retired app can report a blocked duplicate without restarting its runtime',()=>{
+  const h=runtime({parentIsTop:false,href:'https://example.test/app/adk-app.html?adk_frame=app&adk_shell_token=test'}),sent=[];
+  h.window.parent.postMessage=(data,origin)=>sent.push({data,origin});h.api.shutdown();assert.equal(h.api.notifyUpdateBlocked(),true);assert.equal(sent[0].data.type,'abc-update-duplicate');assert.equal(sent[0].data.token,'test');assert.equal(sent[0].origin,'https://example.test');assert.ok(Object.values(h.api.activity).every(value=>value===0));
 });
