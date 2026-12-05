@@ -63,7 +63,9 @@
     }
     function glyphMaterial(value,fontSize,isDate=false){
         const result=material(value,'clock'),size=Math.max(1,Number(fontSize)||16);
-        result.scale=Math.min(result.scale*(isDate?.8:2.2),size*.32);result.cover=isDate||size<28?Math.max(.68,result.cover):result.cover;
+        // Give the existing round glyph volume more optical depth. Keep small
+        // strokes bounded by their font size and leave the frosted face intact.
+        result.scale=Math.min(result.scale*(isDate?1.25:3.6),size*.46);result.cover=isDate||size<28?Math.max(.68,result.cover):result.cover;
         return result;
     }
     function glyphVolume(rgba,width,height){

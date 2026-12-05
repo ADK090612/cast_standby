@@ -92,8 +92,8 @@ test('subpixel dispersion coalesces to one live sample and visible dispersion re
   const pill=c.makeFilter('pill',220,54,'normal',23.56);assert.equal(pill.bends.length,3,'normal-size pills now show the stronger dispersion');
   const signal=c.makeFilter('signal-pill',220,54,'normal',23.56,3),clock=c.makeFilter('clock-time',220,54,'normal',23.56);
   const spread=entry=>Number(entry.blue.getAttribute('scale'))-Number(entry.red.getAttribute('scale'));
-  for(const [entry,multiplier] of [[signal,3],[clock,9]]){assert.equal(entry.bend.getAttribute('scale'),pill.bend.getAttribute('scale'),'central refraction remains unchanged');assert.ok(Math.abs(spread(entry)/spread(pill)-multiplier)<.001,'clock and notification dispersion use their separate strengths');assert.equal(entry.filter.children.length,pill.filter.children.length,'the boost adds no rendering passes');}
-  assert.ok(Math.abs(spread(clock)/spread(signal)-3)<.001,'clock colour separation is three times the unchanged notification strength');
+  for(const [entry,multiplier] of [[signal,3],[clock,12]]){assert.equal(entry.bend.getAttribute('scale'),pill.bend.getAttribute('scale'),'central refraction remains unchanged');assert.ok(Math.abs(spread(entry)/spread(pill)-multiplier)<.001,'clock and notification dispersion use their separate strengths');assert.equal(entry.filter.children.length,pill.filter.children.length,'the boost adds no rendering passes');}
+  assert.ok(Math.abs(spread(clock)/spread(signal)-4)<.001,'clock colour separation is boosted independently of the unchanged notification strength');
   const signalChannels=signal.channels;c.tuneFilter(signal,23.56,1);assert.equal(signal.bend.getAttribute('scale'),pill.bend.getAttribute('scale'));assert.equal(spread(signal),spread(pill));c.tuneFilter(signal,23.56,3);assert.equal(signal.channels,signalChannels,'strength changes reuse the channel nodes');
   const smallSignal=c.makeFilter('signal-small',90,24,'normal',3,3);assert.equal(smallSignal.bends.length,3,'small notification pills also retain the boosted colour separation');c.tuneFilter(smallSignal,0);assert.equal(smallSignal.bends.length,1);
   const date=c.makeFilter('clock-simple-weather-date',110,22,'normal',3);assert.equal(date.bends.length,3,'small glyphs retain wavelength sampling below the surface area and separation thresholds');
@@ -106,21 +106,49 @@ test('subpixel dispersion coalesces to one live sample and visible dispersion re
 });
 
 test('glyph optics keep white frost legible and constrain bending to each font size',()=>{
-  const time=core.glyphMaterial({},80),date=core.glyphMaterial({},14,true);assert.ok(time.scale>core.material({},'clock').scale);assert.ok(time.scale<=80*.32);assert.ok(date.scale<=14*.32);assert.ok(date.cover>=.68);
+  const time=core.glyphMaterial({},80),date=core.glyphMaterial({},14,true);assert.ok(time.scale>38*.19*2.2*1.6);assert.ok(time.scale<=80*.46);assert.ok(date.scale>14*.32);assert.ok(date.scale<=14*.46);assert.ok(date.cover>=.68);
   assert.equal(core.glyphMaterial({distortion:0},80).scale,0);assert.equal(core.glyphMaterial({transparency:0},80).cover,1);
 });
 
 test('clock opacity changes only face tint while cached glyph refraction and reflections remain full strength',()=>{
   for(const [id,fontSize,width,height] of [['simple-weather-time',80,200,100],['weather-modern-seconds',20,35,25],['current-date',16,110,20]]){
     const style={fontFamily:'Pretendard',fontSize:fontSize+'px',fontWeight:'800',fontStyle:'normal',letterSpacing:'normal'},owner={dataset:{lgColorMode:'auto'},opacity:'1'},attributes=new Map();
-    const node={id,textContent:'08:36',closest:()=>owner,setAttribute:(k,v)=>attributes.set(k,v)},rect={left:20,top:30,width,height},w=width+6,h=height+6;
-    const css=()=>({values:new Map(),setProperty(k,v){this.values.set(k,v);}}),entry={key:'clock-'+id,normal:'cached-normal',mask:'cached-glyph',heightMask:'cached-volume',fill:{style:css()},specular:{style:css()},layer:{style:css()},signature:['08:36',w,h,style.fontFamily,style.fontSize,style.fontWeight,style.fontStyle,style.letterSpacing,1,true].join('|')};
-    const scales=[],c={core,prefs:core.preferences(),clocks:new Map([[node,entry]]),reduced:()=>false,maskSupported:true,svgBackdrops:true,visible:()=>true,devicePixelRatio:1,geometry:new WeakMap(),getComputedStyle:e=>e===owner?{opacity:owner.opacity}:style,document:{createRange:()=>({selectNodeContents(){},getBoundingClientRect:()=>rect}),createElement(){throw Error('Opacity must not rebuild the cached glyph');}},makeFilter:(key,fw,fh,normal,scale)=>{assert.equal(normal,'cached-normal');scales.push(scale);return {id:'same-lens'};},specularFilter:()=>({key:'same-reflection',id:'same-gloss'})};
+    const node={id,textContent:'08:36',closest:()=>owner,setAttribute:(k,v)=>attributes.set(k,v),hasAttribute:k=>attributes.has(k)},rect={left:20,top:30,width,height},w=width+6,h=height+6;
+    let writes=0,materialCalls=0;
+    const css=()=>new Proxy({values:new Map(),setProperty(k,v){writes++;this.values.set(k,v);}},{set(object,key,value){writes++;object[key]=value;return true;}}),entry={key:'clock-'+id,normal:'cached-normal',mask:'cached-glyph',heightMask:'cached-volume',fill:{style:css()},specular:{style:css(),hidden:false},layer:{style:css(),hidden:false},signature:['08:36',w,h,style.fontFamily,style.fontSize,style.fontWeight,style.fontStyle,style.letterSpacing,1,true].join('|')};
+    const scales=[],c={core:{...core,glyphMaterial(...args){materialCalls++;return core.glyphMaterial(...args);}},prefs:core.preferences(),clocks:new Map([[node,entry]]),reduced:()=>false,maskSupported:true,svgBackdrops:true,visible:()=>true,devicePixelRatio:1,geometry:new WeakMap(),getComputedStyle:e=>e===owner?{opacity:owner.opacity}:style,document:{createRange:()=>({selectNodeContents(){},getBoundingClientRect:()=>rect}),createElement(){throw Error('Opacity must not rebuild the cached glyph');}},makeFilter:(key,fw,fh,normal,scale)=>{assert.equal(normal,'cached-normal');scales.push(scale);return {id:'same-lens'};},specularFilter:()=>({key:'same-reflection',id:'same-gloss'})};
     vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function clock('),runtime.indexOf('    function syncControls(')),c);
     const cover=core.glyphMaterial({},fontSize,id.includes('date')).cover;
     for(const opacity of [1,.5,.2]){owner.opacity=String(opacity);c.clock(node,new Set());assert.equal(entry.layer.style.opacity,'1');assert.ok(Math.abs(Number(entry.fill.style.values.get('--lg-clock-cover'))-cover*opacity)<1e-10);assert.equal(entry.fill.style.values.get('--lg-clock-optics'),'url("#same-lens") blur(.45px) saturate(1.12)');assert.equal(entry.specular.style.filter,'url("#same-gloss")');assert.equal(entry.specular.hidden,false);}
     assert.ok(scales.every(scale=>scale===scales[0]));assert.equal(entry.normal,'cached-normal');assert.ok(attributes.has('data-lg-clock-source'));
+    const previousWrites=writes;for(let tick=0;tick<60;tick++)c.clock(node,new Set());
+    assert.equal(writes,previousWrites,'unchanged clock passes must not rewrite styles');assert.equal(materialCalls,1);
+    rect.left+=10;c.clock(node,new Set());assert.equal(entry.layer.style.left,rect.left-3+'px','position changes remain live');
+    c.prefs=core.preferences({distortion:10});c.clock(node,new Set());assert.equal(materialCalls,2);assert.ok(scales.at(-1)<scales[0],'changing optical settings invalidates the material');
   }
+});
+
+test('unchanged lens and reflection images reuse metadata without reading SVG attributes or copying filter objects',()=>{
+  class Node{constructor(tag){this.tagName=tag;this.attributes={};this.children=[];this.style={};}getAttribute(k){return this.attributes[k]??null;}setAttribute(k,v){this.attributes[k]=String(v);}append(...nodes){for(const n of nodes){n.remove();n.parent=this;this.children.push(n);}}remove(){if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this);this.parent=null;}}
+  let updates=0;const defs=new Node('defs'),c={core,prefs:{distortion:38},filters:new Map(),defs,sequence:0,definitions(){},svgNode:(tag,values={})=>{const n=new Node(tag);for(const [k,v]of Object.entries(values))n.setAttribute(k,v);return n;},attr:(node,key,value)=>{updates++;node.setAttribute(key,value);}};
+  vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function tuneFilter('),runtime.indexOf('    function animateNumber(')),c);
+  const entry={key:'clock-date',mask:'mask-1',heightMask:'height-1',volumeDepth:1.52},lens=c.makeFilter(entry.key,135,25,'normal-1',7.36),gloss=c.specularFilter(entry,135,25);updates=0;
+  for(let tick=0;tick<500;tick++){assert.equal(c.makeFilter(entry.key,135,25,'normal-1',7.36),lens);assert.equal(c.specularFilter(entry,135,25),gloss);}
+  assert.equal(updates,0);
+  entry.mask='mask-2';entry.heightMask='height-2';entry.volumeDepth=2;c.makeFilter(entry.key,140,26,'normal-2',9);c.specularFilter(entry,140,26);
+  assert.equal(lens.source.getAttribute('href'),'normal-2');assert.equal(gloss.source.getAttribute('href'),'mask-2');assert.equal(gloss.heightSource.getAttribute('href'),'height-2');assert.equal(gloss.shine.getAttribute('surfaceScale'),'2');assert.equal(gloss.heightSource.getAttribute('width'),'140');
+});
+
+test('discarded light samples skip colour work while accepted directions, colours and cadence remain unchanged',()=>{
+  let now=0,environmentCalls=0,frames=0;const c={eligible:()=>true,reduced:()=>false,light:null,lastLightAt:0,performance:{now:()=>now},core:{environment(...args){environmentCalls++;return core.environment(...args);}},requestFrame:()=>frames++};
+  vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function setLight('),runtime.indexOf('    function observeContent(')),c);
+  const sample={kind:'sun',x:642,y:198,strength:.9,color:[228,240,248],skyColor:[139,191,226],environment:{sky:[139,191,226],brightness:1,weather:'none'}};
+  c.setLight(sample);const first=JSON.stringify(c.light);assert.equal(frames,1);assert.equal(environmentCalls,1);
+  for(let i=1;i<250;i++){now=i;c.setLight({...sample,x:i,y:i});}
+  assert.equal(environmentCalls,1);assert.equal(frames,1);assert.equal(JSON.stringify(c.light),first);
+  now=250;c.setLight(sample);assert.equal(frames,1,'an equal quantized sample does not request a frame');
+  c.setLight({...sample,x:654});assert.equal(frames,2);assert.equal(c.light.x,654);assert.equal(c.light.color,'rgb(228 240 248)');assert.equal(c.light.environment.tint,core.environment(sample.environment).tint);
+  now=500;c.setLight({...sample,x:654,skyColor:[140,191,226]});assert.equal(frames,3,'an actual sky-colour change still reaches the material');
 });
 
 test('clear material preserves reduced-effects and explicit off endpoints without changing the clock material',()=>{
