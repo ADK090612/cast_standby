@@ -69,6 +69,7 @@ test('dispersion follows the SCHOTT refractive-index curve and blue bends more t
   const water=core.spectralRefraction(40,1.333),glass=core.spectralRefraction(40,1.52);
   for(const value of [water,glass]){assert.ok(value.scales[0]<value.scales[1]&&value.scales[1]<value.scales[2]);assert.ok(value.indices[0]<value.indices[1]&&value.indices[1]<value.indices[2]);}
   assert.ok(glass.scales[1]>water.scales[1]);assert.ok(glass.scales[2]-glass.scales[0]>water.scales[2]-water.scales[0]);
+  for(const value of [water,glass]){const physical=value.indices.map(n=>40*(1-1/n)/(1-1/1.333));assert.ok(Math.abs(value.scales[1]-physical[1])<1e-10,'central bending stays unchanged');assert.ok(Math.abs((value.scales[2]-value.scales[0])/(physical[2]-physical[0])-4)<1e-10,'colour separation is four times wider');}
   for(const value of [core.spectralRefraction(0,1.52),core.spectralRefraction(40,1)])assert.deepEqual(Array.from(value.scales),[0,0,0]);
   assert.ok(core.spectralRefraction(NaN,Infinity).scales.every(Number.isFinite));
 });
@@ -87,10 +88,19 @@ test('subpixel dispersion coalesces to one live sample and visible dispersion re
   class Node{constructor(tag){this.tagName=tag;this.attributes={};this.children=[];}getAttribute(k){return this.attributes[k]??null;}setAttribute(k,v){this.attributes[k]=String(v);}append(...nodes){for(const n of nodes){n.remove();n.parent=this;this.children.push(n);}}remove(){if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this);this.parent=null;}}
   const defs=new Node('defs'),filters=new Map(),c={core,prefs:{distortion:38},filters,defs,sequence:0,definitions(){},svgNode:(tag,attrs={})=>{const n=new Node(tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;},attr:(n,k,v)=>n.setAttribute(k,v)};
   vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function tuneFilter('),runtime.indexOf('    function specularFilter(')),c);
-  const small=c.makeFilter('pill',220,54,'normal',23.56);assert.equal(small.bends.length,1);
+  const small=c.makeFilter('faint',220,54,'normal',4);assert.equal(small.bends.length,1);
+  const pill=c.makeFilter('pill',220,54,'normal',23.56);assert.equal(pill.bends.length,3,'normal-size pills now show the stronger dispersion');
+  const signal=c.makeFilter('signal-pill',220,54,'normal',23.56,3),clock=c.makeFilter('clock-time',220,54,'normal',23.56);
+  const spread=entry=>Number(entry.blue.getAttribute('scale'))-Number(entry.red.getAttribute('scale'));
+  for(const [entry,multiplier] of [[signal,3],[clock,9]]){assert.equal(entry.bend.getAttribute('scale'),pill.bend.getAttribute('scale'),'central refraction remains unchanged');assert.ok(Math.abs(spread(entry)/spread(pill)-multiplier)<.001,'clock and notification dispersion use their separate strengths');assert.equal(entry.filter.children.length,pill.filter.children.length,'the boost adds no rendering passes');}
+  assert.ok(Math.abs(spread(clock)/spread(signal)-3)<.001,'clock colour separation is three times the unchanged notification strength');
+  const signalChannels=signal.channels;c.tuneFilter(signal,23.56,1);assert.equal(signal.bend.getAttribute('scale'),pill.bend.getAttribute('scale'));assert.equal(spread(signal),spread(pill));c.tuneFilter(signal,23.56,3);assert.equal(signal.channels,signalChannels,'strength changes reuse the channel nodes');
+  const smallSignal=c.makeFilter('signal-small',90,24,'normal',3,3);assert.equal(smallSignal.bends.length,3,'small notification pills also retain the boosted colour separation');c.tuneFilter(smallSignal,0);assert.equal(smallSignal.bends.length,1);
+  const date=c.makeFilter('clock-simple-weather-date',110,22,'normal',3);assert.equal(date.bends.length,3,'small glyphs retain wavelength sampling below the surface area and separation thresholds');
+  c.tuneFilter(date,0);assert.equal(date.bends.length,1,'zero distortion still disables colour separation');
   const large=c.makeFilter('panel',440,300,'normal',80);assert.equal(large.bends.length,3);const channels=large.channels;
   assert.ok(large.bends.every(n=>n.getAttribute('in')==='SourceGraphic'));assert.ok(Number(large.red.getAttribute('scale'))<Number(large.bend.getAttribute('scale')));assert.ok(Number(large.blue.getAttribute('scale'))>Number(large.bend.getAttribute('scale')));
-  c.tuneFilter(large,20);assert.equal(large.bends.length,1);assert.equal(large.filter.children.length,2);
+  c.tuneFilter(large,4);assert.equal(large.bends.length,1);assert.equal(large.filter.children.length,2);
   c.tuneFilter(large,80);assert.equal(large.bends.length,3);assert.equal(large.channels,channels,'changing strength reuses the bounded channel nodes');
   c.tuneFilter(large,0);assert.equal(large.bends.length,1);assert.equal(Number(large.bend.getAttribute('scale')),0);
 });
@@ -98,6 +108,19 @@ test('subpixel dispersion coalesces to one live sample and visible dispersion re
 test('glyph optics keep white frost legible and constrain bending to each font size',()=>{
   const time=core.glyphMaterial({},80),date=core.glyphMaterial({},14,true);assert.ok(time.scale>core.material({},'clock').scale);assert.ok(time.scale<=80*.32);assert.ok(date.scale<=14*.32);assert.ok(date.cover>=.68);
   assert.equal(core.glyphMaterial({distortion:0},80).scale,0);assert.equal(core.glyphMaterial({transparency:0},80).cover,1);
+});
+
+test('clock opacity changes only face tint while cached glyph refraction and reflections remain full strength',()=>{
+  for(const [id,fontSize,width,height] of [['simple-weather-time',80,200,100],['weather-modern-seconds',20,35,25],['current-date',16,110,20]]){
+    const style={fontFamily:'Pretendard',fontSize:fontSize+'px',fontWeight:'800',fontStyle:'normal',letterSpacing:'normal'},owner={dataset:{lgColorMode:'auto'},opacity:'1'},attributes=new Map();
+    const node={id,textContent:'08:36',closest:()=>owner,setAttribute:(k,v)=>attributes.set(k,v)},rect={left:20,top:30,width,height},w=width+6,h=height+6;
+    const css=()=>({values:new Map(),setProperty(k,v){this.values.set(k,v);}}),entry={key:'clock-'+id,normal:'cached-normal',mask:'cached-glyph',heightMask:'cached-volume',fill:{style:css()},specular:{style:css()},layer:{style:css()},signature:['08:36',w,h,style.fontFamily,style.fontSize,style.fontWeight,style.fontStyle,style.letterSpacing,1,true].join('|')};
+    const scales=[],c={core,prefs:core.preferences(),clocks:new Map([[node,entry]]),reduced:()=>false,maskSupported:true,svgBackdrops:true,visible:()=>true,devicePixelRatio:1,geometry:new WeakMap(),getComputedStyle:e=>e===owner?{opacity:owner.opacity}:style,document:{createRange:()=>({selectNodeContents(){},getBoundingClientRect:()=>rect}),createElement(){throw Error('Opacity must not rebuild the cached glyph');}},makeFilter:(key,fw,fh,normal,scale)=>{assert.equal(normal,'cached-normal');scales.push(scale);return {id:'same-lens'};},specularFilter:()=>({key:'same-reflection',id:'same-gloss'})};
+    vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function clock('),runtime.indexOf('    function syncControls(')),c);
+    const cover=core.glyphMaterial({},fontSize,id.includes('date')).cover;
+    for(const opacity of [1,.5,.2]){owner.opacity=String(opacity);c.clock(node,new Set());assert.equal(entry.layer.style.opacity,'1');assert.ok(Math.abs(Number(entry.fill.style.values.get('--lg-clock-cover'))-cover*opacity)<1e-10);assert.equal(entry.fill.style.values.get('--lg-clock-optics'),'url("#same-lens") blur(.45px) saturate(1.12)');assert.equal(entry.specular.style.filter,'url("#same-gloss")');assert.equal(entry.specular.hidden,false);}
+    assert.ok(scales.every(scale=>scale===scales[0]));assert.equal(entry.normal,'cached-normal');assert.ok(attributes.has('data-lg-clock-source'));
+  }
 });
 
 test('clear material preserves reduced-effects and explicit off endpoints without changing the clock material',()=>{

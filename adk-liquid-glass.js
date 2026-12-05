@@ -19,30 +19,30 @@
     const attr=(node,name,value)=>{if(node.getAttribute(name)!==String(value))node.setAttribute(name,String(value));};
     function svgNode(tag,values={}){const node=document.createElementNS(NS,tag);for(const [key,value]of Object.entries(values))node.setAttribute(key,value);return node;}
     function definitions(){if(defs)return;svg=svgNode('svg',{'aria-hidden':'true',focusable:'false',class:'adk-lg-definitions'});defs=svgNode('defs');svg.append(defs);document.body.append(svg);}
-    function tuneFilter(entry,scale){
-        const index=1.333+.187*prefs.distortion/100;if(entry.scale===scale&&entry.index===index)return;
-        const spectrum=core.spectralRefraction(scale,index);
-        // Coalesce wavelength samples when their maximum separation is below a
-        // quarter CSS pixel. Small text/pills gain no visible colour fringe there.
-        const chromatic=entry.area>4096&&(spectrum.scales[2]-spectrum.scales[0])*.44>=.25;
+    function tuneFilter(entry,scale,dispersion=entry.dispersion||1){
+        const index=1.333+.187*prefs.distortion/100;if(entry.scale===scale&&entry.index===index&&entry.dispersion===dispersion)return;
+        const spectrum=core.spectralRefraction(scale,index),centre=spectrum.scales[1],scales=spectrum.scales.map(value=>centre+(value-centre)*dispersion);
+        // Clock and notification lenses keep wavelength samples at small sizes.
+        // Other surfaces coalesce subpixel dispersion to reduce work.
+        const chromatic=entry.glyph||dispersion>1?scales[2]>scales[0]:entry.area>4096&&(scales[2]-scales[0])*.44>=.25;
         if(chromatic&&!entry.channels){
             const red=svgNode('feDisplacementMap',{in:'SourceGraphic',in2:'normal',xChannelSelector:'R',yChannelSelector:'G',result:'red'}),blue=svgNode('feDisplacementMap',{in:'SourceGraphic',in2:'normal',xChannelSelector:'R',yChannelSelector:'G',result:'blue'});
             const matrices=['1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0','0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0','0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0'];
             entry.red=red;entry.blue=blue;entry.channels=[red,blue,...['red','green','blue'].map((channel,i)=>svgNode('feColorMatrix',{in:channel,type:'matrix',values:matrices[i],result:'channel-'+i})),svgNode('feComposite',{in:'channel-0',in2:'channel-1',operator:'arithmetic',k2:1,k3:1,result:'red-green'}),svgNode('feComposite',{in:'red-green',in2:'channel-2',operator:'arithmetic',k2:1,k3:1})];
         }
         if(chromatic!==entry.chromatic){if(chromatic)entry.filter.append(...entry.channels);else entry.channels?.forEach(node=>node.remove());entry.chromatic=chromatic;entry.bends=chromatic?[entry.red,entry.bend,entry.blue]:[entry.bend];}
-        const values=chromatic?spectrum.scales:[spectrum.scales[1]];
-        entry.bends.forEach((bend,i)=>attr(bend,'scale',values[i].toFixed(4)));entry.scale=scale;entry.index=index;
+        const values=chromatic?scales:[scales[1]];
+        entry.bends.forEach((bend,i)=>attr(bend,'scale',values[i].toFixed(4)));entry.scale=scale;entry.index=index;entry.dispersion=dispersion;
     }
-    function makeFilter(key,w,h,image,scale){
+    function makeFilter(key,w,h,image,scale,dispersion=key.startsWith('clock-')?9:1){
         definitions();let entry=filters.get(key);
         if(!entry){
             const id='adk-lg-'+(++sequence),filter=svgNode('filter',{id,x:'0%',y:'0%',width:'100%',height:'100%','color-interpolation-filters':'sRGB',filterUnits:'objectBoundingBox',primitiveUnits:'userSpaceOnUse'});
             const source=svgNode('feImage',{x:0,y:0,width:w,height:h,preserveAspectRatio:'none',href:image,result:'normal'}),bend=svgNode('feDisplacementMap',{in:'SourceGraphic',in2:'normal',scale,xChannelSelector:'R',yChannelSelector:'G',result:'green'});
             filter.append(source,bend);
-            defs.append(filter);entry={id,filter,source,bend,bends:[bend],area:w*h,chromatic:false};filters.set(key,entry);
+            defs.append(filter);entry={id,filter,source,bend,bends:[bend],area:w*h,glyph:key.startsWith('clock-'),chromatic:false};filters.set(key,entry);
         }else{attr(entry.source,'width',w);attr(entry.source,'height',h);attr(entry.source,'href',image);}
-        tuneFilter(entry,scale);
+        tuneFilter(entry,scale,dispersion);
         return entry;
     }
     function specularFilter(entry,w,h){
@@ -107,8 +107,9 @@
         const moving=node.hasAttribute('data-lg-resizing')&&surfaceEntries.get(node);
         if(moving){used.add(moving.key);node.style.setProperty('--lg-optics','url("#'+moving.entry.id+'") '+optics);return;}
         if(svgBackdrops&&!reduced()&&prefs.distortion>0&&used.size<12&&!node.hasAttribute('data-lg-resizing')){
-            const w=Math.round(node.offsetWidth),h=Math.round(node.offsetHeight),r=Math.min(parseFloat(getComputedStyle(node).borderTopLeftRadius)||20,w/2,h/2),key=(main?'bezel:':'')+w+':'+h+':'+r,scale=Math.min(m.scale,Math.min(w,h)*.7);
-            let entry=filters.get(key);if(!entry){const maps=normalImage(w,h,r,main);entry=makeFilter(key,w,h,maps.normal,scale);entry.caustic=maps.caustic;}else tuneFilter(entry,scale);
+            const signal=node.matches('#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar'),dispersion=signal?3:1;
+            const w=Math.round(node.offsetWidth),h=Math.round(node.offsetHeight),r=Math.min(parseFloat(getComputedStyle(node).borderTopLeftRadius)||20,w/2,h/2),key=(main?'bezel:':'')+(signal?'signal:':'')+w+':'+h+':'+r,scale=Math.min(m.scale,Math.min(w,h)*.7);
+            let entry=filters.get(key);if(!entry){const maps=normalImage(w,h,r,main);entry=makeFilter(key,w,h,maps.normal,scale,dispersion);entry.caustic=maps.caustic;}else tuneFilter(entry,scale,dispersion);
             surfaceEntries.set(node,{key,entry});
             if(entry.caustic){const mask='url("'+entry.caustic+'")';if(node.style.getPropertyValue('--lg-caustic-mask')!==mask)node.style.setProperty('--lg-caustic-mask',mask);}
             used.add(key);optics='url("#'+entry.id+'") '+optics;
@@ -158,10 +159,11 @@
         let optics='blur(.45px) saturate(1.12)';if(svgBackdrops&&prefs.distortion>0){if(!entry.normal){entry.signature='';queue();return;}const filter=makeFilter(entry.key,w,h,entry.normal,m.scale);used.add(entry.key);optics='url("#'+filter.id+'") '+optics;}
         entry.fill.style.setProperty('--lg-clock-optics',optics);
         const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget'),tint=owner?.dataset.lgColorMode==='auto'?'var(--lg-ink,#fff)':node.style.getPropertyValue('color')||'#ffffff';
-        // Small dates/seconds need a denser face than the large time numerals.
-        const cover=m.cover;
+        // Clock opacity affects only the coloured/frosted face. Applying opacity
+        // to the lens host would also fade the live refraction and dispersion.
+        const opacity=Number(getComputedStyle(owner||node).opacity),cover=m.cover*(Number.isFinite(opacity)?Math.max(0,Math.min(1,opacity)):1);
         entry.fill.style.setProperty('--lg-clock-tint',tint);entry.fill.style.setProperty('--lg-clock-cover',String(cover));
-        Object.assign(entry.layer.style,{left:rect.left-pad+'px',top:rect.top-pad+'px',width:w+'px',height:h+'px',opacity:getComputedStyle(node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget')||node).opacity});
+        Object.assign(entry.layer.style,{left:rect.left-pad+'px',top:rect.top-pad+'px',width:w+'px',height:h+'px',opacity:'1'});
         if(svgBackdrops&&w*h<=360000){const gloss=specularFilter(entry,w,h);used.add(gloss.key);entry.specular.style.filter='url("#'+gloss.id+'")';entry.specular.hidden=false;}else entry.specular.hidden=true;
         geometry.set(entry.layer,rect);entry.layer.hidden=false;node.setAttribute('data-lg-clock-source','');
     }

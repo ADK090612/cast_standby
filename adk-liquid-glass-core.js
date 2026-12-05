@@ -55,7 +55,11 @@
         scale=Number.isFinite(scale)?clamp(scale,0,128):0;index=Number.isFinite(index)?clamp(index,1,2):1.4;
         if(index===1||scale===0)return {index,indices:[index,index,index],scales:[0,0,0]};
         const density=(index-1)/(spectralGlass[1]-1),indices=spectralGlass.map(n=>1+(n-1)*density),reference=1-1/1.333;
-        return {index,indices,scales:indices.map(n=>scale*(1-1/n)/reference)};
+        const physical=indices.map(n=>scale*(1-1/n)/reference),centre=physical[1];
+        // Emphasize dispersion around the unchanged green ray. The material's
+        // wavelength ordering and central refraction stay intact while colour
+        // separation is four times wider than the measured-curve approximation.
+        return {index,indices,scales:physical.map(value=>centre+(value-centre)*4)};
     }
     function glyphMaterial(value,fontSize,isDate=false){
         const result=material(value,'clock'),size=Math.max(1,Number(fontSize)||16);

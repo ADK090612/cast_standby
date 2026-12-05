@@ -29,6 +29,11 @@ function runtime({fetch,href='https://example.test/app/index.html',parentIsTop=t
     fetch:fetch||((_url,{signal})=>new Promise((_resolve,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true})))});
   vm.createContext(window);vm.runInContext(source,window);return {window,api:window.ADKRuntime,jobs,frames,idle,microtasks,workers,observers,contexts,navigation,history,storage,children};
 }
+test('completed short-lived workers are released from runtime tracking',()=>{
+ const h=runtime();
+ for(let i=0;i<144;i++){const worker=new h.window.Worker();assert.equal(h.api.activity.workers,1);worker.terminate();assert.equal(worker.terminated,true);assert.equal(h.api.activity.workers,0);}
+ h.api.shutdown();assert.equal(h.api.activity.workers,0);
+});
 test('shutdown cancels timers, frames, idle callbacks, workers, observers and requests',async()=>{
   const h=runtime();let callbacks=0,cacheStopped=false,weatherStopped=false;
   h.window.ADKOfflineCache={stop(){cacheStopped=true;}};h.window.addEventListener('standby-runtime-stop',()=>{weatherStopped=true;});

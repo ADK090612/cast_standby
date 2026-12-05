@@ -124,7 +124,12 @@
     for(const name of ['Worker','SharedWorker'])if(typeof window[name]==='function'){
         window[name]=new Proxy(window[name],{construct(target,args,newTarget){
             if(stopped)throw new DOMException('Application runtime stopped','AbortError');
-            const worker=Reflect.construct(target,args,newTarget);workers.add(worker);return worker;
+            const worker=Reflect.construct(target,args,newTarget);workers.add(worker);
+            if(typeof worker.terminate==='function'){
+                const terminate=worker.terminate.bind(worker);
+                worker.terminate=(...values)=>{workers.delete(worker);return terminate(...values);};
+            }
+            return worker;
         }});
     }
     for(const name of ['MutationObserver','ResizeObserver','IntersectionObserver','PerformanceObserver'])if(typeof window[name]==='function'){
