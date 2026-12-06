@@ -1153,7 +1153,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     </div>
                     <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="offline" tabindex="0" role="button" aria-pressed="false">
                         <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg></span>
-                        <div class="text-sm"><div class="font-semibold">오프라인 구동</div><div class="text-xs text-gray-300">브라우저 캐싱 / ZIP 패키지</div></div>
+                        <div class="text-sm"><div class="font-semibold">오프라인 구동</div><div class="text-xs text-gray-300">기기 저장 / 다운로드</div></div>
                     </div>
                     <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="system" tabindex="0" role="button" aria-pressed="false">
                         <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4M7 8h4m-4 4h10"/></svg></span>
@@ -1284,7 +1284,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
                                 <!-- release-v3.0.4-start -->
-<div><h5 class="font-bold text-blue-300 text-lg">v3.0.4</h5><p class="text-xs text-gray-400 mt-1">2026.12.06 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.4-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>비가 올 때 콘텐츠 뒤 유리창에 물방울이 맺히고 합쳐져 천천히 흐르는 효과 추가</li><li>작은 CSS/SVG 합체 마스크와 부피·운동량 보존 처리, 기존 리퀴드 글래스의 실시간 굴절 필터 공유</li><li>개발자 옵션에 작은 빗방울·합체·물길·야간 반사·안개·건조한 추위·강풍 속 눈·대표 구름 형태별 API 프리셋 추가</li><li>공간 격자·충돌 예산·입자·렌즈·캐시 상한, 정지 방울의 불필요한 전환과 반복 화면 측정 제거, 비활성 자원 회수</li></ul></div>
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.4</h5><p class="text-xs text-gray-400 mt-1">2026.12.06 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.4-2</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>비가 올 때 콘텐츠 뒤 유리창에 물방울이 맺히고 합쳐져 천천히 흐르는 효과 추가</li><li>작은 CSS/SVG 합체 마스크와 부피·운동량 보존 처리, 기존 리퀴드 글래스의 실시간 굴절 필터 공유</li><li>개발자 옵션에 작은 빗방울·합체·물길·야간 반사·안개·건조한 추위·강풍 속 눈·대표 구름 형태별 API 프리셋 추가</li><li>공간 격자·충돌 예산·입자·렌즈·캐시 상한, 정지 방울의 불필요한 전환과 반복 화면 측정 제거, 비활성 자원 회수</li></ul></div>
                                 <!-- release-v3.0.4-end -->
                                 <!-- release-v3.0.3-start -->
 <div><h5 class="font-bold text-blue-300 text-lg">v3.0.3</h5><p class="text-xs text-gray-400 mt-1">2026.12.06 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.3-3</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>밝은 안개 배경에서 시간·년월일 유리 틴트가 함께 짙은 회색으로 전환되고 일반·야간 배경에서 흰색으로 복귀, 보조 시계의 날짜까지 연동</li><li>시정에 따른 거리별 빛 감쇠로 먼 지형·구름의 대비가 먼저 낮아지는 안개·흐림 표현 적용</li><li>기온·이슬점 차이·습도·바람과 비·눈 강도에 따른 보조 계산 개선, API 시정 우선 및 강수 감쇠 중복 방지</li><li>개발자 옵션에 시정값 사용/보조 계산 전환 추가, 진단에 시정 출처·이슬점 차이·광학 감쇠 표시</li><li>기존 캔버스·안개 텍스처와 루프 재사용, 광학 그라데이션 캐시·정적 그리기 생략·비활성 자원 회수</li></ul></div>
@@ -1619,8 +1619,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
                         <div id="display-view" class="settings-view hidden space-y-4">
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">화면 영역</h4>
-<section id="liquid-glass-settings" class="glass-section p-4 space-y-4"><h5 class="font-semibold">날씨 화면 · 리퀴드 글래스</h5><label class="glass-checkbox-label"><input id="liquid-glass-enabled" type="checkbox" class="glass-checkbox-input" checked><span class="glass-checkbox-box"></span><span>리퀴드 글래스 사용</span></label><label class="block space-y-2 text-sm"><span class="flex justify-between"><span>투명도</span><output id="liquid-glass-transparency-value" for="liquid-glass-transparency">62%</output></span><input id="liquid-glass-transparency" type="range" min="0" max="100" step="1" value="62" class="glass-input w-full"></label><label class="block space-y-2 text-sm"><span class="flex justify-between"><span>배경 왜곡</span><output id="liquid-glass-distortion-value" for="liquid-glass-distortion">38%</output></span><input id="liquid-glass-distortion" type="range" min="0" max="100" step="1" value="38" class="glass-input w-full"></label><label class="glass-checkbox-label"><input id="liquid-glass-clock" type="checkbox" class="glass-checkbox-input" checked><span class="glass-checkbox-box"></span><span>시계·날짜에도 적용</span></label><button id="liquid-glass-reset" type="button" class="glass-button">기본값으로 복원</button><p class="text-xs text-white/60">날씨 메인 화면에 적용됩니다. 저사양 모드와 투명도 줄이기 사용 시 효과를 줄여 표시합니다.</p></section>
-<section id="transit-display-settings" class="weather-settings-panel glass-section p-4 space-y-3"><h5 class="font-semibold">급식·대중교통 표시</h5><label class="block space-y-1 text-sm">표시 방식<select id="transit-display-mode" class="glass-input w-full"><option value="switch">시간에 따라 전환</option><option value="both">급식·대중교통 함께 표시</option><option value="meal">급식만 고정 표시</option><option value="transit">대중교통만 고정 표시</option></select></label><div id="transit-switch-options" class="space-y-3"><label class="block space-y-1 text-sm">전환 시각<select id="transit-switch-clock" class="glass-input w-full"><option value="lunchEnd">급식 종료 시간 연동</option><option value="custom">직접 지정</option></select></label><label id="transit-custom-time" class="block space-y-1 text-sm" hidden>전환할 시간<input id="transit-switch-time" type="time" value="13:15" class="glass-input w-full"></label></div><p id="transit-display-hint" class="text-xs text-white/60">13:15 전에는 급식, 이후에는 대중교통 정보를 표시합니다.</p></section>
+<section id="liquid-glass-settings" class="glass-section p-4 space-y-4"><h5 class="font-semibold">날씨 화면 · 리퀴드 글래스</h5><label class="glass-checkbox-label"><input id="liquid-glass-enabled" type="checkbox" class="glass-checkbox-input" checked><span class="glass-checkbox-box"></span><span>리퀴드 글래스 사용</span></label><label class="block space-y-2 text-sm"><span class="flex justify-between"><span>투명도</span><output id="liquid-glass-transparency-value" for="liquid-glass-transparency">62%</output></span><input id="liquid-glass-transparency" type="range" min="0" max="100" step="1" value="62" class="glass-input w-full"></label><label class="block space-y-2 text-sm"><span class="flex justify-between"><span>배경 왜곡</span><output id="liquid-glass-distortion-value" for="liquid-glass-distortion">38%</output></span><input id="liquid-glass-distortion" type="range" min="0" max="100" step="1" value="38" class="glass-input w-full"></label><label class="glass-checkbox-label"><input id="liquid-glass-clock" type="checkbox" class="glass-checkbox-input" checked><span class="glass-checkbox-box"></span><span>시계·날짜에도 적용</span></label><button id="liquid-glass-reset" type="button" class="glass-button">기본값으로 복원</button></section>
+<section id="transit-display-settings" class="weather-settings-panel glass-section p-4 space-y-3"><h5 class="font-semibold">급식·대중교통 표시</h5><label class="block space-y-1 text-sm">표시 방식<select id="transit-display-mode" class="glass-input w-full"><option value="switch">시간에 따라 전환</option><option value="both">급식·대중교통 함께 표시</option><option value="meal">급식만 고정 표시</option><option value="transit">대중교통만 고정 표시</option></select></label><div id="transit-switch-options" class="space-y-3"><label class="block space-y-1 text-sm">전환 시각<select id="transit-switch-clock" class="glass-input w-full"><option value="lunchEnd">급식 종료 시간 연동</option><option value="custom">직접 지정</option></select></label><label id="transit-custom-time" class="block space-y-1 text-sm" hidden>전환할 시간<input id="transit-switch-time" type="time" value="13:15" class="glass-input w-full"></label></div></section>
 
                             
                             <div class="glass-section p-4 space-y-4">
@@ -1728,10 +1728,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                       <label class="block space-y-1 text-sm">위도<input id="weather-lat" class="glass-input w-full" type="number" step="0.0001" value="35.8555"></label>
                                       <label class="block space-y-1 text-sm">경도<input id="weather-lon" class="glass-input w-full" type="number" step="0.0001" value="128.6506"></label>
                                     </div>
-                                    <button id="weather-fetch" type="button" class="glass-button">현재 위치 날씨 새로고침</button><span id="sun-times" class="ml-3 text-sm text-white/70">일출 --:-- · 일몰 --:--</span>
-                                    <p id="weather-detail" class="text-sm text-white/70" role="status" aria-live="polite"></p>
-                                    <p id="weather-precipitation-source" class="text-sm text-white/70" role="status" aria-live="polite"></p>
-                                    <p class="text-xs text-white/50">기본 위치: 수성구 만촌동. 기상청 레이더는 약 20분 전 자료를 10분 간격으로 확인합니다. 최신 유효 자료가 있을 때만 강수 강도를 보완하며, 비·눈 구분과 기온·구름·바람은 기존 날씨 자료를 사용합니다.</p>
+                                    <button id="weather-fetch" type="button" class="glass-button">현재 위치 날씨 새로고침</button>
+                                    <p id="weather-fetch-status" class="text-sm text-white/70" role="status" aria-live="polite" hidden></p>
                                     <div class="weather-control-grid">
                                       <label class="block space-y-1 text-sm">수동 시간대<select id="weather-time" class="glass-input w-full"><option value="auto">현재 시간</option><option value="dawn">새벽</option><option value="sunrise">일출</option><option value="day">낮</option><option value="sunset">일몰</option><option value="night">밤</option><option value="timeline">타임라인</option></select></label>
                                       <label id="weather-kind-control" class="block space-y-1 text-sm">강수<select id="weather-kind" class="glass-input w-full"><option value="none">없음</option><option value="rain">비</option><option value="snow">눈</option></select></label>
@@ -1980,7 +1978,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
                         <div id="offline-view" class="settings-view hidden space-y-4">
                             <div class="glass-section p-4 space-y-3">
-                                <h5 class="font-semibold">브라우저 / PWA 캐싱</h5>
+                                <h5 class="font-semibold">오프라인 저장</h5>
                                 <button id="offline-cache-btn" class="glass-button w-full" type="button" hidden>캐시 다운로드</button>
                                 <div class="offline-cache-actions" data-offline-cache-controls hidden><button type="button" class="glass-button" data-offline-cache-action="pause">일시 정지</button><button type="button" class="glass-button" data-offline-cache-action="cancel">취소</button></div>
                                 <button id="offline-cache-clear-btn" class="glass-button w-full" type="button" hidden>브라우저 캐시 삭제</button>
@@ -2039,7 +2037,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
                                     <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.4">3.0.4</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.4-1">Ko-Kr-Daeryun-hs-v.3.0.4-1</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.4-2">Ko-Kr-Daeryun-hs-v.3.0.4-2</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -2056,19 +2054,17 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
 <div id="legal-view" class="settings-view hidden space-y-4">
 <h4 class="text-xl font-semibold border-b border-white/30 pb-2">법적 정보 및 라이선스</h4>
-<section class="legal-section"><h5>API 및 데이터 출처</h5>
-<div class="legal-source"><strong>한국환경공단 · 에어코리아</strong><p>만촌동 측정소의 실시간 미세먼지(PM10)·초미세먼지(PM2.5) 농도 및 1시간 등급. 15분마다 조회합니다.</p><p>공공누리 제3유형: 출처표시·변경금지. 실시간 자료는 최종 확정 전 자료이며, 측정소 점검 등에 따라 값이 없을 수 있습니다.</p><div class="legal-links"><a href="https://www.data.go.kr/data/15073861/openapi.do" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://www.kogl.or.kr/info/licenseType3.do" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
-<div class="legal-source"><strong>대구광역시 · 대구버스정보시스템</strong><p>대륜중고등학교앞·대륜중고등학교건너 정류소의 실시간 도착예정정보. 3분마다 조회하며 노선을 2개씩 10초 간격으로 표시합니다. 운행·통신 상황에 따라 정보가 없거나 실제 도착 시각과 다를 수 있습니다.</p><p>대구 공식 노선 분류: 간선은 파랑, 지선은 노랑, 순환은 초록, 급행·직행은 빨강. 경산 시내버스는 초록으로 구분합니다. 도착 예정 시간은 곧 도착(30초 이내) 빨강·5분 이내 노랑·그 외 초록으로 표시하며, 오래된 자료·오프라인은 회색으로 표시합니다.</p><p>이용허락범위 제한 없음.</p><div class="legal-links"><a href="https://www.data.go.kr/data/15139134/openapi.do" target="_blank" rel="noopener noreferrer">제공기관·출처</a></div></div>
-<div class="legal-source"><strong>대구교통공사 · 담티역 열차시각표</strong><p>2호선 문양·영남대 방면의 공식 도착 시간표를 오프라인 패키지에 포함합니다. 평일·토요일·공휴일 시간표와 한국 표준시로 남은 시간을 계산합니다. 실시간 열차 위치 정보가 아니며 지연·임시 운행 변경을 반영하지 못할 수 있습니다.</p><p>이용허락범위 제한 없음. 시간표는 앱 업데이트에 포함되어 갱신됩니다.</p><div class="legal-links"><a href="https://www.dtro.or.kr/index.do?menu_id=00001480" target="_blank" rel="noopener noreferrer">열차시간 API 안내</a><a href="https://www.data.go.kr/data/3033376/fileData.do" target="_blank" rel="noopener noreferrer">문양 방면 시간표</a><a href="https://www.data.go.kr/data/15138732/fileData.do" target="_blank" rel="noopener noreferrer">영남대 방면 시간표</a></div></div>
-<div class="legal-source"><strong>한국천문연구원 · 달력자료</strong><p>열차 시간표의 공휴일 구분에 사용하는 연도별 날짜 자료. 현재 2026·2027년을 포함하며, 자료가 없는 연도에는 시간표 갱신 안내를 표시합니다.</p><div class="legal-links"><a href="https://astro.kasi.re.kr/kor/life/post/calendarData" target="_blank" rel="noopener noreferrer">제공기관·출처</a></div></div>
+<section class="legal-section"><h5>데이터 출처</h5>
+<div class="legal-source"><strong>한국환경공단 · 에어코리아</strong><p>미세먼지·초미세먼지 관측 자료.</p><p>공공누리 제3유형: 출처표시·변경금지.</p><div class="legal-links"><a href="https://www.data.go.kr/data/15073861/openapi.do" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://www.kogl.or.kr/info/licenseType3.do" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
+<div class="legal-source"><strong>대구광역시 · 대구버스정보시스템</strong><p>시내버스 도착예정정보.</p><p>이용허락범위 제한 없음.</p><div class="legal-links"><a href="https://www.data.go.kr/data/15139134/openapi.do" target="_blank" rel="noopener noreferrer">제공기관·출처</a></div></div>
+<div class="legal-source"><strong>대구교통공사 · 담티역 열차시각표</strong><p>담티역 열차 시각표. 실제 운행 상황과 차이가 있을 수 있습니다.</p><p>이용허락범위 제한 없음.</p><div class="legal-links"><a href="https://www.dtro.or.kr/index.do?menu_id=00001480" target="_blank" rel="noopener noreferrer">열차시간 API 안내</a><a href="https://www.data.go.kr/data/3033376/fileData.do" target="_blank" rel="noopener noreferrer">문양 방면 시간표</a><a href="https://www.data.go.kr/data/15138732/fileData.do" target="_blank" rel="noopener noreferrer">영남대 방면 시간표</a></div></div>
+<div class="legal-source"><strong>한국천문연구원 · 달력자료</strong><p>공휴일 구분에 사용하는 달력 자료.</p><div class="legal-links"><a href="https://astro.kasi.re.kr/kor/life/post/calendarData" target="_blank" rel="noopener noreferrer">제공기관·출처</a></div></div>
 <div class="legal-source"><strong>교육부·시도교육청 · 나이스 교육정보 개방 포털</strong><p>학교 검색, 급식 메뉴 및 학사 일정 정보.</p><p>데이터 출처를 표시하며 제공기관의 이용조건을 따릅니다.</p><div class="legal-links"><a href="https://open.neis.go.kr/" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://open.neis.go.kr/portal/userAgreementPage.do" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
 <div class="legal-source"><strong>OpenWeather</strong><p>현재 기온·체감온도·습도·풍속·날씨 아이콘 및 위치 좌표 검색.</p><p>Weather data provided by OpenWeather.</p><div class="legal-links"><a href="https://openweathermap.org/" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://openweathermap.org/terms" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
-<div class="legal-source"><strong>구름·안개 시각화 참고</strong><p>WMO 국제구름도감, NOAA, Met Office, 미국 NWS의 형태·발생 조건을 참고한 시각적 추정 표현입니다. 날씨 API의 구름량·강수·습도·시정 등을 사용하며 실제 구름 종류를 관측·분류한 결과는 아닙니다. 참고 사진은 앱에 포함하지 않습니다.</p><div class="legal-links"><a href="https://cloudatlas.wmo.int/en/cloud-classification-summary.html" target="_blank" rel="noopener noreferrer">WMO 국제구름도감</a><a href="https://www.noaa.gov/jetstream/clouds/ten-basic-clouds" target="_blank" rel="noopener noreferrer">NOAA 구름 분류</a><a href="https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/fog" target="_blank" rel="noopener noreferrer">Met Office 안개</a><a href="https://www.weather.gov/lmk/fog_tutorial" target="_blank" rel="noopener noreferrer">NWS 안개 형성</a><a href="https://weather.metoffice.gov.uk/guides/observations/how-we-measure-visibility" target="_blank" rel="noopener noreferrer">Met Office 시정 측정</a></div></div>
-<div class="legal-source"><strong>유리 위 물방울 참고 자료</strong><p>부분 젖음·접촉각 이력·합체 및 미끄러짐을 참고한 절차적 시각화이며, 유리 표면의 실제 물성 측정이나 정밀 유체 시뮬레이션은 아닙니다. 참고 사진은 배포하지 않습니다.</p><div class="legal-links"><a href="https://web.mit.edu/nnf/education/wettability/wetting.html" target="_blank" rel="noopener noreferrer">MIT 젖음과 접촉각</a><a href="https://www.mpip-mainz.mpg.de/59748/PM2017-17" target="_blank" rel="noopener noreferrer">Max Planck 미끄러짐</a><a href="https://www.aps.anl.gov/APS-Science-Highlight/2008-04-24/how-two-drops-become-one" target="_blank" rel="noopener noreferrer">Argonne 물방울 합체</a></div></div>
-<div class="legal-source"><strong>Open-Meteo</strong><p>날씨 배경에 사용하는 기온·구름·강수·풍향·풍속·일출·일몰 자료.</p><p>Weather data by Open-Meteo.com · CC BY 4.0.</p><div class="legal-links"><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
-<div class="legal-source"><strong>기상청 · 공공데이터포털</strong><p>레이더관측자료 조회서비스의 1km 전국 거리 가중 합성 강수 강도(mm/h). 레이더 추정 자료이며 지상 우량계의 누적 강수량과 다릅니다. 해당 격자가 결측이면 3km 이내 가장 가까운 유효 격자를 사용하고, 45분이 지난 자료는 사용하지 않습니다.</p><div class="legal-links"><a href="https://www.data.go.kr/data/15057166/openapi.do" target="_blank" rel="noopener noreferrer">제공기관·출처 및 이용조건</a></div></div>
-<div class="legal-source"><strong>행정안전부 · 재난안전데이터 공유 플랫폼</strong><p>긴급·예약 방송의 재난문자 정보(DSSP-IF-00247). 해당 기능을 사용할 때 조회합니다.</p><p>제공기관의 데이터 이용조건을 따릅니다.</p><div class="legal-links"><a href="https://www.safetydata.go.kr/" target="_blank" rel="noopener noreferrer">제공기관·출처</a></div></div>
-<div class="legal-source"><strong>YouTube · Google</strong><p>플레이리스트 및 PiP의 영상 재생(IFrame Player API)과 영상 썸네일.</p><p>영상·음원·썸네일의 권리는 각 권리자에게 있습니다.</p><div class="legal-links"><a href="https://developers.google.com/youtube/iframe_api_reference" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
+<div class="legal-source"><strong>Open-Meteo</strong><p>날씨 배경에 사용하는 기상 자료.</p><p>Weather data by Open-Meteo.com · CC BY 4.0.</p><div class="legal-links"><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
+<div class="legal-source"><strong>기상청 · 공공데이터포털</strong><p>레이더 추정 강수 강도 자료.</p><div class="legal-links"><a href="https://www.data.go.kr/data/15057166/openapi.do" target="_blank" rel="noopener noreferrer">제공기관·출처 및 이용조건</a></div></div>
+<div class="legal-source"><strong>행정안전부 · 재난안전데이터 공유 플랫폼</strong><p>재난문자 정보.</p><p>제공기관의 데이터 이용조건을 따릅니다.</p><div class="legal-links"><a href="https://www.safetydata.go.kr/" target="_blank" rel="noopener noreferrer">제공기관·출처</a></div></div>
+<div class="legal-source"><strong>YouTube · Google</strong><p>영상 재생 및 썸네일.</p><p>영상·음원·썸네일의 권리는 각 권리자에게 있습니다.</p><div class="legal-links"><a href="https://developers.google.com/youtube/iframe_api_reference" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
 <div class="legal-source"><strong>Noembed</strong><p>YouTube 링크 추가 시 영상 제목·작성자 등의 메타데이터 조회.</p><div class="legal-links"><a href="https://noembed.com/" target="_blank" rel="noopener noreferrer">제공기관·출처</a></div></div>
 <div class="legal-source"><strong>GitHub · GitHub Pages</strong><p>ADK Dash 배포 파일 및 업데이트·무결성 검사용 패키지 제공.</p><div class="legal-links"><a href="https://github.com/adk090612/cast_standby" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://docs.github.com/en/site-policy/github-terms/github-terms-of-service" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
 </section>
@@ -2091,6 +2087,23 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <pre id="dev-weather-diagnostics-output" class="weather-diagnostics-data">진단 표시가 꺼져 있습니다.</pre>
                             </section>
                             <!-- weather-diagnostics-card-end -->
+                            <section id="dev-integration-status" class="glass-section p-4 space-y-3">
+                                <h5 class="font-semibold">실제 데이터 연동 상태</h5>
+                                <h6 class="font-semibold text-sm">날씨·강수</h6>
+                                <p id="weather-detail" class="text-sm text-white/70" role="status" aria-live="polite"></p>
+                                    <p id="weather-precipitation-source" class="text-sm text-white/70" role="status" aria-live="polite"></p>
+                                    <p class="text-xs text-white/50">기본 위치: 수성구 만촌동. 기상청 레이더는 약 20분 전 자료를 10분 간격으로 확인합니다. 최신 유효 자료가 있을 때만 강수 강도를 보완하며, 비·눈 구분과 기온·구름·바람은 기존 날씨 자료를 사용합니다.</p>
+                                <p id="sun-times" class="text-sm text-white/70">일출 --:-- · 일몰 --:--</p>
+                                <p class="text-xs text-white/60">레이더관측자료 조회서비스의 1km 전국 거리 가중 합성 강수 강도(mm/h). 레이더 추정 자료이며 지상 우량계의 누적 강수량과 다릅니다. 해당 격자가 결측이면 3km 이내 가장 가까운 유효 격자를 사용하고, 45분이 지난 자료는 사용하지 않습니다.</p>
+                                <h6 class="font-semibold text-sm">화면 표시</h6>
+                                <p id="transit-display-hint" class="text-xs text-white/60">13:15 전에는 급식, 이후에는 대중교통 정보를 표시합니다.</p>
+                                <p class="text-xs text-white/60">날씨 메인 화면에 적용됩니다. 저사양 모드와 투명도 줄이기 사용 시 효과를 줄여 표시합니다.</p>
+                            </section>
+                            <details class="glass-section p-4 space-y-3">
+                                <summary class="font-semibold cursor-pointer">시각화 참고 자료</summary>
+                                <div class="legal-source"><strong>구름·안개 시각화 참고</strong><p>WMO 국제구름도감, NOAA, Met Office, 미국 NWS의 형태·발생 조건을 참고한 시각적 추정 표현입니다. 날씨 API의 구름량·강수·습도·시정 등을 사용하며 실제 구름 종류를 관측·분류한 결과는 아닙니다. 참고 사진은 앱에 포함하지 않습니다.</p><div class="legal-links"><a href="https://cloudatlas.wmo.int/en/cloud-classification-summary.html" target="_blank" rel="noopener noreferrer">WMO 국제구름도감</a><a href="https://www.noaa.gov/jetstream/clouds/ten-basic-clouds" target="_blank" rel="noopener noreferrer">NOAA 구름 분류</a><a href="https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/fog" target="_blank" rel="noopener noreferrer">Met Office 안개</a><a href="https://www.weather.gov/lmk/fog_tutorial" target="_blank" rel="noopener noreferrer">NWS 안개 형성</a><a href="https://weather.metoffice.gov.uk/guides/observations/how-we-measure-visibility" target="_blank" rel="noopener noreferrer">Met Office 시정 측정</a></div></div>
+                                <div class="legal-source"><strong>유리 위 물방울 참고 자료</strong><p>부분 젖음·접촉각 이력·합체 및 미끄러짐을 참고한 절차적 시각화이며, 유리 표면의 실제 물성 측정이나 정밀 유체 시뮬레이션은 아닙니다. 참고 사진은 배포하지 않습니다.</p><div class="legal-links"><a href="https://web.mit.edu/nnf/education/wettability/wetting.html" target="_blank" rel="noopener noreferrer">MIT 젖음과 접촉각</a><a href="https://www.mpip-mainz.mpg.de/59748/PM2017-17" target="_blank" rel="noopener noreferrer">Max Planck 미끄러짐</a><a href="https://www.aps.anl.gov/APS-Science-Highlight/2008-04-24/how-two-drops-become-one" target="_blank" rel="noopener noreferrer">Argonne 물방울 합체</a></div></div>
+                            </details>
                             <section class="glass-section p-4 space-y-3">
                                 <h5 class="font-semibold">업데이트·강제 적용 시뮬레이션</h5>
                                 <div class="flex flex-wrap gap-3"><label class="flex-1 text-sm space-y-1">가상 최신 버전<input id="dev-update-version" class="glass-input w-full" value="99.0.0"></label><label class="flex-1 text-sm space-y-1">가상 빌드 번호<input id="dev-update-build" class="glass-input w-full" placeholder="비우면 버전만 비교"></label><label class="text-sm space-y-1">강제 적용 대기<select id="dev-update-delay" class="glass-input w-full"><option value="10">10초</option><option value="60">1분</option><option value="600">10분</option></select></label></div>
@@ -4058,7 +4071,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const savedEngine=localStorage.getItem('dashboardBroadcastTtsEngine')||'auto',groups=[...new Set(broadcastVoices.map(getTtsEngine))];engine.innerHTML='<option value="auto">사용 가능한 모든 엔진</option>'+groups.map(k=>'<option value="'+k+'">'+ttsEngineLabel(k)+'</option>').join('');engine.value=groups.includes(savedEngine)?savedEngine:'auto';
             const savedVoice=localStorage.getItem('dashboardBroadcastTtsVoice')||'',visible=broadcastVoices.filter(v=>engine.value==='auto'||getTtsEngine(v)===engine.value);voiceSelect.innerHTML='<option value="">기본 목소리</option>'+visible.map(v=>'<option value="'+broadcastEscape(ttsVoiceId(v))+'">'+broadcastEscape(v.name)+' · '+broadcastEscape(v.lang)+(v.localService?'':' · 네트워크')+'</option>').join('');
             voiceSelect.value=visible.some(v=>ttsVoiceId(v)===savedVoice)?savedVoice:(visible.find(v=>(v.lang||'').toLowerCase().startsWith('ko'))?ttsVoiceId(visible.find(v=>(v.lang||'').toLowerCase().startsWith('ko'))):'');
-            const status=document.getElementById('broadcast-tts-status');if(status)status.textContent=broadcastVoices.length?'사용 가능한 음성 '+broadcastVoices.length+'개':'음성을 불러오는 중이거나 이 브라우저는 TTS를 지원하지 않습니다.';
+            const status=document.getElementById('broadcast-tts-status');if(status)status.textContent=broadcastVoices.length?'':'음성을 불러오는 중입니다.';
         }
         function persistTtsSettings(){localStorage.setItem('dashboardBroadcastTtsEnabled',String(document.getElementById('broadcast-tts-enabled').checked));localStorage.setItem('dashboardBroadcastTtsEngine',document.getElementById('broadcast-tts-engine').value);localStorage.setItem('dashboardBroadcastTtsVoice',document.getElementById('broadcast-tts-voice').value)}
         function stopBroadcastSpeech(){if(window.speechSynthesis)window.speechSynthesis.cancel()}
@@ -4071,7 +4084,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         function playBroadcastCue(force,soundTypeOverride='default',repeatCount=1,volumeOverride=null){
             const enabled=document.getElementById('broadcast-sound-enabled'),useDefault=normalizeBroadcastSoundType(soundTypeOverride)==='default',type=useDefault?(document.getElementById('broadcast-sound-type')?.value||'bell'):normalizeBroadcastSoundType(soundTypeOverride);
             if((!force&&useDefault&&!enabled?.checked)||type==='off')return 0;
-            const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor){const status=document.getElementById('broadcast-sound-status');if(status)status.textContent='이 브라우저는 Web Audio를 지원하지 않습니다.';return 0}
+            const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor){const status=document.getElementById('broadcast-sound-status');if(status)status.textContent='이 기기에서는 효과음을 재생할 수 없습니다.';return 0}
             try{
                 broadcastAudioContext=broadcastAudioContext||new AudioCtor();const ctx=broadcastAudioContext;stopBroadcastSound();const requestId=broadcastSoundRequestId;
                 const repeat=Math.max(1,Math.min(10,Math.floor(Number(repeatCount)||1))),volume=Math.max(0,Math.min(1,Number(volumeOverride??document.getElementById('broadcast-sound-volume')?.value??100)/100))*.18;
@@ -4160,7 +4173,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const enabled=document.getElementById('broadcast-tts-enabled'),engine=document.getElementById('broadcast-tts-engine'),voice=document.getElementById('broadcast-tts-voice');
             enabled.checked=localStorage.getItem('dashboardBroadcastTtsEnabled')==='true';
             if(window.speechSynthesis){refreshTtsVoices();window.speechSynthesis.addEventListener?.('voiceschanged',refreshTtsVoices);window.setTimeout(refreshTtsVoices,500)}
-            else document.getElementById('broadcast-tts-status').textContent='이 브라우저는 TTS를 지원하지 않습니다.';
+            else document.getElementById('broadcast-tts-status').textContent='이 기기에서는 음성 읽기를 사용할 수 없습니다.';
             enabled.addEventListener('change',persistTtsSettings);engine.addEventListener('change',()=>{localStorage.setItem('dashboardBroadcastTtsEngine',engine.value);refreshTtsVoices()});voice.addEventListener('change',()=>localStorage.setItem('dashboardBroadcastTtsVoice',voice.value));
             document.getElementById('broadcast-tts-preview-btn').addEventListener('click',()=>speakBroadcastText('방송 메시지 음성 안내 시험입니다.',true));
             const soundEnabled=document.getElementById('broadcast-sound-enabled'),soundType=document.getElementById('broadcast-sound-type'),soundVolume=document.getElementById('broadcast-sound-volume'),soundLabel=document.getElementById('broadcast-sound-volume-label');
@@ -6162,7 +6175,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 });
             } catch (error) {
                 console.error('학교 검색 실패:', error); results.replaceChildren();
-                const errorMessage=document.createElement('div'); errorMessage.className='p-3 text-sm text-center'; errorMessage.textContent='학교 검색에 실패했습니다. 네트워크와 NEIS API 키를 확인해주세요.'; results.appendChild(errorMessage);
+                const errorMessage=document.createElement('div'); errorMessage.className='p-3 text-sm text-center'; errorMessage.textContent='학교를 검색하지 못했습니다. 잠시 후 다시 시도해 주세요.'; results.appendChild(errorMessage);
             }
         }
         function selectProfileSchool(school) {
@@ -6595,7 +6608,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     try {
                         startUpdateInstallation({reset:'all'});
                     } catch(error) {
-                        resetAllBtn.disabled=false;ADKDialog.notify('초기화하지 못했습니다. '+error.message);
+                        resetAllBtn.disabled=false;console.error('설정 초기화 실패:',error);ADKDialog.notify('초기화하지 못했습니다. 다시 시도해 주세요.');
                     }
                 });
             }
@@ -9548,10 +9561,11 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     }
   }
   async function fetchWeather() {
+    const report=message=>{const notice=$('weather-fetch-status');if(notice){notice.textContent=message;notice.hidden=!message;}};
     const requestId=++weatherRequestId, requestedMode=state.mode;
     const lat=parseBoundedNumber($('weather-lat')?.value ?? state.lat,-90,90), lon=parseBoundedNumber($('weather-lon')?.value ?? state.lon,-180,180);
-    if (lat===null||lon===null) { if($('weather-detail')) $('weather-detail').textContent='위도(-90~90), 경도(-180~180)를 확인하세요.'; return; }
-    state.lat=lat; state.lon=lon; if($('weather-detail')) $('weather-detail').textContent='날씨 정보를 가져오는 중…';
+    if (lat===null||lon===null) { report('위도와 경도를 확인하세요.'); if($('weather-detail')) $('weather-detail').textContent='위도(-90~90), 경도(-180~180)를 확인하세요.'; return; }
+    state.lat=lat; state.lon=lon; report('날씨를 불러오는 중…'); if($('weather-detail')) $('weather-detail').textContent='날씨 정보를 가져오는 중…';
     try {
       const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,dew_point_2m,visibility,wind_gusts_10m,precipitation,rain,showers,snowfall,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,shortwave_radiation,weather_code,is_day,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&forecast_days=1&timezone=auto&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm`;
       const response=await fetch(url,{cache:'no-store'}); if(!response.ok) throw new Error('HTTP '+response.status); if(requestId!==weatherRequestId||state.mode!==requestedMode) return;
@@ -9584,8 +9598,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       lastSkyValue=''; /* The existing frame loop applies the weather once. */
       state.location=localStorage.getItem('dashboardSchoolName')||'대륜고등학교';
       state.detail=`${temperature===null?'--':temperature.toFixed(1)}°C · 구름 ${cloudCover}% · 강수 ${totalMm.toFixed(1)}mm · 풍속 ${windSpeed}km/h · 풍향 ${windDirection}°`;
-      persist(); sync();
-    } catch(error) { if(requestId!==weatherRequestId||state.mode!==requestedMode) return; if($('weather-detail')) $('weather-detail').textContent='날씨 정보를 가져오지 못했습니다. 네트워크를 확인하거나 수동 조절 모드를 사용하세요.'; console.warn('날씨 API 요청 실패',error); }
+      persist(); sync(); report('');
+    } catch(error) { if(requestId!==weatherRequestId||state.mode!==requestedMode) return; report('날씨를 불러오지 못했습니다. 다시 시도해 주세요.'); if($('weather-detail')) $('weather-detail').textContent='날씨 정보를 가져오지 못했습니다. 네트워크를 확인하거나 수동 조절 모드를 사용하세요.'; console.warn('날씨 API 요청 실패',error); }
   }
   function init() {
     setupWeatherDiagnostics();

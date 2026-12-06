@@ -206,7 +206,7 @@
             if(saved||deleted)return;
             cacheButton.hidden=true;
             await perform(cacheInBrowser,'오프라인 캐시를 자동으로 다운로드하고 있습니다…',true,'cache');
-        }catch(error){cacheButton.hidden=!canCache;clearButton.hidden=true;setStatus('캐시 정보를 읽지 못했습니다. '+error.message);notifyOffline(status.textContent);}
+        }catch(error){cacheButton.hidden=!canCache;clearButton.hidden=true;setStatus('저장된 파일을 확인하지 못했습니다. 다시 시도해 주세요.');console.error('ADK cache controls:',error);notifyOffline(status.textContent);}
     }
     function parseResourceList(text){
         const match=text.match(/^\s*window\.ADKOfflineResources\s*=\s*([\s\S]+?)\s*;?\s*$/);
@@ -317,7 +317,7 @@
         operationNotifications=notify;lastProgressAt=0;lastProgressLabel='';
         operationPromise=(async()=>{
             try{await action();if(notify&&!shuttingDown&&!controller.signal.aborted)notifyOffline(status.textContent,{progress:lastStatusProgress,state:'complete'});}
-            catch(error){releaseCachePause();if(shuttingDown)return;if(!controller.signal.aborted){setStatus('완료하지 못했습니다. '+error.message);if(notify)notifyOffline(status.textContent,{state:'error'});console.error('ADK offline:',error);}else{setStatus('캐싱이 취소되었습니다.');if(notify)notifyOffline(status.textContent,{state:'cancelled'});}}
+            catch(error){releaseCachePause();if(shuttingDown)return;if(!controller.signal.aborted){setStatus('작업을 완료하지 못했습니다. 다시 시도해 주세요.');if(notify)notifyOffline(status.textContent,{state:'error'});console.error('ADK offline:',error);}else{setStatus('캐싱이 취소되었습니다.');if(notify)notifyOffline(status.textContent,{state:'cancelled'});}}
             finally{controller.signal.removeEventListener('abort',releaseCachePause);releaseCachePause();operationNotifications=false;busy=false;operationKind='other';operationCommitting=false;operationController=null;if(!shuttingDown){syncOperationControls();if(kind==='cache')await refreshCacheControls().catch(error=>console.error('ADK cache controls:',error));}}
         })();
         return operationPromise;

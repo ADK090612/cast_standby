@@ -7,7 +7,7 @@ import {webcrypto} from 'node:crypto';
 const source=await readFile(new URL('../adk-offline.js',import.meta.url),'utf8');
 const manifest=await readFile(new URL('../adk-assets/resource-list.js',import.meta.url),'utf8');
 function controller({fetch=async()=>new Response('ok'),autoTimers=true,cacheSupported=false,resources=null}={}){
-  const nodes=new Map(),timers=new Map(),delays=[],events=[];let now=0,nextTimer=0,open=false;
+  const nodes=new Map(),timers=new Map(),delays=[],events=[],logs=[];let now=0,nextTimer=0,open=false;
   function node(){return {textContent:'',disabled:false,addEventListener(){},querySelector(){return null;}};}
   const context={URL,Response,AbortController,AbortSignal,Uint8Array,crypto:webcrypto,fetch,
     location:new URL('https://example.test/app/index.html'),navigator:{onLine:true},performance:{now:()=>now},
@@ -15,12 +15,12 @@ function controller({fetch=async()=>new Response('ok'),autoTimers=true,cacheSupp
     window:{isSecureContext:true,ADKOfflineResources:resources,addEventListener(){}},appNotifications:[],currentSettingsView:'offline',withOfflineCacheLock:async action=>action(),
     addCustomNotification(type,title,message,url,settingsView){const n={id:'n'+events.length,type,title,message,settingsView,read:open};context.appNotifications.push(n);events.push(['add',message]);return n;},
     updateNotificationUI(){events.push(['render']);},showNotificationPill(n){events.push(['preview',n.message]);},
-    updateNotificationContent(n){events.push(['patch',n.message]);},notificationListIsOpen:()=>open,console:{error(){}},
+    updateNotificationContent(n){events.push(['patch',n.message]);},notificationListIsOpen:()=>open,console:{error:(...args)=>logs.push(args)},
     setTimeout(fn,ms){const id=++nextTimer;delays.push(ms);timers.set(id,fn);if(autoTimers)queueMicrotask(()=>{if(timers.delete(id))fn();});return id;},clearTimeout:id=>timers.delete(id)};
   if(cacheSupported){context.caches={keys:async()=>[]};context.window.caches=context.caches;context.navigator.serviceWorker={};}
   const expose='window.testOffline={parseResourceList,fetchWithRetry,verifiedResponse,retryDelay,waitForRetry,notifyOffline,setStatus,setProgress,perform,cacheCheckpoint,cacheInBrowser,initializeCache,refreshCacheControls,setWriter(value){writeBrowserCache=value;},setController(value){operationController=value;},get busy(){return busy;}};';
   vm.createContext(context);vm.runInContext(source.replace(/\}\)\(\);\s*$/,expose+'})();'),context);
-  return {context,api:context.window.testOffline,nodes,timers,delays,events,advance:ms=>now+=ms,setOpen:value=>open=value};
+  return {context,api:context.window.testOffline,nodes,timers,delays,events,logs,advance:ms=>now+=ms,setOpen:value=>open=value};
 }
 
 test('saving from an old tab fetches the current manifest instead of reusing the loaded revision',async()=>{
@@ -146,11 +146,11 @@ test('progress throttling limits UI work and respects dismissal until terminal s
   assert.equal(context.appNotifications.length,1);assert.equal(context.appNotifications[0].offlineState,'complete');
 });
 test('passive background checks create no notification and failures clear busy state',async()=>{
-  const {api,context,nodes}=controller();
+  const {api,context,nodes,logs}=controller();
   await api.perform(async()=>api.setStatus('최신 버전입니다.'),'확인 중',false);assert.equal(context.appNotifications.length,0);
   await api.perform(async()=>{throw Error('HTTP 503');},'준비 중');
   assert.equal(context.appNotifications[0].offlineState,'error');assert.equal(api.busy,false);
-  assert.match(nodes.get('offline-cache-status').textContent,/완료하지 못했습니다.*HTTP 503/);
+  assert.match(nodes.get('offline-cache-status').textContent,/완료하지 못했습니다/);assert.doesNotMatch(nodes.get('offline-cache-status').textContent,/HTTP 503/);assert.equal(logs.at(-1)[1].message,'HTTP 503');
 });
 test('reading an active operation keeps progress read; terminal status becomes unread',async()=>{
   const c=controller(),{api,context}=c;
@@ -203,8 +203,8 @@ test('pause and cancel are unavailable for ZIP, update checks and idle operation
   assert.equal(cache.pause(),false);assert.equal(cache.cancel(),false);
   await api.perform(async()=>{assert.equal(cache.pause(),false);assert.equal(cache.cancel(),false);assert.equal(cache.state,null);},'ZIP 생성 중');
 });
-test('an error during pause clears the paused state and retains its actual diagnostic',async()=>{
-  const {api,context,nodes}=controller();
+test('an error during pause clears the paused state and keeps its diagnostic in the developer log',async()=>{
+  const {api,context,nodes,logs}=controller();
   await api.perform(async()=>{context.window.ADKOfflineCache.pause();throw Error('HTTP 404');},'준비 중',true,'cache');
-  assert.match(nodes.get('offline-cache-status').textContent,/HTTP 404/);assert.equal(context.appNotifications[0].offlineState,'error');assert.equal(api.busy,false);
+  assert.match(nodes.get('offline-cache-status').textContent,/다시 시도/);assert.doesNotMatch(nodes.get('offline-cache-status').textContent,/HTTP 404/);assert.equal(logs.at(-1)[1].message,'HTTP 404');assert.equal(context.appNotifications[0].offlineState,'error');assert.equal(api.busy,false);
 });
