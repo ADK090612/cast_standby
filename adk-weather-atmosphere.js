@@ -14,10 +14,11 @@
     const number=(v,fallback)=>typeof v==='number'&&Number.isFinite(v)?v:fallback;
     const opticalRangeConstant=-Math.log(.05),clearVisibility=30000;
     function obscuration(extinction,distance){return -Math.expm1(-Math.max(0,extinction)*Math.max(0,distance));}
+    function sceneDistance(y){y=clamp(number(y,.27),0,1);return y<.42?140+4860*Math.exp(-(.42-y)/.075):8+4992*Math.exp(-(y-.42)/.065);}
     // Approximate scene distances, in metres. Sky paths shorten above a shallow
     // surface layer; ground paths converge on the horizon and shorten nearby.
     const depthStops=Object.freeze([...Array.from({length:33},(_,i)=>i/32),.42].sort((a,b)=>a-b).map(y=>{
-        const distance=y<.42?140+4860*Math.exp(-(.42-y)/.075):8+4992*Math.exp(-(y-.42)/.065);
+        const distance=sceneDistance(y);
         return Object.freeze({y,distance});
     }));
     const groups={
@@ -79,7 +80,7 @@
     }
     function createFogRenderer(canvas) {
         const ctx=canvas.getContext('2d'),tiles=[];let density=0,extinction=0,targetExtinction=0,phase=0,drift=0,target=0,tint=null,painted=false,frames=0,builds=0,lastColor='',lastDrawAt=0,gradient=null,gradientKey='',gradientBuilds=0;
-        let visibilityMeters=null,visibilitySource='estimated',dewSpread=null,fogPotential=0;
+        let visibilityMeters=null,visibilitySource='estimated',dewSpread=null,fogPotential=0,paintedTint=null,paintedExtinction=0,backdropRevision=0;
         function buildTiles() {
             if(tiles.length)return;
             lastColor='';
@@ -102,7 +103,7 @@
         function resize(width,height) {
             const w=Math.max(1,Math.min(768,Math.ceil(width*.6))),h=Math.max(1,Math.min(320,Math.ceil(height*.7*.6)));
             if(canvas.width===w&&canvas.height===h)return;
-            canvas.width=w;canvas.height=h;painted=false;lastColor='';lastDrawAt=0;gradient=null;gradientKey='';
+            canvas.width=w;canvas.height=h;painted=false;paintedTint=null;lastColor='';lastDrawAt=0;gradient=null;gradientKey='';backdropRevision++;
         }
         function draw(value,sky,deltaMs,now=0) {
             const dt=clamp(number(deltaMs,0),0,100);target=clamp(number(value?.fog,0),0,.92);
@@ -110,7 +111,7 @@
             const duration=number(value?.transitionMs,0),fadeMs=duration>0?clamp(duration,1000,30000):(target>density||targetExtinction>extinction)?6500:10000;
             const response=1-Math.exp(-dt/fadeMs);density+=(target-density)*response;extinction+=(targetExtinction-extinction)*response;
             visibilityMeters=value?.visibilityMeters??null;visibilitySource=value?.visibilitySource??'estimated';dewSpread=value?.dewSpread??null;fogPotential=value?.fogPotential??0;
-            if(target===0&&targetExtinction===0&&density<.002&&extinction<.0000004){density=extinction=0;if(painted){ctx.clearRect(0,0,canvas.width,canvas.height);painted=false;}return;}
+            if(target===0&&targetExtinction===0&&density<.002&&extinction<.0000004){density=extinction=0;if(painted){ctx.clearRect(0,0,canvas.width,canvas.height);painted=false;paintedTint=null;backdropRevision++;}return;}
             if(density<.002&&extinction<.0000004)return;
             const targetDrift=(.004+Math.min(40,number(value?.wind,8))*.0007)*number(value?.flow,1);
             drift+=(targetDrift-drift)*(1-Math.exp(-dt/1600));phase+=dt*.001*drift;
@@ -132,6 +133,7 @@
                 gradient=ctx.createLinearGradient(0,0,0,canvas.height);
                 for(const stop of depthStops)gradient.addColorStop(stop.y,'rgb('+color+' / '+Math.min(.985,obscuration(drawExtinction,stop.distance)).toFixed(4)+')');
                 gradientKey=key;gradientBuilds++;
+                paintedTint=tint.map(v=>Math.round(v/4)*4);paintedExtinction=drawExtinction;backdropRevision++;
             }
             ctx.fillStyle=gradient;ctx.fillRect(0,0,canvas.width,canvas.height);
             for(let i=0;i<tiles.length;i++) {
@@ -141,8 +143,13 @@
             }
             ctx.globalAlpha=1;painted=true;frames++;
         }
-        function release(){canvas.width=canvas.height=0;for(const tile of tiles){tile.mask.width=tile.mask.height=tile.tinted.width=tile.tinted.height=0;}tiles.length=0;density=extinction=targetExtinction=phase=drift=target=0;tint=gradient=null;painted=false;lastColor=gradientKey='';lastDrawAt=0;}
-        return {resize,draw,release,snapshot:()=>({density,target,extinction,targetExtinction,visibilityMeters,visibilitySource,dewSpread,fogPotential,frames,tiles:tiles.length,tileBuilds:builds,gradientBuilds,canvasPixels:canvas.width*canvas.height,textureBytes:tiles.length*256*96*4*2,active:painted})};
+        function sampleBackground(base,y){
+            if(!painted||!paintedTint||!Array.isArray(base)||base.length!==3||!base.every(Number.isFinite))return base;
+            const alpha=Math.min(.985,obscuration(paintedExtinction,sceneDistance(y)));
+            return base.map((v,i)=>v+(paintedTint[i]-v)*alpha);
+        }
+        function release(){canvas.width=canvas.height=0;for(const tile of tiles){tile.mask.width=tile.mask.height=tile.tinted.width=tile.tinted.height=0;}tiles.length=0;density=extinction=targetExtinction=phase=drift=target=0;tint=gradient=paintedTint=null;painted=false;lastColor=gradientKey='';lastDrawAt=0;backdropRevision++;}
+        return {resize,draw,release,sampleBackground,backdropRevision:()=>backdropRevision,snapshot:()=>({density,target,extinction,targetExtinction,visibilityMeters,visibilitySource,dewSpread,fogPotential,frames,tiles:tiles.length,tileBuilds:builds,gradientBuilds,canvasPixels:canvas.width*canvas.height,textureBytes:tiles.length*256*96*4*2,active:painted})};
     }
     function render(canvas,value,sky,deltaMs,now,width,height) {
         if(!canvas)return;
@@ -151,5 +158,5 @@
         renderer.engine.resize(width,height);renderer.engine.draw(value,sky,deltaMs,now);
     }
     function release(){renderer?.engine.release();renderer=null;previousKey='';previousProfile=null;}
-    window.ADKWeatherAtmosphere=Object.freeze({profile,cloudType,obscuration,createFogRenderer,render,release,snapshot:()=>renderer?.engine.snapshot()||{active:false,density:0,extinction:0,canvasPixels:0,textureBytes:0,tiles:0}});
+    window.ADKWeatherAtmosphere=Object.freeze({profile,cloudType,obscuration,createFogRenderer,render,release,sampleBackground:(base,y)=>renderer?.engine.sampleBackground(base,y)??base,backdropRevision:()=>renderer?.engine.backdropRevision()??0,snapshot:()=>renderer?.engine.snapshot()||{active:false,density:0,extinction:0,canvasPixels:0,textureBytes:0,tiles:0}});
 })();

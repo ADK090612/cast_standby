@@ -71,6 +71,16 @@ test('optical attenuation preserves near detail and lowers distant contrast cont
  engine.release();assert.equal(engine.snapshot().canvasPixels,0);
 });
 
+test('clock background sampling follows the painted fog without reading pixels or building new textures',()=>{
+ const h=harness(),engine=h.api.createFogRenderer(h.canvas()),base=[150,190,220];engine.resize(1280,720);
+ assert.equal(engine.sampleBackground(base,.27),base);const before=engine.backdropRevision();
+ for(let i=0;i<100;i++)engine.draw({fog:.9,extinction:.01},[210,220,230],100,100+i*100);
+ const rev=engine.backdropRevision(),far=engine.sampleBackground(base,.27),near=engine.sampleBackground(base,1),pixelCalls=h.calls.pixels;
+ assert.ok(rev>before);assert.ok(far[0]>near[0]+45);assert.ok(Math.max(...far)-Math.min(...far)<30);
+ for(let i=0;i<100;i++)engine.sampleBackground(base,.27);assert.equal(h.calls.pixels,pixelCalls);assert.equal(engine.backdropRevision(),rev);
+ engine.release();assert.equal(engine.sampleBackground(base,.27),base);assert.ok(engine.backdropRevision()>rev);
+});
+
 test('developer cloud and fog overrides are bounded, cache-aware, and restore automatic classification',()=>{
  const {api}=harness(),input={cloud:100,data:{code:45,humidity:100,visibility:200}},automatic=api.profile(input);
  const manual=api.profile({...input,cloudTypes:{high:'cirrostratus',mid:'altostratus',low:'cumulonimbus'},fogMode:'manual',fogDensity:.31,transitionMs:2500});

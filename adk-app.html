@@ -820,6 +820,11 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 #weather-ground{position:absolute;left:0;right:0;top:42%;bottom:0;z-index:8;pointer-events:none;background:linear-gradient(180deg,#234830 0%,#153a24 22%,#081b15 100%)}
 #weather-grass{z-index:9}
 #weather-scene #weather-fog{position:absolute;left:0;top:0;width:100%;height:100%;z-index:10;pointer-events:none}
+#weather-scene #weather-window-rain{position:absolute;inset:0;width:100%;height:100%;z-index:11;pointer-events:none}
+#weather-scene .weather-window-drop{position:fixed;left:0;top:0;width:64px;height:64px;z-index:12;border-radius:50%;pointer-events:none;transform-origin:50% 50%;contain:layout style;transition:transform .075s linear,opacity .25s linear;background:radial-gradient(ellipse at 31% 24%,rgba(255,255,255,.32),rgba(230,245,255,.035) 24%,transparent 58%),radial-gradient(ellipse at 58% 70%,transparent 48%,rgba(7,22,35,.14) 82%,rgba(235,248,255,.18) 96%,transparent);backdrop-filter:var(--lg-optics,blur(.2px) saturate(1.06));-webkit-backdrop-filter:var(--lg-optics,blur(.2px) saturate(1.06));will-change:transform}
+#weather-scene .weather-window-drop[hidden]{display:none!important}
+:root[data-liquid-glass="false"] #weather-scene .weather-window-drop,:root[data-liquid-reduced="true"] #weather-scene .weather-window-drop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@media(prefers-reduced-motion:reduce){#weather-scene .weather-window-drop{transition:opacity .25s linear}}
 #weather-twilight{position:absolute;inset:0;z-index:10;pointer-events:none;opacity:var(--twilight-glow,0);transition:opacity 1.2s ease-in-out;mix-blend-mode:screen;background:radial-gradient(ellipse 34% 18% at var(--twilight-x,50%) var(--twilight-y,44%),rgba(var(--twilight-warmth,255,191,143),.3),rgba(224,130,150,.12) 43%,transparent 100%),radial-gradient(ellipse 72% 28% at var(--twilight-x,50%) var(--twilight-y,44%),rgba(255,218,169,.13),transparent 74%);filter:blur(10px)}
 #weather-precip{position:fixed;inset:0;width:100%;height:100%;z-index:46;pointer-events:none}
 #weather-pill-precip{position:fixed;inset:0;width:100%;height:100%;z-index:71;pointer-events:none}
@@ -1021,7 +1026,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         </defs>
     </svg>
 
-    <div id="weather-scene" aria-hidden="true"><div id="weather-sky"></div><div id="weather-aurora"><span class="aurora-sheet aurora-sheet-one"></span><span class="aurora-sheet aurora-sheet-two"></span><span class="aurora-sheet aurora-sheet-three"></span></div><canvas id="weather-stars"></canvas><canvas id="weather-celestial"></canvas><canvas id="weather-clouds"></canvas><canvas id="weather-mountains"></canvas><div id="weather-ground" aria-hidden="true"></div><canvas id="weather-grass"></canvas><canvas id="weather-fog" width="0" height="0"></canvas><div id="weather-twilight" aria-hidden="true"></div></div>
+    <div id="weather-scene" aria-hidden="true"><div id="weather-sky"></div><div id="weather-aurora"><span class="aurora-sheet aurora-sheet-one"></span><span class="aurora-sheet aurora-sheet-two"></span><span class="aurora-sheet aurora-sheet-three"></span></div><canvas id="weather-stars"></canvas><canvas id="weather-celestial"></canvas><canvas id="weather-clouds"></canvas><canvas id="weather-mountains"></canvas><div id="weather-ground" aria-hidden="true"></div><canvas id="weather-grass"></canvas><canvas id="weather-fog" width="0" height="0"></canvas><canvas id="weather-window-rain" width="0" height="0"></canvas><div id="weather-twilight" aria-hidden="true"></div></div>
     <canvas id="weather-precip" aria-hidden="true"></canvas>
     <canvas id="weather-pill-precip" aria-hidden="true"></canvas>
     <!-- weather-diagnostics-overlay-start -->
@@ -1234,7 +1239,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">3.0.3</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">3.0.4</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1278,8 +1283,11 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
+                                <!-- release-v3.0.4-start -->
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.4</h5><p class="text-xs text-gray-400 mt-1">2026.12.06 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.4-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>비가 올 때 콘텐츠 뒤 유리창에 물방울이 맺히고 합쳐져 천천히 흐르는 효과 추가</li><li>작은 CSS/SVG 합체 마스크와 부피·운동량 보존 처리, 기존 리퀴드 글래스의 실시간 굴절 필터 공유</li><li>개발자 옵션에 작은 빗방울·합체·물길·야간 반사·안개·건조한 추위·강풍 속 눈·대표 구름 형태별 API 프리셋 추가</li><li>공간 격자·충돌 예산·입자·렌즈·캐시 상한, 정지 방울의 불필요한 전환과 반복 화면 측정 제거, 비활성 자원 회수</li></ul></div>
+                                <!-- release-v3.0.4-end -->
                                 <!-- release-v3.0.3-start -->
-<div><h5 class="font-bold text-blue-300 text-lg">v3.0.3</h5><p class="text-xs text-gray-400 mt-1">2026.12.06 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.3-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>시정에 따른 거리별 빛 감쇠로 먼 지형·구름의 대비가 먼저 낮아지는 안개·흐림 표현 적용</li><li>기온·이슬점 차이·습도·바람과 비·눈 강도에 따른 보조 계산 개선, API 시정 우선 및 강수 감쇠 중복 방지</li><li>개발자 옵션에 시정값 사용/보조 계산 전환 추가, 진단에 시정 출처·이슬점 차이·광학 감쇠 표시</li><li>기존 캔버스·안개 텍스처와 루프 재사용, 광학 그라데이션 캐시·정적 그리기 생략·비활성 자원 회수</li></ul></div>
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.3</h5><p class="text-xs text-gray-400 mt-1">2026.12.06 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.3-3</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>밝은 안개 배경에서 시간·년월일 유리 틴트가 함께 짙은 회색으로 전환되고 일반·야간 배경에서 흰색으로 복귀, 보조 시계의 날짜까지 연동</li><li>시정에 따른 거리별 빛 감쇠로 먼 지형·구름의 대비가 먼저 낮아지는 안개·흐림 표현 적용</li><li>기온·이슬점 차이·습도·바람과 비·눈 강도에 따른 보조 계산 개선, API 시정 우선 및 강수 감쇠 중복 방지</li><li>개발자 옵션에 시정값 사용/보조 계산 전환 추가, 진단에 시정 출처·이슬점 차이·광학 감쇠 표시</li><li>기존 캔버스·안개 텍스처와 루프 재사용, 광학 그라데이션 캐시·정적 그리기 생략·비활성 자원 회수</li></ul></div>
                                 <!-- release-v3.0.3-end -->
                                 <!-- release-v3.0.2-start -->
 <div><h5 class="font-bold text-blue-300 text-lg">v3.0.2</h5><p class="text-xs text-gray-400 mt-1">2026.12.06 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.2-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>공식 구름 사진·분류를 참고해 10종 기본 구름과 웅대적운 형태 추가, 층별·날씨별 표현 다양화</li><li>강수·습도·시정·기온과 이슬점에 따른 지평선 안개, 자연스러운 등장·걷힘과 하늘 색 전환 적용</li><li>개발자 옵션에 층별 구름 형태·안개 자동/끄기/수동·농도·전환 시간·시정·이슬점과 안개/흐림 프리셋 추가</li><li>기존 날씨 API 요청·구름 워커 재사용, 안개 텍스처·해상도 상한과 저빈도 갱신, 비활성 시 자원 회수</li></ul></div>
@@ -2025,13 +2033,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.3</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.4</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.3">3.0.3</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.3-1">Ko-Kr-Daeryun-hs-v.3.0.3-1</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.4">3.0.4</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.4-1">Ko-Kr-Daeryun-hs-v.3.0.4-1</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -2056,6 +2064,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 <div class="legal-source"><strong>교육부·시도교육청 · 나이스 교육정보 개방 포털</strong><p>학교 검색, 급식 메뉴 및 학사 일정 정보.</p><p>데이터 출처를 표시하며 제공기관의 이용조건을 따릅니다.</p><div class="legal-links"><a href="https://open.neis.go.kr/" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://open.neis.go.kr/portal/userAgreementPage.do" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
 <div class="legal-source"><strong>OpenWeather</strong><p>현재 기온·체감온도·습도·풍속·날씨 아이콘 및 위치 좌표 검색.</p><p>Weather data provided by OpenWeather.</p><div class="legal-links"><a href="https://openweathermap.org/" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://openweathermap.org/terms" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
 <div class="legal-source"><strong>구름·안개 시각화 참고</strong><p>WMO 국제구름도감, NOAA, Met Office, 미국 NWS의 형태·발생 조건을 참고한 시각적 추정 표현입니다. 날씨 API의 구름량·강수·습도·시정 등을 사용하며 실제 구름 종류를 관측·분류한 결과는 아닙니다. 참고 사진은 앱에 포함하지 않습니다.</p><div class="legal-links"><a href="https://cloudatlas.wmo.int/en/cloud-classification-summary.html" target="_blank" rel="noopener noreferrer">WMO 국제구름도감</a><a href="https://www.noaa.gov/jetstream/clouds/ten-basic-clouds" target="_blank" rel="noopener noreferrer">NOAA 구름 분류</a><a href="https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/fog" target="_blank" rel="noopener noreferrer">Met Office 안개</a><a href="https://www.weather.gov/lmk/fog_tutorial" target="_blank" rel="noopener noreferrer">NWS 안개 형성</a><a href="https://weather.metoffice.gov.uk/guides/observations/how-we-measure-visibility" target="_blank" rel="noopener noreferrer">Met Office 시정 측정</a></div></div>
+<div class="legal-source"><strong>유리 위 물방울 참고 자료</strong><p>부분 젖음·접촉각 이력·합체 및 미끄러짐을 참고한 절차적 시각화이며, 유리 표면의 실제 물성 측정이나 정밀 유체 시뮬레이션은 아닙니다. 참고 사진은 배포하지 않습니다.</p><div class="legal-links"><a href="https://web.mit.edu/nnf/education/wettability/wetting.html" target="_blank" rel="noopener noreferrer">MIT 젖음과 접촉각</a><a href="https://www.mpip-mainz.mpg.de/59748/PM2017-17" target="_blank" rel="noopener noreferrer">Max Planck 미끄러짐</a><a href="https://www.aps.anl.gov/APS-Science-Highlight/2008-04-24/how-two-drops-become-one" target="_blank" rel="noopener noreferrer">Argonne 물방울 합체</a></div></div>
 <div class="legal-source"><strong>Open-Meteo</strong><p>날씨 배경에 사용하는 기온·구름·강수·풍향·풍속·일출·일몰 자료.</p><p>Weather data by Open-Meteo.com · CC BY 4.0.</p><div class="legal-links"><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
 <div class="legal-source"><strong>기상청 · 공공데이터포털</strong><p>레이더관측자료 조회서비스의 1km 전국 거리 가중 합성 강수 강도(mm/h). 레이더 추정 자료이며 지상 우량계의 누적 강수량과 다릅니다. 해당 격자가 결측이면 3km 이내 가장 가까운 유효 격자를 사용하고, 45분이 지난 자료는 사용하지 않습니다.</p><div class="legal-links"><a href="https://www.data.go.kr/data/15057166/openapi.do" target="_blank" rel="noopener noreferrer">제공기관·출처 및 이용조건</a></div></div>
 <div class="legal-source"><strong>행정안전부 · 재난안전데이터 공유 플랫폼</strong><p>긴급·예약 방송의 재난문자 정보(DSSP-IF-00247). 해당 기능을 사용할 때 조회합니다.</p><p>제공기관의 데이터 이용조건을 따릅니다.</p><div class="legal-links"><a href="https://www.safetydata.go.kr/" target="_blank" rel="noopener noreferrer">제공기관·출처</a></div></div>
@@ -2149,7 +2158,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <section class="glass-section p-4 space-y-3">
                                 <h5 class="font-semibold">날씨 배경</h5><div class="grid grid-cols-2 sm:grid-cols-3 gap-3"><label class="text-sm space-y-1">시간대<select id="dev-scene-time" class="glass-input w-full"><option value="dawn">새벽</option><option value="sunrise">일출</option><option value="day" selected>낮</option><option value="sunset">일몰</option><option value="night">밤</option></select></label><label class="text-sm space-y-1">강수<select id="dev-scene-kind" class="glass-input w-full"><option value="none">맑음</option><option value="rain">비</option><option value="snow">눈</option></select></label><label class="text-sm space-y-1">전체 구름량 %<input id="dev-scene-cloud" type="number" min="0" max="100" class="glass-input w-full" value="55"></label><label class="text-sm space-y-1">상층 구름량 %<input id="dev-scene-cloud-high" type="number" min="0" max="100" step="1" class="glass-input w-full" value="55"></label><label class="text-sm space-y-1">중층 구름량 %<input id="dev-scene-cloud-mid" type="number" min="0" max="100" step="1" class="glass-input w-full" value="55"></label><label class="text-sm space-y-1">하층 구름량 %<input id="dev-scene-cloud-low" type="number" min="0" max="100" step="1" class="glass-input w-full" value="55"></label><label class="text-sm space-y-1">강수 세기 %<input id="dev-scene-amount" type="number" min="0" max="100" class="glass-input w-full" value="50"></label><label class="text-sm space-y-1">풍속 km/h<input id="dev-scene-wind-speed" type="number" min="0" max="400" class="glass-input w-full" value="8"></label><label class="text-sm space-y-1">풍향 °<input id="dev-scene-wind-direction" type="number" min="0" max="359" class="glass-input w-full" value="240"></label></div>
                                 <div class="space-y-3 mt-3">
-                                    <label class="block text-sm space-y-1">시험 프리셋<select id="dev-scene-preset" class="glass-input w-full"><option value="custom">직접 조절</option><option value="clear">맑음 · 구름 0%</option><option value="high">상층 구름만</option><option value="mid">중층 구름만</option><option value="low">하층 구름만</option><option value="layered">층별 구름 혼합</option><option value="fog">짙은 안개 · 낮은 시정</option><option value="overcast">흐림 · 옅은 안개</option><option value="drizzle">약한 이슬비</option><option value="shower">강한 소나기·돌풍</option><option value="dry-snow">차갑고 작은 눈</option><option value="wet-snow">습하고 큰 눈</option><option value="lightning-rain">번개 · 강한 비</option><option value="lightning-snow">번개 · 강한 눈</option></select></label>
+                                    <label class="block text-sm space-y-1">날씨 API 시뮬레이션 프리셋<select id="dev-scene-preset" class="glass-input w-full"><option value="custom">직접 조절</option><option value="clear">맑음 · 구름 0%</option><option value="high">상층 구름만</option><option value="mid">중층 구름만</option><option value="low">하층 구름만</option><option value="layered">층별 구름 혼합</option><option value="fog">짙은 안개 · 낮은 시정</option><option value="overcast">흐림 · 옅은 안개</option><option value="drizzle">약한 이슬비</option><option value="shower">강한 소나기·돌풍</option><option value="dry-snow">차갑고 작은 눈</option><option value="wet-snow">습하고 큰 눈</option><optgroup label="유리창 물방울"><option value="glass-beads">작은 물방울 · 약한 비</option><option value="glass-merge">물방울 합체 · 보통 비</option><option value="glass-flow">커진 방울과 물길 · 강한 비</option><option value="glass-night">야간 비 · 유리 반사</option></optgroup><optgroup label="시정·안개·눈 비교"><option value="cold-dry">차갑고 건조함 · 안개 없음</option><option value="radiation-fog">맑은 밤 · 포화 안개</option><option value="humid-clear">따뜻하고 습함 · 옅은 대기</option><option value="snow-blowing">강풍 속 눈 · 낮은 시정</option></optgroup><optgroup label="대표 구름 형태"><option value="shape-cirrus">권운 · 가는 섬유</option><option value="shape-cirrocumulus">권적운 · 작은 물결</option><option value="shape-cirrostratus">권층운 · 얇은 장막</option><option value="shape-altocumulus">고적운 · 구름 조각</option><option value="shape-altostratus">고층운 · 넓은 층</option><option value="shape-stratocumulus">층적운 · 이어진 덩어리</option><option value="shape-stratus">층운 · 낮은 층</option><option value="shape-cumulus">적운 · 둥근 덩어리</option><option value="shape-cumulonimbus">적란운 · 발달한 모루</option></optgroup><option value="lightning-rain">번개 · 강한 비</option><option value="lightning-snow">번개 · 강한 눈</option></select></label>
                                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                                         <label class="text-sm space-y-1">상층 구름 형태<select id="dev-scene-cloud-high-type" class="glass-input w-full"><option value="auto">자동 · 날씨에 맞춤</option><option value="cirrus">권운 Ci · 가는 섬유</option><option value="cirrocumulus">권적운 Cc · 작은 물결</option><option value="cirrostratus">권층운 Cs · 얇은 장막</option></select></label>
                                         <label class="text-sm space-y-1">중층 구름 형태<select id="dev-scene-cloud-mid-type" class="glass-input w-full"><option value="auto">자동 · 날씨에 맞춤</option><option value="altocumulus">고적운 Ac · 구름 조각</option><option value="altostratus">고층운 As · 넓은 층</option><option value="nimbostratus">난층운 Ns · 강수층</option></select></label>
@@ -2161,13 +2170,14 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                         <label class="text-sm space-y-1">이슬점 · °C<input id="dev-scene-dew-point" type="number" min="-80" max="60" step=".1" class="glass-input w-full" value="4"></label>
                                     </div>
                                     <label class="flex items-center gap-2 text-sm"><input id="dev-scene-use-visibility" type="checkbox" checked>시정값 우선 사용 · 해제하면 강수·습도로 보조 계산</label>
+                                    <label class="flex items-center gap-2 text-sm"><input id="dev-scene-window-rain" type="checkbox" checked>유리창 물방울 · 합체와 흘러내림</label>
                                     <p class="text-xs text-white/60">구름 형태는 해당 층의 구름량이 있을 때 보입니다. 자동 안개는 기온과 이슬점 차이·습도·바람을 반영하며, 시정에 따라 먼 지형부터 대비가 낮아집니다. 시정값이 있으면 강수 감쇠를 중복 합산하지 않습니다. 시정이 없을 때 비·눈 강도 등으로 계산한 값은 시각화용 추정이며 관측 시정이 아닙니다. 흐림만으로 짙은 안개가 생기지 않습니다. 전환 시간 0은 기본값(등장 6.5초·걷힘 10초)입니다. 값이 작을수록 빠르게 반응하며 적용 후에도 서서히 바뀝니다.</p>
                                     <label class="flex items-center gap-2 text-sm"><input id="dev-scene-use-api" type="checkbox">API 강수값으로 입자 계산</label>
                                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                                         <label class="text-sm space-y-1">비 mm/h<input id="dev-scene-rain-rate" type="number" min="0" max="200" step=".05" class="glass-input w-full" value="2"></label><label class="text-sm space-y-1">소나기 mm/h<input id="dev-scene-showers-rate" type="number" min="0" max="200" step=".05" class="glass-input w-full" value="0"></label><label class="text-sm space-y-1">눈 cm/h<input id="dev-scene-snow-rate" type="number" min="0" max="100" step=".05" class="glass-input w-full" value="0"></label><label class="text-sm space-y-1">기온 °C<input id="dev-scene-temperature" type="number" min="-60" max="60" step=".5" class="glass-input w-full" value="8"></label><label class="text-sm space-y-1">습도 %<input id="dev-scene-humidity" type="number" min="0" max="100" step="1" class="glass-input w-full" value="80"></label><label class="text-sm space-y-1">돌풍 km/h<input id="dev-scene-gust" type="number" min="0" max="400" step="1" class="glass-input w-full" value="16"></label>
                                         <label class="text-sm space-y-1">강수 코드<select id="dev-scene-code" class="glass-input w-full"><option value="-1">선택한 비·눈에 맞춤</option><option value="3">3 · 흐림</option><option value="45">45 · 안개</option><option value="48">48 · 착빙 안개</option><option value="51">51 · 이슬비</option><option value="61">61 · 약한 비</option><option value="63">63 · 비</option><option value="65">65 · 강한 비</option><option value="81">81 · 소나기</option><option value="82">82 · 강한 소나기</option><option value="71">71 · 약한 눈</option><option value="73">73 · 눈</option><option value="75">75 · 강한 눈</option><option value="85">85 · 눈 소나기</option><option value="86">86 · 강한 눈 소나기</option><option value="95">95 · 뇌우</option></select></label>
                                     </div>
-                                    <p class="text-xs text-white/60">API 강수값 사용 시 비·소나기·눈의 시간당 양으로 강도를 계산합니다. 해제하면 강수 세기 %를 사용합니다. 프리셋 선택 후 날씨 배경 적용을 누르세요.</p>
+                                    <p class="text-xs text-white/60">API 강수값 사용 시 비·소나기·눈의 시간당 양으로 강도를 계산합니다. 해제하면 강수 세기 %를 사용합니다. 프리셋 선택 후 날씨 배경 적용을 누르고 설정을 닫으세요. 유리창 프리셋은 20~40초 정도 유지하면 합체와 물길 차이가 드러납니다. 수치는 특징 비교용 가상 API 응답입니다.</p>
                                 </div>
                                 <div class="space-y-3 mt-3">
                                     <h6 class="font-semibold">번개 시뮬레이션</h6>
@@ -3032,7 +3042,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             for(const target of clockTargets()) {
                 target.dataset.lgColorMode=preferences.color;
                 target.style.setProperty('opacity',String(preferences.opacity/100),'important');
-                target.querySelectorAll('#current-time,.aux-time,#weather-modern-time,#weather-modern-seconds,#weather-modern-date,#simple-weather-time,#simple-weather-date').forEach(element=>element.style.setProperty('color',color,'important'));
+                target.querySelectorAll('#current-time,#current-date,.aux-time,.aux-date,#weather-modern-time,#weather-modern-seconds,#weather-modern-date,#simple-weather-time,#simple-weather-date').forEach(element=>element.style.setProperty('color',color,'important'));
                 let digits=[];
                 if(target.matches('#weather-modern-clock')) {
                     digits=[target.querySelector('#weather-modern-time'),target.querySelector('#weather-modern-seconds')];
@@ -4971,6 +4981,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             for(const [id,value] of Object.entries({'cloud-high-type':'auto','cloud-mid-type':'auto','cloud-low-type':'auto','fog-mode':'auto','fog-density':50,'fog-transition':0,visibility:10000,'dew-point':4}))document.getElementById('dev-scene-'+id).value=value;
             document.getElementById('dev-scene-fog-density').disabled=true;
             document.getElementById('dev-scene-use-visibility').checked=true;
+            document.getElementById('dev-scene-window-rain').checked=true;
             document.getElementById('dev-scene-status').textContent='날씨 배경 시뮬레이션을 해제했습니다.';
             if(restoreClock)updateTime();
             if(restoreClock||restoreWeather)fetchManchon3DongWeather();if(restoreClock||restoreMeal)fetchTodayMeal();if(restoreClock||restoreSchedules)fetchApiSchedules();
@@ -5166,6 +5177,23 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             document.getElementById('dev-clear-schedules')?.addEventListener('click',()=>{developerScheduleOverride=null;fetchApiSchedules();document.getElementById('dev-schedule-status').textContent='실제 학사 일정 API 응답으로 복원했습니다.';});
 
             const developerWeatherPresets={
+                'glass-beads':{cloud:85,high:25,mid:40,low:85,kind:'rain',rain:.35,code:51,temperature:12,dewPoint:11,humidity:94,wind:2,gust:4,visibility:6000},
+                'glass-merge':{cloud:88,high:30,mid:55,low:88,kind:'rain',rain:4.5,code:63,temperature:14,dewPoint:12.5,humidity:91,wind:4,gust:7,visibility:4000},
+                'glass-flow':{cloud:98,high:60,mid:90,low:98,kind:'rain',rain:18,code:65,temperature:16,dewPoint:15.2,humidity:95,wind:8,gust:14,visibility:1800},
+                'glass-night':{time:'night',cloud:90,high:35,mid:75,low:90,kind:'rain',rain:6,code:63,temperature:7,dewPoint:6.1,humidity:94,wind:5,gust:10,visibility:2500},
+                'cold-dry':{cloud:15,high:15,mid:0,low:0,kind:'none',temperature:-12,dewPoint:-25,humidity:35,wind:8,gust:12,visibility:30000},
+                'radiation-fog':{time:'night',cloud:10,high:10,mid:0,low:0,kind:'none',code:45,temperature:2,dewPoint:2,humidity:100,wind:2,gust:3,visibility:250},
+                'humid-clear':{cloud:20,high:20,mid:10,low:10,kind:'none',temperature:24,dewPoint:21,humidity:84,wind:6,gust:9,visibility:20000},
+                'snow-blowing':{cloud:98,high:40,mid:85,low:98,kind:'snow',snow:3.5,code:86,temperature:-6,dewPoint:-10,humidity:75,wind:50,gust:75,visibility:500},
+                'shape-cirrus':{cloud:75,high:75,mid:0,low:0,kind:'none',highType:'cirrus'},
+                'shape-cirrocumulus':{cloud:80,high:80,mid:0,low:0,kind:'none',highType:'cirrocumulus'},
+                'shape-cirrostratus':{cloud:80,high:80,mid:0,low:0,kind:'none',highType:'cirrostratus'},
+                'shape-altocumulus':{cloud:75,high:0,mid:75,low:0,kind:'none',midType:'altocumulus'},
+                'shape-altostratus':{cloud:85,high:0,mid:85,low:0,kind:'none',midType:'altostratus'},
+                'shape-stratocumulus':{cloud:85,high:0,mid:0,low:85,kind:'none',lowType:'stratocumulus'},
+                'shape-stratus':{cloud:95,high:0,mid:0,low:95,kind:'none',lowType:'stratus'},
+                'shape-cumulus':{cloud:65,high:0,mid:0,low:65,kind:'none',lowType:'cumulus'},
+                'shape-cumulonimbus':{cloud:90,high:20,mid:35,low:90,kind:'rain',rain:8,code:95,temperature:23,humidity:94,wind:18,gust:35,visibility:5000,lowType:'cumulonimbus'},
                 clear:{cloud:0,high:0,mid:0,low:0,kind:'none'},
                 high:{cloud:80,high:80,mid:0,low:0,kind:'none'},
                 mid:{cloud:80,high:0,mid:80,low:0,kind:'none'},
@@ -5182,14 +5210,15 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             };
             document.getElementById('dev-scene-preset')?.addEventListener('change',event=>{
                 const p=developerWeatherPresets[event.target.value]; if(!p)return;
-                const values={cloud:p.cloud,'cloud-high':p.high,'cloud-mid':p.mid,'cloud-low':p.low,kind:p.kind,
+                const values={time:p.time??'day','wind-direction':p.direction??240,cloud:p.cloud,'cloud-high':p.high,'cloud-mid':p.mid,'cloud-low':p.low,kind:p.kind,
                     'rain-rate':p.rain??0,'showers-rate':p.showers??0,'snow-rate':p.snow??0,temperature:p.temperature??8,
                     humidity:p.humidity??80,gust:p.gust??16,'wind-speed':p.wind??8,code:p.code??-1,amount:50,
                     visibility:p.visibility??30000,'dew-point':p.dewPoint??((p.temperature??8)-((100-(p.humidity??80))/5)),
-                    'cloud-high-type':'auto','cloud-mid-type':'auto','cloud-low-type':'auto','fog-mode':'auto','fog-density':50,'fog-transition':0};
+                    'cloud-high-type':p.highType??'auto','cloud-mid-type':p.midType??'auto','cloud-low-type':p.lowType??'auto','fog-mode':'auto','fog-density':50,'fog-transition':0};
                 for(const [key,value] of Object.entries(values))document.getElementById('dev-scene-'+key).value=value;
                 document.getElementById('dev-scene-fog-density').disabled=true;
                 document.getElementById('dev-scene-use-visibility').checked=p.visibility!=null||p.kind==='none';
+                document.getElementById('dev-scene-window-rain').checked=true;
                 document.getElementById('dev-scene-use-api').checked=true;
                 document.getElementById('dev-scene-status').textContent='프리셋을 불러왔습니다. 날씨 배경 적용을 누르면 표시됩니다.';
             });
@@ -5209,7 +5238,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     cloud:value('cloud',55,0,100),cloudHigh:value('cloud-high',55,0,100),cloudMid:value('cloud-mid',55,0,100),cloudLow:value('cloud-low',55,0,100),
                     windSpeed:value('wind-speed',8,0,400),windDir:value('wind-direction',240,0,359),precipitationData,atmosphereData,
                     cloudTypes:{high:document.getElementById('dev-scene-cloud-high-type').value,mid:document.getElementById('dev-scene-cloud-mid-type').value,low:document.getElementById('dev-scene-cloud-low-type').value},
-                    fogMode:document.getElementById('dev-scene-fog-mode').value,fogDensity:value('fog-density',50,0,92)/100,transitionMs:value('fog-transition',0,0,30)*1000};
+                    fogMode:document.getElementById('dev-scene-fog-mode').value,fogDensity:value('fog-density',50,0,92)/100,transitionMs:value('fog-transition',0,0,30)*1000,windowRain:document.getElementById('dev-scene-window-rain').checked};
                 window.dispatchEvent(new Event('standby-weather-scene-change'));
                 document.getElementById('dev-scene-status').textContent=useAPI?'시뮬레이션 적용 중 · 시간당 환산 강수 '+total.toFixed(2)+' mm/h · 강도 '+amount.toFixed(1)+'%':'시뮬레이션 적용 중 · 날씨 테마에서 표시됩니다.';
             });
@@ -8802,7 +8831,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       lightningVariants:lightning.built,lightningActive:lightning.active.length>0,lightningCount:lightning.active.length,lightningVariant:lightning.active.length?lightning.active[lightning.active.length-1].variant+1:null,
       rainParticles:rain.length,snowParticles:flakes.length,normalClouds:visibleClouds,storms:stormClouds.length,stormX:stormClouds.map(c=>Math.round(c.x)),
       normalX,normalTypes:Object.keys(types),stormTypes:[...new Set(stormClouds.map(cloud=>cloud.morphology||cloud.birthType))],blending,
-      fog:window.ADKWeatherAtmosphere?.snapshot()||null,
+      fog:window.ADKWeatherAtmosphere?.snapshot()||null,windowRain:window.ADKWindowRain?.snapshot()||null,
       grassBackground:!!grassPaintWorker,grassBusy:grassWorkerBusy,grassFallback:grassWorkerDisabled,
       cloudBackground:!!cloudTextureWorker,cloudBusy:!!cloudTexturePending,cloudFallback:cloudTextureWorkerDisabled,
       workScale:+weatherWorkScale.toFixed(2),canvasPixels:effectCanvas.width*effectCanvas.height,
@@ -9406,6 +9435,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       if(hasSnowDeposits())drawAccumulatedSnow(wind,visualPrecipitationKind==='snow'?intensity:0,dt);
       effectCtx.restore(); pillCtx.restore(); effectContextSaved=false;
     } else {rain.length=0;flakes.length=0;beads.length=0;splashes.length=0;}
+    if(window.__dashboardDeveloperSceneOverride?.active&&window.__dashboardDeveloperSceneOverride.windowRain===false)window.ADKWindowRain?.release();
+    else window.ADKWindowRain?.render($('weather-window-rain'),scene,{kind:visualPrecipitationKind,strength:visualPrecipitation/100,windX:clamp((window.__dashboardDeveloperSceneOverride?.active?window.__dashboardDeveloperSceneOverride.windSpeed:state.windSpeed||0)/70,0,1)*Math.sign(wind.x),reduced:lowPower,workScale:weatherWorkScale,sky:skyAppearance.current?.slice(6,9)},now,width,height);
     if(visualPrecipitationKind!=='snow'&&snowAtlas){snowAtlas.width=0;snowAtlas.height=0;snowAtlas=null;snowAtlasKey='';}
     } catch(error) { if(!frameErrorNotified) { console.warn('날씨 애니메이션 렌더링을 복구합니다.',error); frameErrorNotified=true; } }
     finally { if(effectContextSaved) { try { effectCtx.restore(); pillCtx.restore(); } catch(error) {} } frameVisualContext=null; }
@@ -9478,6 +9509,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     cloudCoverageSignature='';grassGeometryCache={key:'',paths:null};mountainGeometryCache=null;mountainPaintKey='';
     clearAccumulatedWeather();stars=[];shootingStars=[];releaseWeatherAtlases();
     window.ADKWeatherAtmosphere?.release();
+    window.ADKWindowRain?.release();
     for(const slot of lightningPool){slot.canvas.width=0;slot.canvas.height=0;}
     if(lightning.atlas){lightning.atlas.width=0;lightning.atlas.height=0;lightning.atlas=null;}
     lightning.built=0;lightning.bag=[];lightning.lastVariant=-1;
@@ -9683,8 +9715,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 @media(max-width:640px){#clock-layout-editor .clock-color-choice[aria-pressed="true"]{flex-basis:50px;width:50px;height:50px}#clock-layout-editor .clock-color-choice[aria-pressed="true"] .clock-color-swatch{width:40px;height:40px}}
 </style><style id="oneui-home-notification-polish">
 .settings-container{gap:10px!important}
-.settings-container .edit-btn{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;flex:0 0 46px!important;padding:0!important;border:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;color:var(--settings-text,#fff);background:rgba(32,35,39,.72);box-shadow:0 3px 12px rgba(0,0,0,.18);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);transition:transform .18s,background .18s}
-.settings-container .edit-btn:hover{transform:scale(1.04);background:rgba(50,54,59,.86)}
+.settings-container .edit-btn{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;flex:0 0 46px!important;padding:0!important;border:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;color:var(--settings-text,#fff);background:rgba(32,35,39,.72);box-shadow:0 3px 12px rgba(0,0,0,.18);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);transition:background .18s}
+.settings-container .edit-btn:hover{transform:none;background:rgba(50,54,59,.86)}
+.settings-container .edit-btn:hover .edit-svg{transform:none}
 .settings-container .edit-btn svg{width:21px;height:21px;display:block;flex:0 0 21px}
 .settings-container #settings-btn{width:auto!important;min-width:96px!important;flex:0 0 auto!important;gap:8px;padding:0 16px!important;border-radius:999px!important;font-family:inherit;font-size:14px;font-weight:600;white-space:nowrap}
 .settings-container #settings-btn svg{width:19px;height:19px;flex-basis:19px}
@@ -9723,8 +9756,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 :root[data-theme="light"] #settings-modal .settings-details>.glass-section,:root[data-theme="light"] #settings-modal .settings-details .glass-section,:root[data-theme="light"] #settings-modal .settings-sidebar{background:#fff!important;border-color:#dfe1e3!important}
 :root[data-theme="light"] #settings-modal .settings-view h4,:root[data-theme="light"] #settings-modal .settings-view h5,:root[data-theme="light"] #settings-modal .settings-view label,:root[data-theme="light"] #settings-modal .settings-view p,:root[data-theme="light"] #settings-modal .settings-view li,:root[data-theme="light"] #settings-modal .settings-view span{color:var(--settings-text)!important}
 :root[data-theme="light"] #settings-modal .settings-view .text-gray-100,:root[data-theme="light"] #settings-modal .settings-view .text-gray-200,:root[data-theme="light"] #settings-modal .settings-view .text-gray-300,:root[data-theme="light"] #settings-modal .settings-view .text-gray-400{color:var(--settings-muted)!important}
-#settings-modal .glass-button,#settings-modal button.glass-button{min-height:46px;padding:11px 18px!important;border:1px solid var(--settings-border)!important;border-radius:999px!important;background:var(--settings-card-2)!important;color:var(--settings-text)!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;font-weight:650;transition:background .16s,transform .16s,border-color .16s}
-#settings-modal .glass-button:hover{transform:translateY(-1px);background:color-mix(in srgb,var(--settings-accent) 10%,var(--settings-card-2))!important}
+#settings-modal .glass-button,#settings-modal button.glass-button{min-height:46px;padding:11px 18px!important;border:1px solid var(--settings-border)!important;border-radius:999px!important;background:var(--settings-card-2)!important;color:var(--settings-text)!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;font-weight:650;transition:background .16s,border-color .16s}
+#settings-modal .glass-button:hover{transform:none;background:color-mix(in srgb,var(--settings-accent) 10%,var(--settings-card-2))!important}
 #settings-modal #manual-check-update-btn{min-height:54px;background:var(--settings-accent)!important;color:#fff!important;font-size:16px;font-weight:700}
 #settings-modal #view-release-notes-btn{background:var(--settings-card-2)!important;color:var(--settings-text)!important}
 #settings-modal #reset-all-btn{border-color:#d66!important;background:#fff1f0!important;color:#b42318!important}
@@ -9747,7 +9780,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 #clock-layout-editor .clock-editor-settings{color:var(--settings-text)!important;background:var(--settings-card)!important;border-color:var(--settings-border)!important;box-shadow:0 16px 44px rgba(0,0,0,.2)!important;backdrop-filter:blur(18px) saturate(130%)!important;-webkit-backdrop-filter:blur(18px) saturate(130%)!important}
 #clock-layout-editor .clock-editor-setting select{color:var(--settings-text)!important;background:var(--settings-card-2)!important;border-color:var(--settings-border)!important;border-radius:16px!important}
 #clock-layout-editor .clock-editor-panel-heading,#clock-layout-editor .clock-editor-setting>span{color:var(--settings-text)!important}
-#clock-layout-editor .clock-editor-actions button:hover{background:var(--settings-card-2)!important;transform:translateY(-1px)}
+#clock-layout-editor .clock-editor-actions button:hover{background:var(--settings-card-2)!important;transform:none}
 #clock-layout-editor .clock-editor-layout-choices [aria-pressed="true"],#clock-layout-editor .clock-color-choice[aria-pressed="true"],#clock-layout-editor .clock-font-choice[aria-pressed="true"]{border-color:var(--settings-accent)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--settings-accent) 30%,transparent)!important}
 @media(max-width:640px){.software-version-hero{min-height:170px}.software-info-list{padding:0 16px}.update-settings-popup{position:fixed;top:calc(var(--safe-top) + 64px);right:calc(var(--safe-right) + 16px)}}
 #settings-modal input[type="range"].glass-input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--settings-accent) 0%,var(--settings-accent) var(--range-fill,0%),var(--settings-track) var(--range-fill,0%),var(--settings-track) 100%)!important}
@@ -9958,7 +9991,7 @@ input[type="checkbox"]:not(.glass-checkbox-input):focus-visible{outline:2px soli
 #settings-modal #back-settings-btn,#settings-modal #close-settings-btn{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
 #settings-modal #back-settings-btn:hover,#settings-modal #close-settings-btn:hover{background:transparent!important;box-shadow:none!important;transform:none!important}
 .settings-container #settings-btn{border:0!important;border-radius:999px!important}
-.settings-container #settings-btn:hover{transform:scale(1.04)}
+.settings-container #settings-btn:hover{transform:none}
 </style><style id="settings-type-and-spacing-system">
 #settings-modal{--settings-font-body:14px;--settings-font-small:12px;--settings-font-heading:20px;--settings-font-section:16px;--settings-space-1:6px;--settings-space-2:10px;--settings-space-3:14px;--settings-space-4:18px;--settings-control-height:44px;--settings-control-radius:14px;font-family:inherit!important;font-size:var(--settings-font-body)!important;line-height:1.45!important;letter-spacing:0!important}
 #settings-modal button,#settings-modal input,#settings-modal select,#settings-modal textarea{font:inherit}
@@ -10757,6 +10790,7 @@ body.bg-darken #settings-modal::before,body.bg-darken #settings-modal .glass-sec
 <script src="./adk-radar-core.js"></script>
 <script src="./adk-radar.js"></script>
 <script src="./adk-weather-atmosphere.js"></script>
+<script src="./adk-window-rain.js"></script>
 <link rel="stylesheet" href="./adk-assets/liquid-glass.css">
 <script src="./adk-liquid-glass-core.js"></script>
 <script src="./adk-liquid-glass.js"></script>

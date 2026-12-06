@@ -151,6 +151,41 @@ test('discarded light samples skip colour work while accepted directions, colour
   now=500;c.setLight({...sample,x:654,skyColor:[140,191,226]});assert.equal(frames,3,'an actual sky-colour change still reaches the material');
 });
 
+test('painted fog changes refresh clock tint even when the sun and raw sky are unchanged',()=>{
+ let now=0,revision=1,frames=0;const c={eligible:()=>true,reduced:()=>false,light:null,lastLightAt:0,performance:{now:()=>now},core,window:{ADKWeatherAtmosphere:{backdropRevision:()=>revision}},requestFrame:()=>frames++};
+ vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function setLight('),runtime.indexOf('    function observeContent(')),c);
+ const sample={kind:'sun',x:640,y:200,strength:.6,skyColor:[140,190,220],environment:{sky:[140,190,220]}};
+ c.setLight(sample);assert.equal(frames,1);now=300;c.setLight(sample);assert.equal(frames,1);
+ revision++;c.setLight(sample);assert.equal(frames,2);assert.equal(c.light.backdropRevision,2);
+ now=350;revision++;c.setLight(sample);assert.equal(frames,2,'fog changes retain the existing update throttle');
+ now=600;c.setLight(sample);assert.equal(frames,3);
+});
+
+test('adaptive clock tint updates only its colour mix while keeping optics and reflection filters intact',()=>{
+ let background=[235,238,240],writes=0;const values=new Map(),layer={hidden:false,style:{setProperty(k,v){values.set(k,v);writes++;}}},entry={layer,key:'clock-date'},rect={x:10,y:100,width:220,height:30};
+ const c={eligible:()=>true,reduced:()=>false,light:{kind:'sun',x:500,y:200,strength:.6,color:'#fff',backgroundSky:[140,190,220]},surfaces:[],rainDrops:[],clocks:new Map([[{},entry]]),geometry:new Map([[layer,rect]]),filters:new Map(),svg:null,core,innerHeight:720,lightUpdates:0,window:{ADKWeatherAtmosphere:{sampleBackground:()=>background}}};
+ // The surface pass is independent; isolate the clock pass to count colour writes.
+ layer.matches=()=>false;layer.style.getPropertyValue=k=>values.get(k)||'';
+ vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function applyLighting('),runtime.indexOf('    function setLight(')),c);
+ c.applyLighting();assert.equal(values.get('--lg-clock-darken'),'1.00');
+ const first=writes;for(let i=0;i<10;i++)c.applyLighting();assert.equal(writes,first);
+ background=[140,190,220];c.applyLighting();assert.equal(values.get('--lg-clock-darken'),'0.00');assert.equal(writes,first+1);
+ assert.equal(entry.normal,undefined);assert.equal(c.filters.size,0,'tint does not build or replace optical filters');
+});
+
+test('time and year-month-day share the same tint target across mixed backgrounds, including auxiliary clocks',()=>{
+ const owners=[{id:'simple-weather-clock'},{id:'meal-aux-clock'}],clocks=new Map(),geometry=new Map();
+ const entries=[];for(let group=0;group<2;group++)for(let part=0;part<2;part++){
+  const node={closest:()=>owners[group]},values=new Map(),layer={hidden:false,matches:()=>false,style:{getPropertyValue:k=>values.get(k)||'',setProperty:(k,v)=>values.set(k,v)}};
+  const entry={layer,key:'clock-'+group+'-'+part,values};clocks.set(node,entry);geometry.set(layer,{x:0,y:part?220:100,width:200,height:30});entries.push(entry);
+ }
+ let bright=true;const c={eligible:()=>true,reduced:()=>false,light:{kind:'sun',x:500,y:200,strength:.6,color:'#fff',backgroundSky:[140,190,220]},surfaces:[],rainDrops:[],clocks,geometry,filters:new Map(),svg:null,core,innerHeight:720,lightUpdates:0,window:{ADKWeatherAtmosphere:{sampleBackground:(base,y)=>bright&&y>.25?[235,238,240]:base}}};
+ vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function applyLighting('),runtime.indexOf('    function setLight(')),c);
+ c.applyLighting();for(const entry of entries)assert.equal(entry.values.get('--lg-clock-darken'),'1.00');
+ bright=false;c.applyLighting();for(const entry of entries)assert.equal(entry.values.get('--lg-clock-darken'),'0.00');
+ assert.match(runtime,/const clockSelector=[^;]*\.aux-time,\.aux-date/);assert.match(runtime,/isDate=node\.id\.includes\('date'\)\|\|node\.classList\?\.contains\('aux-date'\)/);
+});
+
 test('clear material preserves reduced-effects and explicit off endpoints without changing the clock material',()=>{
   for(const kind of ['card','pill']){
     let previous=2;for(let transparency=0;transparency<=100;transparency++){const m=core.clearMaterial({transparency},kind);assert.ok(m.cover<=previous&&m.cover>=0);previous=m.cover;}
@@ -158,4 +193,22 @@ test('clear material preserves reduced-effects and explicit off endpoints withou
     const reduced=core.clearMaterial({distortion:100},kind,true);assert.equal(reduced.scale,0);assert.equal(reduced.blur,0);
   }
   assert.equal(core.material({},'clock').scale,38*.19);
+});
+
+test('rain lens registration refreshes only the rain materials and releases their filter without disturbing UI filters',()=>{
+ let refreshes=0,removed=0;const clockFilter={},rainFilter={filter:{remove:()=>removed++}},rainDrops=new Set(),c={rainDrops,geometry:new WeakMap(),filters:new Map([['clock-time',clockFilter],['window-drop:64:64:32',rainFilter]]),refreshRainDrops:()=>refreshes++};
+ const nodes=Array.from({length:18},()=>({style:{removeProperty(){}}}));vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function setRainDrops('),runtime.indexOf('    function sync(){')),c);
+ c.setRainDrops(nodes);assert.equal(refreshes,1);assert.equal(rainDrops.size,18);c.setRainDrops(nodes);assert.equal(refreshes,1);
+ c.setRainDrops([]);assert.equal(refreshes,2);assert.equal(removed,1);assert.equal(c.filters.get('clock-time'),clockFilter);assert.equal(rainDrops.size,0);
+});
+
+test('pooled rain domes share one unchanged optical filter without synchronous layout reads or repeated style writes',()=>{
+ let writes=0,maps=0,builds=0;const filters=new Map(),nodes=Array.from({length:18},()=>{
+  const values=new Map();return {hidden:false,get offsetWidth(){throw Error('synchronous layout read');},getBoundingClientRect(){throw Error('transformed geometry read');},style:{getPropertyValue:k=>values.get(k)||'',setProperty(k,v){writes++;values.set(k,v);},removeProperty:k=>values.delete(k)}};
+ });
+ const c={reduced:()=>false,core,prefs:core.preferences(),rainDrops:new Set(nodes),svgBackdrops:true,filters,normalImage(w,h,r,bezel){maps++;assert.deepEqual([w,h,r,bezel],[64,64,32,false]);return {normal:'shared-dome'};},makeFilter(key,w,h,image,scale){builds++;const entry={id:'rain',scale};filters.set(key,entry);return entry;},tuneFilter(entry,scale){assert.equal(entry.scale,scale);}};
+ vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function rainSurfaces('),runtime.indexOf('    function clearClock(')),c);
+ const used=new Set();c.rainSurfaces(used);assert.equal(used.size,1);assert.equal(builds,1);assert.equal(maps,1);assert.equal(writes,18);
+ for(let i=0;i<100;i++)c.rainSurfaces(new Set());assert.equal(builds,1);assert.equal(maps,1);assert.equal(writes,18);
+ nodes[0].hidden=true;c.rainSurfaces(new Set());nodes[0].hidden=false;c.rainSurfaces(new Set());assert.equal(writes,19);
 });

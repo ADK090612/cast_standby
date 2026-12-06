@@ -3,14 +3,14 @@
     const core=window.ADKLiquidGlassCore;if(!core)return;
     const KEY='dashboardLiquidGlassV1',root=document.documentElement,NS='http://www.w3.org/2000/svg';
     const surfaceSelector='#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card';
-    const clockSelector='#current-time,#current-date,#simple-weather-time,#simple-weather-date,#weather-modern-time,#weather-modern-seconds,#weather-modern-date';
+    const clockSelector='#current-time,#current-date,#simple-weather-time,#simple-weather-date,#weather-modern-time,#weather-modern-seconds,#weather-modern-date,.aux-time,.aux-date';
     const motion=matchMedia('(prefers-reduced-motion: reduce)'),transparency=matchMedia('(prefers-reduced-transparency: reduce)'),contrast=matchMedia('(forced-colors: active)'),moreContrast=matchMedia('(prefers-contrast: more)');
     const svgBackdrops=/Chrome\//.test(navigator.userAgent)&&CSS.supports('backdrop-filter','url("#adk-lg-probe")');
     const maskSupported=CSS.supports('mask-image','linear-gradient(black,black)')||CSS.supports('-webkit-mask-image','linear-gradient(black,black)');
     let prefs=read(),stopped=false,started=false,frame=null,active=false,sequence=0,svg=null,defs=null,resize=null,content=null,watcher=null;
-    let mapsBuilt=0,masksBuilt=0,passes=0,lastCost=0,needsPaint=false,lightUpdates=0,lastLightAt=0,light=null;
+    let mapsBuilt=0,masksBuilt=0,passes=0,lastCost=0,needsPaint=false,needsRainPaint=false,lightUpdates=0,lastLightAt=0,light=null,rainPasses=0,rainCostMs=0,rainMaxCostMs=0;
     const geometry=new WeakMap(),surfaceEntries=new WeakMap();
-    const surfaces=new Set(),clocks=new Map(),filters=new Map(),listeners=[],pillMotion=new Map(),opticalImages=new Map();
+    const surfaces=new Set(),rainDrops=new Set(),clocks=new Map(),filters=new Map(),listeners=[],pillMotion=new Map(),opticalImages=new Map();
     const geometryTransitions=new Set(['width','height','min-width','max-width','max-height','padding-left','padding-right','padding-top','padding-bottom','margin-left','margin-right','gap','column-gap','row-gap','flex-basis']);
     function read(){try{return core.preferences(JSON.parse(localStorage.getItem(KEY)||'{}'));}catch{return core.preferences();}}
     function reduced(){return document.body.classList.contains('low-performance-mode')||motion.matches||transparency.matches||contrast.matches||moreContrast.matches;}
@@ -126,6 +126,20 @@
         }
         node.style.setProperty('--lg-optics',optics);
     }
+    function rainSurfaces(used){
+        // Every pooled drop has the same unscaled 64px dome. Reuse its material
+        // without measuring transformed nodes between style writes: that would
+        // synchronously lay out the live weather scene for each reassignment.
+        const low=reduced(),key='window-drop:64:64:32';let optics='blur(.2px) saturate(1.06)',entry=null;
+        for(const node of rainDrops){
+            if(node.hidden){node.style.removeProperty('--lg-optics');continue;}
+            if(svgBackdrops&&!low&&prefs.distortion>0&&used.size<12){
+                if(!entry){const scale=Math.min(core.clearMaterial(prefs,'pill',false).scale,44.8);entry=filters.get(key);if(!entry)entry=makeFilter(key,64,64,normalImage(64,64,32,false).normal,scale,1);else tuneFilter(entry,scale,1);optics='url("#'+entry.id+'") '+optics;}
+                used.add(key);
+            }
+            if(node.style.getPropertyValue('--lg-optics')!==optics)node.style.setProperty('--lg-optics',optics);
+        }
+    }
     function clearClock(node,entry){node.removeAttribute('data-lg-clock-source');if(entry){entry.layer.hidden=true;geometry.delete(entry.layer);entry.signature='';}}
     function glyphNormals(mask,w,h){
         const canvas=document.createElement('canvas'),ratio=Math.min(1,384/Math.max(w,h));canvas.width=Math.max(2,Math.round(w*ratio));canvas.height=Math.max(2,Math.round(h*ratio));
@@ -147,10 +161,10 @@
     function clock(node,used){
         let entry=clocks.get(node);
         if(!prefs.clock||reduced()||!maskSupported||!visible(node)){clearClock(node,entry);return;}
-        const text=node.textContent.trim(),isDate=node.id.includes('date');if(!text||text.length>80){clearClock(node,entry);return;}
+        const text=node.textContent.trim(),isDate=node.id.includes('date')||node.classList?.contains('aux-date')===true;if(!text||text.length>80){clearClock(node,entry);return;}
         const style=getComputedStyle(node),range=document.createRange();range.selectNodeContents(node);const rect=range.getBoundingClientRect();
         if(!rect.width||!rect.height||rect.width>2000||rect.height>700){clearClock(node,entry);return;}
-        if(!entry){const layer=document.createElement('div'),fill=document.createElement('div'),specular=document.createElement('div');layer.className='adk-lg-clock';layer.setAttribute('aria-hidden','true');fill.className='adk-lg-clock-fill';specular.className='adk-lg-clock-specular';layer.append(fill,specular);document.body.append(layer);entry={layer,fill,specular,signature:'',key:'clock-'+node.id};clocks.set(node,entry);}
+        if(!entry){const layer=document.createElement('div'),fill=document.createElement('div'),specular=document.createElement('div');layer.className='adk-lg-clock';layer.setAttribute('aria-hidden','true');fill.className='adk-lg-clock-fill';specular.className='adk-lg-clock-specular';layer.append(fill,specular);document.body.append(layer);entry={layer,fill,specular,signature:'',key:'clock-'+(node.id||(node.closest('.aux-clock')?.id||'aux')+'-'+(isDate?'date':'time'))};clocks.set(node,entry);}
         const pad=3,w=Math.ceil(rect.width)+pad*2,h=Math.ceil(rect.height)+pad*2,pixelRatio=Math.min(2,devicePixelRatio||1,Math.sqrt(524288/(w*h)));
         const signature=[text,w,h,style.fontFamily,style.fontSize,style.fontWeight,style.fontStyle,style.letterSpacing,pixelRatio,svgBackdrops&&prefs.distortion>0].join('|');
         const fontSize=parseFloat(style.fontSize);
@@ -170,7 +184,7 @@
         }
         let optics='blur(.45px) saturate(1.12)';if(svgBackdrops&&prefs.distortion>0){if(!entry.normal){entry.signature='';queue();return;}const filter=makeFilter(entry.key,w,h,entry.normal,m.scale);used.add(entry.key);optics='url("#'+filter.id+'") '+optics;}
         if(entry.optics!==optics){entry.fill.style.setProperty('--lg-clock-optics',optics);entry.optics=optics;}
-        const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget'),tint=owner?.dataset.lgColorMode==='auto'?'var(--lg-ink,#fff)':node.style.getPropertyValue('color')||'#ffffff';
+        const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget,.aux-clock'),tint=owner?.dataset.lgColorMode==='auto'?'var(--lg-ink,#fff)':node.style.getPropertyValue('color')||'#ffffff';
         // Clock opacity affects only the coloured/frosted face. Applying opacity
         // to the lens host would also fade the live refraction and dispersion.
         const opacity=Number(getComputedStyle(owner||node).opacity),cover=m.cover*(Number.isFinite(opacity)?Math.max(0,Math.min(1,opacity)):1);
@@ -185,9 +199,10 @@
     }
     function syncControls(){for(const [id,key]of [['liquid-glass-enabled','enabled'],['liquid-glass-clock','clock']]){const node=document.getElementById(id);if(node)node.checked=prefs[key];}for(const key of ['transparency','distortion']){const input=document.getElementById('liquid-glass-'+key),out=document.getElementById('liquid-glass-'+key+'-value');if(input)input.value=prefs[key];if(out)out.textContent=prefs[key]+'%';}}
     function paint(){
-        frame=null;if(!eligible())return;const startedAt=performance.now();passes++;
+        frame=null;if(!eligible())return;needsRainPaint=false;const startedAt=performance.now();passes++;
         const used=new Set();root.dataset.liquidGlass='true';root.dataset.liquidReduced=String(reduced());root.dataset.liquidClock=String(prefs.clock&&!reduced()&&maskSupported);
         for(const node of surfaces)surface(node,used);
+        rainSurfaces(used);
         for(const node of document.querySelectorAll(clockSelector))clock(node,used);
         for(const [key,entry]of filters)if(!used.has(key)){entry.filter.remove();filters.delete(key);}
         for(const [node,entry]of clocks)if(!node.isConnected){entry.layer.remove();entry.clip?.remove();clocks.delete(node);}
@@ -195,18 +210,35 @@
     }
     function requestFrame(full){
         if(!eligible())return;needsPaint=needsPaint||full;
-        if(frame===null)frame=requestAnimationFrame(()=>{frame=null;if(!eligible())return;if(needsPaint){needsPaint=false;paint();}else applyLighting();});
+        if(frame===null)frame=requestAnimationFrame(()=>{frame=null;if(!eligible())return;if(needsPaint){needsPaint=false;paint();}else{if(needsRainPaint){needsRainPaint=false;paintRainDrops();}applyLighting();}});
     }
     function queue(){requestFrame(true);}
+    function paintRainDrops(){
+        const before=performance.now();
+        const used=new Set();rainSurfaces(used);
+        for(const [key,entry]of filters)if(key.startsWith('window-drop:')&&!used.has(key)){entry.filter.remove();filters.delete(key);}
+        const cost=performance.now()-before;rainPasses++;rainCostMs+=cost;rainMaxCostMs=Math.max(rainMaxCostMs,cost);
+    }
+    function refreshRainDrops(){needsRainPaint=true;requestFrame(false);}
     function applyLighting(){
         if(!eligible()||reduced())return;const source=light||{kind:'ambient',x:innerWidth*.25,y:innerHeight*.06,strength:.12,color:'rgb(235 244 255)',environment:core.environment()};
-        for(const node of [...surfaces,...[...clocks.values()].filter(e=>!e.layer.hidden).map(e=>e.layer)]){
+        for(const node of [...surfaces,...rainDrops,...[...clocks.values()].filter(e=>!e.layer.hidden).map(e=>e.layer)]){
             const rect=geometry.get(node);if(!rect)continue;const values=core.lightAt(rect,source),previous=Number.parseFloat(node.style.getPropertyValue('--lg-light-angle'));if(Number.isFinite(previous))values.angle=core.unwrapAngle(previous,values.angle);
             for(const [key,value]of Object.entries({'--lg-tint':node.matches('.info-card')&&node.style.backgroundColor?'color-mix(in srgb,'+(source.environment?.tint||core.environment().tint)+' 80%,'+node.style.backgroundColor+' 20%)':source.environment?.tint||core.environment().tint,'--lg-ink':source.environment?.ink||'#fff','--lg-light-color':source.color||'#fff','--lg-light-angle':values.angle.toFixed(1)+'deg','--lg-light-x':values.focusX.toFixed(1)+'%','--lg-light-y':values.focusY.toFixed(1)+'%','--lg-shine-x':values.shadowX.toFixed(2)+'px','--lg-shine-y':values.shadowY.toFixed(2)+'px','--lg-shine':values.shine.toFixed(2),'--lg-glint':values.glint.toFixed(3)}))if(node.style.getPropertyValue(key)!==value)node.style.setProperty(key,value);
         }
         if(svg&&svg.style.getPropertyValue('--lg-light-color')!==source.color)svg.style.setProperty('--lg-light-color',source.color||'#fff');
+        const clockTints=new Map();
+        for(const [node,entry]of clocks){
+            const rect=geometry.get(entry.layer);if(!rect||entry.layer.hidden)continue;
+            const group=node.closest?.('#simple-weather-clock,#weather-modern-clock,#default-clock-widget,.aux-clock')||node;
+            const base=source.backgroundSky||source.skyColor,background=window.ADKWeatherAtmosphere?.sampleBackground(base,(rect.y+rect.height/2)/innerHeight)??base;
+            entry.tintGroup=group;clockTints.set(group,Math.max(clockTints.get(group)||0,core.clockTintMix(background)));
+        }
         for(const entry of clocks.values()){
-            const rect=geometry.get(entry.layer),filter=filters.get('gloss-'+entry.key);if(!rect||entry.layer.hidden||!filter)continue;
+            const rect=geometry.get(entry.layer),filter=filters.get('gloss-'+entry.key);if(!rect||entry.layer.hidden)continue;
+            const darken=(Math.round((clockTints.get(entry.tintGroup)||0)*100)/100).toFixed(2);
+            if(entry.darken!==darken){entry.layer.style.setProperty('--lg-clock-darken',darken);entry.darken=darken;}
+            if(!filter)continue;
             // The sun is a distant light: keep its direction, not its arbitrary
             // screen distance, so small glyphs catch the same reflection as large ones.
             const dx=source.x-(rect.x+rect.width/2),dy=source.y-(rect.y+rect.height/2),distance=Math.hypot(dx,dy)||1,reach=Math.max(64,Math.hypot(rect.width,rect.height)*.65);
@@ -219,23 +251,33 @@
         // Discard throttled samples before allocating colours or normalizing
         // the environment; the existing update cadence and light are unchanged.
         const now=performance.now();if(light&&now-lastLightAt<250)return;
-        const next={kind:value.kind,x:Math.round(value.x/6)*6,y:Math.round(value.y/6)*6,strength:Math.round(value.strength*20)/20,color:'rgb('+(Array.isArray(value.color)&&value.color.length===3&&value.color.every(Number.isFinite)?value.color:[235,244,255]).map(v=>Math.max(0,Math.min(255,Math.round(v/4)*4))).join(' ')+')',environment:core.environment(value.environment),skyColor:Array.isArray(value.skyColor)&&value.skyColor.length===3&&value.skyColor.every(Number.isFinite)?value.skyColor.map(v=>Math.round(v)):null};
+        const backgroundSky=Array.isArray(value.environment?.sky)&&value.environment.sky.length===3&&value.environment.sky.every(Number.isFinite)?value.environment.sky.map(v=>Math.round(v)):null,backdropRevision=typeof window!=='undefined'?window.ADKWeatherAtmosphere?.backdropRevision()??0:0;
+        const next={kind:value.kind,x:Math.round(value.x/6)*6,y:Math.round(value.y/6)*6,strength:Math.round(value.strength*20)/20,color:'rgb('+(Array.isArray(value.color)&&value.color.length===3&&value.color.every(Number.isFinite)?value.color:[235,244,255]).map(v=>Math.max(0,Math.min(255,Math.round(v/4)*4))).join(' ')+')',environment:core.environment(value.environment),backgroundSky,backdropRevision,skyColor:Array.isArray(value.skyColor)&&value.skyColor.length===3&&value.skyColor.every(Number.isFinite)?value.skyColor.map(v=>Math.round(v)):null};
         if(light&&next.kind===light.kind&&next.x===light.x&&next.y===light.y&&next.strength===light.strength&&next.color===light.color&&next.environment.tint===light.environment.tint&&next.environment.ink===light.environment.ink&&
+            next.backdropRevision===light.backdropRevision&&(next.backgroundSky?.join(',')===light.backgroundSky?.join(','))&&
             (next.skyColor===light.skyColor||next.skyColor&&light.skyColor&&next.skyColor[0]===light.skyColor[0]&&next.skyColor[1]===light.skyColor[1]&&next.skyColor[2]===light.skyColor[2]))return;
         light=next;lastLightAt=now;requestFrame(false);
     }
     function observeContent(){
         resize?.disconnect();content?.disconnect();surfaces.clear();
         for(const node of document.querySelectorAll(surfaceSelector)){surfaces.add(node);resize?.observe(node);}
-        for(const node of document.querySelectorAll(clockSelector)){resize?.observe(node);content?.observe(node,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class','hidden']});const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget');if(owner)content?.observe(owner,{attributes:true,attributeFilter:['style','class']});const screen=node.closest('.screen');if(screen)content?.observe(screen,{attributes:true,attributeFilter:['style','class']});}
+        for(const node of document.querySelectorAll(clockSelector)){resize?.observe(node);content?.observe(node,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class','hidden']});const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget,.aux-clock');if(owner)content?.observe(owner,{attributes:true,attributeFilter:['style','class']});const screen=node.closest('.screen');if(screen)content?.observe(screen,{attributes:true,attributeFilter:['style','class']});}
         const pills=document.getElementById('simple-schedule-pills');if(pills)content?.observe(pills,{childList:true,subtree:true});
         const bottom=document.getElementById('dynamic-bottom-bar');if(bottom)content?.observe(bottom,{attributes:true,attributeFilter:['class'],childList:true});
         content?.observe(document.getElementById('transit-info'),{attributes:true,attributeFilter:['hidden']});
     }
+    function setRainDrops(nodes){
+        const next=Array.isArray(nodes)?nodes.slice(0,18):[];
+        if(next.length===rainDrops.size&&next.every(node=>rainDrops.has(node)))return;
+        for(const node of rainDrops)if(!next.includes(node)){node.style.removeProperty('--lg-optics');geometry.delete(node);}
+        rainDrops.clear();for(const node of next)rainDrops.add(node);
+        if(!rainDrops.size)for(const [key,entry]of filters)if(key.startsWith('window-drop:')){entry.filter.remove();filters.delete(key);}
+        refreshRainDrops();
+    }
     function sync(){
         if(stopped||!started)return;const enabled=eligible();root.dataset.liquidGlass=String(enabled);root.dataset.liquidReduced=String(reduced());
         if(enabled){if(!active)observeContent();active=true;queue();}
-        else{active=false;resize?.disconnect();content?.disconnect();if(frame!==null)cancelAnimationFrame(frame);frame=null;root.dataset.liquidClock='false';for(const [node,entry]of clocks)clearClock(node,entry);for(const node of surfaces)node.style.removeProperty('--lg-optics');}
+        else{active=false;resize?.disconnect();content?.disconnect();if(frame!==null)cancelAnimationFrame(frame);frame=null;root.dataset.liquidClock='false';for(const [node,entry]of clocks)clearClock(node,entry);for(const node of [...surfaces,...rainDrops])node.style.removeProperty('--lg-optics');}
     }
     function changed(event){if(stopped)return;const node=event.target,key=node.id.replace('liquid-glass-','');prefs=core.preferences({...prefs,[key]:node.type==='checkbox'?node.checked:Number(node.value)});try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}syncControls();sync();}
     function start(){
@@ -248,10 +290,10 @@
         bind(document.getElementById('liquid-glass-reset'),'click',()=>{prefs=core.preferences();try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}syncControls();sync();});
         bind(document.fonts,'loadingdone',queue);document.fonts?.ready.then(()=>{if(!stopped)queue();});sync();
     }
-    function stop(){if(stopped)return;stopped=true;active=false;if(frame!==null)cancelAnimationFrame(frame);frame=null;resize?.disconnect();content?.disconnect();watcher?.disconnect();for(const [target,type,handler]of listeners)target.removeEventListener(type,handler);for(const [node,entry]of clocks){clearClock(node,entry);entry.layer.remove();}for(const node of surfaces){node.style.removeProperty('--lg-optics');node.style.removeProperty('--lg-cover');node.style.removeProperty('--lg-caustic-mask');}pillMotion.clear();document.getElementById('dynamic-bottom-bar')?.removeAttribute('data-lg-resizing');clocks.clear();surfaces.clear();filters.clear();opticalImages.clear();svg?.remove();defs=svg=null;root.dataset.liquidGlass='false';root.dataset.liquidClock='false';}
+    function stop(){if(stopped)return;stopped=true;active=false;if(frame!==null)cancelAnimationFrame(frame);frame=null;resize?.disconnect();content?.disconnect();watcher?.disconnect();for(const [target,type,handler]of listeners)target.removeEventListener(type,handler);for(const [node,entry]of clocks){clearClock(node,entry);entry.layer.remove();}for(const node of surfaces){node.style.removeProperty('--lg-optics');node.style.removeProperty('--lg-cover');node.style.removeProperty('--lg-caustic-mask');}rainDrops.clear();pillMotion.clear();document.getElementById('dynamic-bottom-bar')?.removeAttribute('data-lg-resizing');clocks.clear();surfaces.clear();filters.clear();opticalImages.clear();svg?.remove();defs=svg=null;root.dataset.liquidGlass='false';root.dataset.liquidClock='false';}
     bind(window,'load',start);bind(window,'standby-stage-activated',start);bind(window,'standby-runtime-stop',stop);bind(window,'pagehide',stop);bind(window,'resize',queue);bind(window,'info-cards-updated',()=>{if(eligible()){observeContent();queue();}});bind(window,'fullscreenchange',queue);bind(document,'visibilitychange',sync);bind(window,'standby-settings-visibility-change',sync);
     bind(window,'storage',event=>{if(event.key===KEY||event.key===null){prefs=read();syncControls();sync();}});
     for(const media of [motion,transparency,contrast,moreContrast])bind(media,'change',sync);
-    window.ADKLiquidGlass=Object.freeze({refresh:queue,setLight,snapshot:()=>({active,stopped,reduced:reduced(),backend:svgBackdrops?'svg-backdrop':'css-backdrop',preferences:{...prefs},surfaces:surfaces.size,cachedMaps:opticalImages.size,filters:filters.size,refractionFilters:[...filters.values()].filter(e=>e.bend).length,chromaticFilters:[...filters.values()].filter(e=>e.bends?.length===3).length,specularFilters:[...filters.values()].filter(e=>e.point).length,clocks:[...clocks.values()].filter(e=>!e.layer.hidden).length,pendingFrame:frame!==null,light:light?{...light}:null,lightUpdates,mapsBuilt,masksBuilt,passes,lastCostMs:lastCost})});
+    window.ADKLiquidGlass=Object.freeze({refresh:queue,setLight,setRainDrops,refreshRainDrops,snapshot:()=>({active,stopped,reduced:reduced(),backend:svgBackdrops?'svg-backdrop':'css-backdrop',preferences:{...prefs},surfaces:surfaces.size,rainDrops:rainDrops.size,rainPasses,rainMeanCostMs:rainPasses?rainCostMs/rainPasses:0,rainMaxCostMs,cachedMaps:opticalImages.size,filters:filters.size,refractionFilters:[...filters.values()].filter(e=>e.bend).length,chromaticFilters:[...filters.values()].filter(e=>e.bends?.length===3).length,specularFilters:[...filters.values()].filter(e=>e.point).length,clocks:[...clocks.values()].filter(e=>!e.layer.hidden).length,pendingFrame:frame!==null,light:light?{...light}:null,lightUpdates,mapsBuilt,masksBuilt,passes,lastCostMs:lastCost})});
     if(document.readyState==='complete')start();
 })();

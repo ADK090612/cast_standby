@@ -124,6 +124,14 @@
         // separate colour temperature from the Sun's altitude.
         return background.map((value,index)=>Math.round(clamp(value+(source[index]-value)*mix,0,255)));
     }
+    function clockTintMix(background){
+        if(!Array.isArray(background)||background.length!==3||!background.every(Number.isFinite))return 0;
+        const rgb=background.map(v=>clamp(v,0,255)/255),luminance=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722,chroma=Math.max(...rgb)-Math.min(...rgb);
+        const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
+        // Pale neutral backgrounds need a charcoal face; ordinary blue skies and
+        // night colours retain the selected white/frosted appearance.
+        return smooth(.72,.86,luminance)*(1-smooth(.11,.28,chroma));
+    }
     function unwrapAngle(previous,next){return previous+(((next-previous)%360+540)%360-180);}
-    window.ADKLiquidGlassCore=Object.freeze({preferences,material,clearMaterial,panelMaterial,glyphMaterial,glyphVolume,glassIndex,spectralRefraction,displacement,bezelDisplacement,lightAt,unwrapAngle,environment,reflectionColor});
+    window.ADKLiquidGlassCore=Object.freeze({preferences,material,clearMaterial,panelMaterial,glyphMaterial,glyphVolume,glassIndex,spectralRefraction,displacement,bezelDisplacement,lightAt,unwrapAngle,environment,reflectionColor,clockTintMix});
 })();

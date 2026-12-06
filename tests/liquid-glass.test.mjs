@@ -5,6 +5,13 @@ import {readFile} from 'node:fs/promises';
 const source=await readFile(new URL('../adk-liquid-glass-core.js',import.meta.url),'utf8'),context={window:{}};
 vm.runInNewContext(source,context);const core=context.window.ADKLiquidGlassCore;
 
+test('clock tint darkens only on pale bright surroundings and transitions continuously back to white',()=>{
+ for(const rgb of [[139,191,226],[25,45,70],[158,174,185],[250,190,130]])assert.ok(core.clockTintMix(rgb)<.05);
+ for(const rgb of [[230,234,237],[248,248,248],[218,226,230]])assert.ok(core.clockTintMix(rgb)>.95);
+ let prior=-1;for(let v=170;v<=240;v++){const mix=core.clockTintMix([v,v,v]);assert.ok(mix>=prior&&mix<=1);if(prior>=0)assert.ok(mix-prior<.06);prior=mix;}
+ for(const value of [null,[],[NaN,255,255]])assert.equal(core.clockTintMix(value),0);
+});
+
 test('glass preferences reject malformed persisted values, clamp percentages and preserve explicit off choices',()=>{
  for(const input of [null,undefined,{},[],{transparency:'70',distortion:NaN}]){const p=core.preferences(input);assert.equal(p.transparency,62);assert.equal(p.distortion,38);}
  const p=core.preferences({enabled:false,clock:false,transparency:150,distortion:-20});assert.equal(p.enabled,false);assert.equal(p.clock,false);assert.equal(p.transparency,100);assert.equal(p.distortion,0);
