@@ -206,9 +206,17 @@ test('pooled rain domes share one unchanged optical filter without synchronous l
  let writes=0,maps=0,builds=0;const filters=new Map(),nodes=Array.from({length:18},()=>{
   const values=new Map();return {hidden:false,get offsetWidth(){throw Error('synchronous layout read');},getBoundingClientRect(){throw Error('transformed geometry read');},style:{getPropertyValue:k=>values.get(k)||'',setProperty(k,v){writes++;values.set(k,v);},removeProperty:k=>values.delete(k)}};
  });
- const c={reduced:()=>false,core,prefs:core.preferences(),rainDrops:new Set(nodes),svgBackdrops:true,filters,normalImage(w,h,r,bezel){maps++;assert.deepEqual([w,h,r,bezel],[64,64,32,false]);return {normal:'shared-dome'};},makeFilter(key,w,h,image,scale){builds++;const entry={id:'rain',scale};filters.set(key,entry);return entry;},tuneFilter(entry,scale){assert.equal(entry.scale,scale);}};
+ const c={reduced:()=>false,core,prefs:core.preferences(),rainDrops:new Set(nodes),svgBackdrops:true,filters,normalImage(w,h,r,bezel){maps++;assert.deepEqual([w,h,r,bezel],[64,64,32,'water']);return {normal:'shared-dome'};},makeFilter(key,w,h,image,scale){builds++;const entry={id:'rain',scale};filters.set(key,entry);return entry;},tuneFilter(entry,scale){assert.equal(entry.scale,scale);}};
  vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function rainSurfaces('),runtime.indexOf('    function clearClock(')),c);
  const used=new Set();c.rainSurfaces(used);assert.equal(used.size,1);assert.equal(builds,1);assert.equal(maps,1);assert.equal(writes,18);
  for(let i=0;i<100;i++)c.rainSurfaces(new Set());assert.equal(builds,1);assert.equal(maps,1);assert.equal(writes,18);
  nodes[0].hidden=true;c.rainSurfaces(new Set());nodes[0].hidden=false;c.rainSurfaces(new Set());assert.equal(writes,19);
+});
+
+test('water-cap optics refract through the interior, stay symmetric and neutral outside, and vanish at equal indices',()=>{
+ const map=core.dropletDisplacement(64,64),at=(m,x,y)=>m.data[(y*m.width+x)*4],neutral=core.dropletDisplacement(64,64,1);
+ assert.equal(map.data.length,64*64*4);assert.ok(at(map,47,31)<110);assert.ok(at(map,16,31)>145);assert.equal(at(map,0,0),128);
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){assert.ok(Math.abs(at(map,x,y)+at(map,63-x,y)-256)<=1);assert.equal(at(neutral,x,y),128);}
+ const large=core.dropletDisplacement(3840,2160);assert.ok(large.width*large.height<=4096);
+ for(const dims of [[Infinity,-1],[NaN,0]]){const bounded=core.dropletDisplacement(...dims);assert.ok(bounded.width>=2&&bounded.height>=2&&bounded.data.length<=64*64*4);}
 });

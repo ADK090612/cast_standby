@@ -5,13 +5,43 @@ import {readFile} from 'node:fs/promises';
 const source=await readFile(new URL('../adk-window-rain.js',import.meta.url),'utf8');
 const html=await readFile(new URL('../adk-app.html',import.meta.url),'utf8');
 function harness(){
- const canvases=[],nodes=[],registrations=[];let refreshes=0;
- const context=()=>({globalAlpha:1,createRadialGradient:()=>({addColorStop(){}}),beginPath(){},ellipse(){},fill(){},stroke(){},moveTo(){},lineTo(){},setTransform(){},clearRect(){},drawImage(){}});
- const document={createElement(tag){const n={width:0,height:0,hidden:false,style:{setProperty(k,v){this[k]=v;},removeProperty(k){delete this[k];}},setAttribute(){},remove(){this.removed=true;},getContext:()=>n.ctx||(n.ctx=context())};(tag==='canvas'?canvases:nodes).push(n);return n;}};
+ const canvases=[],nodes=[],svgNodes=[],registrations=[];let refreshes=0;
+ const context=()=>({globalAlpha:1,createRadialGradient:()=>({addColorStop(){}}),beginPath(){},ellipse(){},fill(){},stroke(){},moveTo(){},lineTo(){},quadraticCurveTo(){},setTransform(){},clearRect(){},drawImage(){}});
+ const document={createElement(tag){const n={width:0,height:0,hidden:false,style:{setProperty(k,v){this[k]=v;},removeProperty(k){delete this[k];}},setAttribute(){},remove(){this.removed=true;},getContext:()=>n.ctx||(n.ctx=context())};(tag==='canvas'?canvases:nodes).push(n);return n;},createElementNS(_ns,tag){const attributes={},n={tag,style:{},children:[],setAttribute(k,v){attributes[k]=String(v);},getAttribute:k=>attributes[k]??null,appendChild(child){this.children.push(child);},remove(){this.removed=true;}};svgNodes.push(n);return n;}};
  const window={ADKLiquidGlass:{setRainDrops:n=>registrations.push(n.length),refresh:()=>refreshes++}},c={window,document,performance:{now:()=>0},encodeURIComponent};vm.runInNewContext(source,c);
- return {api:window.ADKWindowRain,document,canvases,nodes,registrations,get refreshes(){return refreshes;}};
+ return {api:window.ADKWindowRain,document,canvases,nodes,svgNodes,registrations,get refreshes(){return refreshes;}};
 }
 function seeded(){let s=8471;return ()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);}
+
+test('default rain beads have twice the radius, with correspondingly scaled volume and depinning radius',()=>{
+ const h=harness(),small=h.api.createModel(seeded(),1),large=h.api.createModel(seeded());small.resize(1280,720);large.resize(1280,720);
+ for(let i=0;i<3;i++){small.step(.05,{kind:'rain',strength:1});large.step(.05,{kind:'rain',strength:1});}
+ assert.equal(small.drops.length,1);assert.equal(large.drops.length,1);assert.ok(Math.abs(large.drops[0].r/small.drops[0].r-2)<1e-12);assert.ok(Math.abs(large.drops[0].mass/small.drops[0].mass-8)<1e-12);assert.ok(Math.abs(large.drops[0].pin/small.drops[0].pin-8)<1e-12);assert.equal(h.api.sizeScale,2);
+});
+
+test('continuous relative collision detects two passing drops and rejects separate parallel tracks',()=>{
+ const {api}=harness(),a={px:0,py:0,x:20,y:0,r:2},b={px:20,py:0,x:0,y:0,r:2};
+ assert.ok(api.contactTime(a,b)>.39&&api.contactTime(a,b)<.41);assert.equal(api.contactTime(a,{...b,py:5,y:5}),null);assert.equal(api.contactTime(a,{...a,py:8,y:8}),null);
+});
+
+test('unequal moving drops conserve collision momentum and volume up to the external drag integration',()=>{
+ const {api}=harness(),m=api.createModel(seeded());m.resize(800,600);const a=m.add(100,100,3,1),b=m.add(104.9,100,2,1);a.age=b.age=2;a.moving=b.moving=true;a.vx=10;b.vx=-10;a.vy=20;b.vy=50;
+ const mass=a.mass+b.mass,px=a.mass*a.vx+b.mass*b.vx,py=a.mass*a.vy+b.mass*b.vy;
+ m.step(1e-9,{kind:'none'});assert.equal(m.drops.length,1);const d=m.drops[0];assert.ok(Math.abs(d.mass-mass)<1e-10);assert.ok(Math.abs(d.vx*mass-px)<1e-4);assert.ok(Math.abs(d.vy*mass-py)<1e-4);
+});
+
+test('two-lobe coalescence retains cap volume while the bridge grows before the outer silhouette contracts',()=>{
+ const {api}=harness(),m=api.createModel(seeded());m.resize(800,600);m.add(100,100,6,1e6);m.add(108.9,100,3,1e6);m.step(.001,{kind:'none'});
+ const d=m.drops[0];assert.equal(m.drops.length,1);let firstExtent=0;
+ for(let i=0;i<=20;i++){d.merge.age=d.merge.duration*i/20;const shape=api.mergeShape(d);assert.ok(Math.abs(shape.volume-d.mass)/d.mass<.004);assert.ok(shape.values.every(Number.isFinite));if(!i)firstExtent=shape.extent;if(i===4)assert.ok(shape.extent>firstExtent*.85);}
+ assert.ok(api.mergeShape(d).extent<firstExtent);assert.equal(api.mergeShape(d,false).svg,null);
+});
+
+test('only a nearby wet track assists sliding, while a bead in the same coarse cell stays pinned',()=>{
+ const {api}=harness(),m=api.createModel(seeded());m.resize(800,600);const leader=m.add(100,50,6,1);leader.age=1;leader.moving=true;leader.vy=80;
+ for(let i=0;i<20;i++)m.step(.05,{kind:'none'});const near=m.add(101,80,3,40),far=m.add(122,80,3,40);near.age=far.age=1;
+ m.step(.001,{kind:'none'});assert.equal(near.moving,true);assert.equal(far.moving,false);
+});
 test('contact conserves volume and momentum and keeps a finite bridge before relaxing to one drop',()=>{
  const h=harness(),m=h.api.createModel(seeded());m.resize(800,600);const a=m.add(100,100,3,1e6),b=m.add(105.9,100,3,1e6),mass=a.mass+b.mass;
  m.step(.001,{kind:'none'});assert.equal(m.drops.length,1);assert.ok(Math.abs(m.drops[0].mass-mass)<1e-10);assert.ok(Math.abs(m.drops[0].r-Math.cbrt(mass))<1e-10);
@@ -53,14 +83,14 @@ test('renderer pools shared liquid glass, confines goo masks to 64px, bounds 4K 
  r.model.resize(3840,2160);r.model.add(100,100,3,1e6);r.model.add(105.9,100,3,1e6);
  for(let i=0;i<25;i++)r.render({kind:'rain',strength:.5,sky:[130,170,200]},100+i*50,3840,2160);
  const s=r.snapshot();assert.ok(s.canvasPixels<=1280*720);assert.equal(s.lensPool,18);assert.ok(s.lenses<=18);assert.ok(s.maskCache<=32);assert.ok(s.maskBuilds>0);assert.equal(h.registrations[0],18);assert.equal(s.spriteBytes,16384);
- const count=h.nodes.length;for(let i=25;i<70;i++)r.render({kind:'rain',strength:.5,sky:[130,170,200]},100+i*50,3840,2160);assert.equal(h.nodes.length,count,'motion reuses DOM lenses');
- r.release();const cleared=r.snapshot();assert.equal(cleared.canvasPixels,0);assert.equal(cleared.spriteBytes,0);assert.equal(cleared.lensPool,0);assert.equal(cleared.maskCache,0);assert.equal(h.registrations.at(-1),0);assert.ok(h.nodes.every(n=>n.removed));
+ const count=h.nodes.length,maskCount=h.svgNodes.length;for(let i=25;i<70;i++)r.render({kind:'rain',strength:.5,sky:[130,170,200]},100+i*50,3840,2160);assert.equal(h.nodes.length,count,'motion reuses DOM lenses');assert.equal(h.svgNodes.length,maskCount,'coalescence reuses its SVG mask nodes');assert.equal(r.snapshot().maskBuilds,18);
+ r.release();const cleared=r.snapshot();assert.equal(cleared.canvasPixels,0);assert.equal(cleared.spriteBytes,0);assert.equal(cleared.lensPool,0);assert.equal(cleared.maskCache,0);assert.equal(h.registrations.at(-1),0);assert.ok(h.nodes.every(n=>n.removed));assert.ok(h.svgNodes.filter(n=>n.tag==='svg').every(n=>n.removed));
 });
 test('the pane is behind all UI and uses the existing animation loop and optical cache',async()=>{
  assert.match(html,/<canvas id="weather-window-rain" width="0" height="0"><\/canvas>/);assert.match(html,/#weather-scene #weather-window-rain\{[^}]*z-index:11/);
  assert.match(html,/window\.ADKWindowRain\?\.release\(\)/);assert.match(html,/window\.ADKWindowRain\?\.render\(/);
  assert.doesNotMatch(source,/requestAnimationFrame|setInterval|setTimeout|getImageData|getContext\(['"]webgl/);
- const glass=await readFile(new URL('../adk-liquid-glass.js',import.meta.url),'utf8');assert.match(glass,/rainSurfaces\(used\)/);assert.match(glass,/normalImage\(64,64,32,false\)/);
+ const glass=await readFile(new URL('../adk-liquid-glass.js',import.meta.url),'utf8');assert.match(glass,/rainSurfaces\(used\)/);assert.match(glass,/normalImage\(64,64,32,'water'\)/);
 });
 
 test('developer API presets expose distinct wetting, fog, temperature, wind and cloud cases',()=>{

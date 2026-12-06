@@ -20,7 +20,7 @@
     function svgNode(tag,values={}){const node=document.createElementNS(NS,tag);for(const [key,value]of Object.entries(values))node.setAttribute(key,value);return node;}
     function definitions(){if(defs)return;svg=svgNode('svg',{'aria-hidden':'true',focusable:'false',class:'adk-lg-definitions'});defs=svgNode('defs');svg.append(defs);document.body.append(svg);}
     function tuneFilter(entry,scale,dispersion=entry.dispersion||1){
-        const index=1.333+.187*prefs.distortion/100;if(entry.scale===scale&&entry.index===index&&entry.dispersion===dispersion)return;
+        const index=entry.water?1.333:1.333+.187*prefs.distortion/100;if(entry.scale===scale&&entry.index===index&&entry.dispersion===dispersion)return;
         const spectrum=core.spectralRefraction(scale,index),centre=spectrum.scales[1],scales=spectrum.scales.map(value=>centre+(value-centre)*dispersion);
         // Clock and notification lenses keep wavelength samples at small sizes.
         // Other surfaces coalesce subpixel dispersion to reduce work.
@@ -40,7 +40,7 @@
             const id='adk-lg-'+(++sequence),filter=svgNode('filter',{id,x:'0%',y:'0%',width:'100%',height:'100%','color-interpolation-filters':'sRGB',filterUnits:'objectBoundingBox',primitiveUnits:'userSpaceOnUse'});
             const source=svgNode('feImage',{x:0,y:0,width:w,height:h,preserveAspectRatio:'none',href:image,result:'normal'}),bend=svgNode('feDisplacementMap',{in:'SourceGraphic',in2:'normal',scale,xChannelSelector:'R',yChannelSelector:'G',result:'green'});
             filter.append(source,bend);
-            defs.append(filter);entry={id,filter,source,bend,bends:[bend],area:w*h,glyph:key.startsWith('clock-'),chromatic:false,width:w,height:h,image};filters.set(key,entry);
+            defs.append(filter);entry={id,filter,source,bend,bends:[bend],area:w*h,glyph:key.startsWith('clock-'),water:key.startsWith('window-drop:'),chromatic:false,width:w,height:h,image};filters.set(key,entry);
         }else{
             if(entry.width!==w){attr(entry.source,'width',w);entry.width=w;}
             if(entry.height!==h){attr(entry.source,'height',h);entry.height=h;}
@@ -74,7 +74,7 @@
     }
     function normalImage(w,h,radius,bezel=false){
         const key=[w,h,radius,bezel].join(':');if(opticalImages.has(key)){const cached=opticalImages.get(key);opticalImages.delete(key);opticalImages.set(key,cached);return cached;}
-        const data=bezel?core.bezelDisplacement(w,h,radius):core.displacement(w,h,radius),canvas=document.createElement('canvas');canvas.width=data.width;canvas.height=data.height;
+        const data=bezel==='water'?core.dropletDisplacement(w,h):bezel?core.bezelDisplacement(w,h,radius):core.displacement(w,h,radius),canvas=document.createElement('canvas');canvas.width=data.width;canvas.height=data.height;
         const ctx=canvas.getContext('2d');ctx.putImageData(new ImageData(data.data,data.width,data.height),0,0);const normal=canvas.toDataURL();let caustic=null;
         if(data.caustic){ctx.putImageData(new ImageData(data.caustic,data.width,data.height),0,0);caustic=canvas.toDataURL();}
         canvas.width=canvas.height=0;mapsBuilt++;const result={normal,caustic};opticalImages.set(key,result);if(opticalImages.size>16)opticalImages.delete(opticalImages.keys().next().value);return result;
@@ -134,7 +134,7 @@
         for(const node of rainDrops){
             if(node.hidden){node.style.removeProperty('--lg-optics');continue;}
             if(svgBackdrops&&!low&&prefs.distortion>0&&used.size<12){
-                if(!entry){const scale=Math.min(core.clearMaterial(prefs,'pill',false).scale,44.8);entry=filters.get(key);if(!entry)entry=makeFilter(key,64,64,normalImage(64,64,32,false).normal,scale,1);else tuneFilter(entry,scale,1);optics='url("#'+entry.id+'") '+optics;}
+                if(!entry){const scale=Math.min(core.clearMaterial(prefs,'pill',false).scale,44.8);entry=filters.get(key);if(!entry)entry=makeFilter(key,64,64,normalImage(64,64,32,'water').normal,scale,1);else tuneFilter(entry,scale,1);optics='url("#'+entry.id+'") '+optics;}
                 used.add(key);
             }
             if(node.style.getPropertyValue('--lg-optics')!==optics)node.style.setProperty('--lg-optics',optics);
@@ -222,6 +222,12 @@
     function refreshRainDrops(){needsRainPaint=true;requestFrame(false);}
     function applyLighting(){
         if(!eligible()||reduced())return;const source=light||{kind:'ambient',x:innerWidth*.25,y:innerHeight*.06,strength:.12,color:'rgb(235 244 255)',environment:core.environment()};
+        if(rainDrops.size){
+            // Distant incident light is shared across the pane. No per-drop
+            // geometry reads or extra light-update loop are needed.
+            const pane=rainDrops.values().next().value?.parentElement,dx=source.x-innerWidth*.5,dy=source.y-innerHeight*.5,length=Math.hypot(dx,dy)||1,nx=dx/length,ny=dy/length;
+            if(pane)for(const [key,value]of Object.entries({'--lg-rain-shine-x':(50+nx*22).toFixed(1)+'%','--lg-rain-shine-y':(50+ny*22).toFixed(1)+'%','--lg-rain-rim-x':(50-nx*14).toFixed(1)+'%','--lg-rain-rim-y':(50-ny*14).toFixed(1)+'%','--lg-rain-light':source.color||'#fff'}))if(pane.style.getPropertyValue(key)!==value)pane.style.setProperty(key,value);
+        }
         for(const node of [...surfaces,...rainDrops,...[...clocks.values()].filter(e=>!e.layer.hidden).map(e=>e.layer)]){
             const rect=geometry.get(node);if(!rect)continue;const values=core.lightAt(rect,source),previous=Number.parseFloat(node.style.getPropertyValue('--lg-light-angle'));if(Number.isFinite(previous))values.angle=core.unwrapAngle(previous,values.angle);
             for(const [key,value]of Object.entries({'--lg-tint':node.matches('.info-card')&&node.style.backgroundColor?'color-mix(in srgb,'+(source.environment?.tint||core.environment().tint)+' 80%,'+node.style.backgroundColor+' 20%)':source.environment?.tint||core.environment().tint,'--lg-ink':source.environment?.ink||'#fff','--lg-light-color':source.color||'#fff','--lg-light-angle':values.angle.toFixed(1)+'deg','--lg-light-x':values.focusX.toFixed(1)+'%','--lg-light-y':values.focusY.toFixed(1)+'%','--lg-shine-x':values.shadowX.toFixed(2)+'px','--lg-shine-y':values.shadowY.toFixed(2)+'px','--lg-shine':values.shine.toFixed(2),'--lg-glint':values.glint.toFixed(3)}))if(node.style.getPropertyValue(key)!==value)node.style.setProperty(key,value);

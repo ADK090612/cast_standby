@@ -28,6 +28,19 @@
         }
         return {width:w,height:h,data,...(caustic?{caustic}:{})};
     }
+    function dropletDisplacement(width=64,height=64,index=1.333){
+        width=clamp(Number(width)||64,1,4096);height=clamp(Number(height)||64,1,4096);
+        const ratio=Math.min(1,64/Math.max(width,height)),w=Math.max(2,Math.round(width*ratio)),h=Math.max(2,Math.round(height*ratio)),data=new Uint8ClampedArray(w*h*4);
+        const n=clamp(Number(index)||1.333,1,1.6),eta=1/n,sine=Math.sin(72*Math.PI/180),cosine=Math.cos(72*Math.PI/180);
+        // Reverse Snell ray through a spherical water cap and its planar base.
+        // A short normalized backdrop distance is a display depth, not a measured
+        // window/world distance. Both curved interior and shoulder bend inward.
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+            const u=(x+.5)/w*2-1,v=(y+.5)/h*2-1,r2=u*u+v*v,i=(y*w+x)*4;let dx=0,dy=0;
+            if(r2<1){const nx=u*sine,ny=v*sine,nz=Math.sqrt(1-r2*sine*sine),k=eta*nz-Math.sqrt(1-eta*eta*(1-nz*nz)),tx=k*nx,ty=k*ny,tz=-eta+k*nz,height=(nz-cosine)/sine,ex=n*tx,ey=n*ty,ez=Math.sqrt(Math.max(.01,1-ex*ex-ey*ey));dx=(tx/-tz*height+ex/ez*.25)*1.8;dy=(ty/-tz*height+ey/ez*.25)*1.8;}
+            data[i]=Math.round(clamp(128+dx*255,16,240));data[i+1]=Math.round(clamp(128+dy*255,16,240));data[i+2]=128;data[i+3]=255;
+        }return {width:w,height:h,data};
+    }
     // A separate clear material keeps the existing clock and other screens intact.
     // A wide, rounded shoulder samples inward; the middle stays optically neutral.
     function clearMaterial(value,kind='pill',reduced=false){
@@ -133,5 +146,5 @@
         return smooth(.72,.86,luminance)*(1-smooth(.11,.28,chroma));
     }
     function unwrapAngle(previous,next){return previous+(((next-previous)%360+540)%360-180);}
-    window.ADKLiquidGlassCore=Object.freeze({preferences,material,clearMaterial,panelMaterial,glyphMaterial,glyphVolume,glassIndex,spectralRefraction,displacement,bezelDisplacement,lightAt,unwrapAngle,environment,reflectionColor,clockTintMix});
+    window.ADKLiquidGlassCore=Object.freeze({preferences,material,clearMaterial,panelMaterial,glyphMaterial,glyphVolume,glassIndex,spectralRefraction,displacement,dropletDisplacement,bezelDisplacement,lightAt,unwrapAngle,environment,reflectionColor,clockTintMix});
 })();
