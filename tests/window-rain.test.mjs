@@ -51,14 +51,55 @@ test('contact conserves volume and momentum and keeps a finite bridge before rel
 test('small drops pin while a coalesced drop crosses the sliding threshold and leaves a bounded wet track',()=>{
  const h=harness(),m=h.api.createModel(seeded());m.resize(800,600);m.add(100,100,3,40);m.add(105.9,100,3,40);
  for(let i=0;i<80;i++)m.step(.05,{kind:'none'});
- assert.equal(m.drops.length,1);assert.ok(m.drops[0].moving);assert.ok(m.drops[0].y>110);assert.ok(m.drops[0].trail.length<=12);assert.ok(m.snapshot().wetCells>0);
+ assert.equal(m.drops.length,1);assert.ok(m.drops[0].moving);assert.ok(m.drops[0].y>110);assert.ok(m.snapshot().wetCells>0&&m.snapshot().wetCells<=256);
  const pinned=h.api.createModel();pinned.resize(800,600);pinned.add(200,100,1.5,40);for(let i=0;i<80;i++)pinned.step(.05,{kind:'none'});assert.equal(pinned.drops[0].y,100);
 });
 test('steady rain naturally produces coalescence and drainage within fixed particle and collision bounds',()=>{
  const {api}=harness(),m=api.createModel(seeded());m.resize(1280,720);let maxChecks=0,maxCount=0;
- for(let i=0;i<1800;i++){m.step(.05,{kind:'rain',strength:.9,windX:.1});const s=m.snapshot();maxChecks=Math.max(maxChecks,s.candidateChecks);maxCount=Math.max(maxCount,s.drops);assert.ok(s.wetCells<=256);}
+ for(let i=0;i<1800;i++){m.step(.05,{kind:'rain',strength:.9,windX:.1});const s=m.snapshot();maxChecks=Math.max(maxChecks,s.candidateChecks);maxCount=Math.max(maxCount,s.drops);assert.ok(s.wetCells<=256&&s.trackSegments<=256);}
  assert.ok(m.snapshot().merges>10);assert.ok(maxCount<=140);assert.ok(maxChecks<=1200);assert.ok(m.snapshot().spawned>140,'draining frees particle slots');
  for(let i=0;i<700;i++)m.step(.05,{kind:'none'});assert.equal(m.drops.length,0);
+});
+
+test('a sliding head deposits film volume, and its wet path survives the head then expires',()=>{
+ const {api}=harness(),m=api.createModel(seeded());m.resize(800,180);const d=m.add(100,150,7,1);d.age=1;d.moving=true;d.vy=90;const mass=d.mass;
+ for(let i=0;i<4;i++)m.step(.05,{kind:'none'});
+ assert.ok(m.snapshot().depositedMass>0);assert.ok(Math.abs(d.mass+m.snapshot().depositedMass-mass)<1e-9,'head plus deposited water retains its original volume');
+ let ticks=0;while(m.drops.length&&ticks++<160)m.step(.05,{kind:'none'});
+ assert.equal(m.drops.length,0);assert.ok(m.active);assert.ok([...m.tracks].length>0,'the trailing film must not disappear with its head');
+ for(let i=0;i<200;i++)m.step(.05,{kind:'none'});assert.equal(m.active,false);assert.equal(m.snapshot().wetCells,0);
+});
+
+test('coalescence retains the deposited path and renderer batches film independently of bead count',()=>{
+ const h=harness(),canvas=h.document.createElement('canvas'),r=h.api.createRenderer(canvas,{appendChild(){}},seeded());r.model.resize(1280,720);
+ const a=r.model.add(100,150,6,1),b=r.model.add(100,174,6,1e6);a.age=b.age=1;a.moving=true;a.vy=100;
+ let fills=0,strokes=0;const c=canvas.getContext('2d');c.fill=()=>fills++;c.stroke=()=>strokes++;
+ for(let i=0;i<16;i++)r.render({kind:'none',strength:0},100+i*50,1280,720);
+ assert.ok(r.snapshot().merges>0);assert.ok(r.snapshot().wetCells>0);fills=strokes=0;
+ r.render({kind:'none',strength:0},1000,1280,720);assert.ok(fills>0&&fills+strokes<=12,'at most twelve film fills/strokes per canvas refresh');
+ r.release();assert.equal(r.model.active,false);
+});
+
+test('small and large sliding heads leave distinctly different widths and deposited volumes without a shared width ceiling',()=>{
+ const {api}=harness(),widths=[],deposits=[];
+ for(const radius of [2,4,8,16,24]){const m=api.createModel(seeded());m.resize(800,600);const d=m.add(100,100,radius,radius**3);d.age=1;d.moving=true;d.vy=60;d.aspect=1.5;m.step(.05,{kind:'none'});widths.push([...m.tracks][0].endWidth);deposits.push(m.snapshot().depositedMass);}
+ for(let i=1;i<widths.length;i++){assert.ok(widths[i]>widths[i-1]*1.45);assert.ok(deposits[i]>deposits[i-1]*1.45);}
+ assert.ok(widths.at(-1)>8,'large heads must not share the previous 4.4px width cap');
+});
+
+test('different drops crossing one lookup cell keep independent paths without diagonal cross-links',()=>{
+ const {api}=harness(),m=api.createModel(seeded());m.resize(800,600);const a=m.add(105,130,2,1),b=m.add(113,130,2,1);
+ for(const d of [a,b]){d.age=1;d.moving=true;d.vy=45;}
+ for(let i=0;i<40;i++)m.step(.05,{kind:'none'});
+ assert.equal(m.drops.length,2);const tracks=[...m.tracks];assert.ok(tracks.some(t=>t.owner===a.id)&&tracks.some(t=>t.owner===b.id));
+ for(const t of tracks){const originalX=t.owner===a.id?105:113;assert.ok(Math.abs(t.ax-originalX)<2&&Math.abs(t.x-originalX)<2);assert.ok(Math.abs(t.dx)<1,'no cross-cell diagonal or other-drop endpoint');}
+});
+
+test('adjacent path pieces preserve their widths and actual endpoints through lookup-cell boundaries',()=>{
+ const {api}=harness(),m=api.createModel(seeded());m.resize(800,600);const d=m.add(105.123,100.777,8,1);d.age=1;d.moving=true;d.vy=80;
+ for(let i=0;i<45;i++)m.step(.05,{kind:'none'});const tracks=[...m.tracks];assert.ok(tracks.length>5);
+ for(let i=1;i<tracks.length;i++){const a=tracks[i-1],b=tracks[i];assert.ok(Math.abs(a.x-b.ax)<1e-9&&Math.abs(a.y-b.ay)<1e-9);assert.equal(a.endWidth,b.startWidth);assert.ok(Math.abs(a.updated-b.started)<1e-9);}
+ assert.ok(tracks.some(t=>Math.abs((t.ay+64)/24-Math.round((t.ay+64)/24))>.05),'geometry must not snap to the lookup lattice');
 });
 test('reduced motion keeps stationary drops and resize preserves normalized positions without resume jumps',()=>{
  const {api}=harness(),m=api.createModel(seeded());m.resize(800,600);const d=m.add(100,200,5,10);

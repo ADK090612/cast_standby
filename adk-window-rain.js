@@ -6,13 +6,20 @@
  * https://www.aps.anl.gov/APS-Science-Highlight/2008-04-24/how-two-drops-become-one
  * https://pmc.ncbi.nlm.nih.gov/articles/PMC2717581/
  * https://pmc.ncbi.nlm.nih.gov/articles/PMC4759530/
+ * https://home.hiroshima-u.ac.jp/kin/publications/CA93/wdroplet.pdf
+ * https://sites.mpip-mainz.mpg.de/246486/microscopy_of_sliding_droplets
+ * Visual comparison: https://www.flickr.com/photos/horiavarlan/4303835161/
+ * and https://commons.wikimedia.org/wiki/File:Rain_on_window_pane_P1320871.jpg
+ * Contact footprint and wetting/flow dependence (not a calibrated width law):
+ * https://www.nature.com/articles/s41598-024-62194-w
+ * https://doi.org/10.1063/5.0013572
  * Geometry and time are display scales, not measured glass material constants.
  */
 (()=>{
  'use strict';
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),finite=(v,f=0)=>Number.isFinite(v)?v:f,empty=Object.freeze([]);
  const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
- const SIZE_SCALE=2,CELL=96,WET_CELL=24,MARGIN=64,SVG_NS='http://www.w3.org/2000/svg';let maskSerial=0;
+ const SIZE_SCALE=2,CELL=96,WET_CELL=24,TRACK_LIFE=7,MARGIN=64,SVG_NS='http://www.w3.org/2000/svg';let maskSerial=0;
  // Continuous relative motion catches two moving drops, not just a moving
  // centre against the other drop's final position. Only contacts need a root.
  function contactTime(a,b){
@@ -25,13 +32,16 @@
  }
  function createModel(random=Math.random,sizeScale=SIZE_SCALE){
   const scale=clamp(finite(sizeScale,SIZE_SCALE),.5,3),volumeScale=scale**3;
-  const drops=[],grid=new Map(),wet=new Map(),buckets=[];let width=1,height=1,cols=3,wetCols=7,serial=0,time=0,spawnCredit=0,dry=0,merges=0,checks=0,totalChecks=0,spawned=0,limit=140;
+  const drops=[],grid=new Map(),wet=new Map(),buckets=[],tracks=[],wetBuckets=[];let width=1,height=1,cols=3,wetCols=7,serial=0,time=0,spawnCredit=0,dry=0,merges=0,checks=0,totalChecks=0,spawned=0,limit=140,depositedMass=0;
   function add(x,y,r,pin){
    if(drops.length>=limit)return null;
    const critical=Math.cbrt(pin??Math.pow((2.5+random()*2.3)*scale,3));
-   const drop={id:++serial,x,y,px:x,py:y,mass:r*r*r,r,pin:critical**3,pinning:critical*critical,vx:0,vy:0,aspect:1,age:0,seed:random(),moving:false,merge:null,trail:[],dead:false,gx:0,gy:0};drops.push(drop);spawned++;return drop;
+   const drop={id:++serial,x,y,px:x,py:y,mass:r*r*r,r,pin:critical**3,pinning:critical*critical,vx:0,vy:0,aspect:1,age:0,seed:random(),moving:false,merge:null,track:null,dead:false,gx:0,gy:0};drops.push(drop);spawned++;return drop;
   }
-  function resize(w,h){if(width>1&&height>1)for(const d of drops){d.x*=w/width;d.y*=h/height;d.px=d.x;d.py=d.y;d.trail.length=0;}width=Math.max(1,w);height=Math.max(1,h);cols=Math.ceil((width+MARGIN*2)/CELL)+1;wetCols=Math.ceil((width+MARGIN*2)/WET_CELL)+1;grid.clear();wet.clear();}
+  function clearTracks(){for(const t of tracks)t.active=false;tracks.length=0;wet.clear();wetBuckets.length=0;for(const d of drops)d.track=null;}
+  function resize(w,h){if(width>1&&height>1)for(const d of drops){d.x*=w/width;d.y*=h/height;d.px=d.x;d.py=d.y;}width=Math.max(1,w);height=Math.max(1,h);cols=Math.ceil((width+MARGIN*2)/CELL)+1;wetCols=Math.ceil((width+MARGIN*2)/WET_CELL)+1;grid.clear();clearTracks();}
+  function unindexTrack(t){const bucket=wet.get(t.key);if(!bucket)return;const i=bucket.indexOf(t);if(i>=0)bucket.splice(i,1);if(!bucket.length){wet.delete(t.key);wetBuckets.push(bucket);}}
+  function indexTrack(t){const key=Math.floor(((t.ay+t.y)/2+MARGIN)/WET_CELL)*wetCols+Math.floor(((t.ax+t.x)/2+MARGIN)/WET_CELL);if(t.key===key)return;if(t.key!==null)unindexTrack(t);t.key=key;let bucket=wet.get(key);if(!bucket){bucket=wetBuckets.pop()||[];wet.set(key,bucket);}bucket.push(t);}
   function join(a,b,hit,dt){
    const ma=a.mass,mb=b.mass,mass=ma+mb,ax=a.px+(a.x-a.px)*hit,ay=a.py+(a.y-a.py)*hit,bx=b.px+(b.x-b.px)*hit,by=b.py+(b.y-b.py)*hit,x=(ax*ma+bx*mb)/mass,y=(ay*ma+by*mb)/mass,r=Math.cbrt(mass);
    a.merge={age:0,duration:clamp(.3+.035*r/scale,.36,.72),ra:a.r,rb:b.r,ax:ax-x,ay:ay-y,bx:bx-x,by:by-y,distance:Math.hypot(ax-bx,ay-by),spanX:(Math.max(ax+a.r,bx+b.r)-Math.min(ax-a.r,bx-b.r))/2};
@@ -42,10 +52,10 @@
   function wetPath(d){
    const gx=Math.floor((d.x+MARGIN)/WET_CELL),gy=Math.floor((d.y+MARGIN)/WET_CELL);let nearest=null,best=Infinity;
    for(let y=Math.max(0,gy-1);y<=gy+1;y++)for(let x=Math.max(0,gx-1);x<=Math.min(wetCols-1,gx+1);x++){
-    const entry=wet.get(y*wetCols+x);if(!entry||entry.until<time)continue;
-    const projection=entry.invLength?clamp(((d.x-entry.ax)*entry.dx+(d.y-entry.ay)*entry.dy)*entry.invLength,0,1):0,dx=d.x-entry.ax-entry.dx*projection,dy=d.y-entry.ay-entry.dy*projection,distance=dx*dx+dy*dy,reach=entry.width+d.r*.6;
+    for(const entry of wet.get(y*wetCols+x)||empty){if(entry.until<time)continue;
+    const projection=entry.invLength?clamp(((d.x-entry.ax)*entry.dx+(d.y-entry.ay)*entry.dy)*entry.invLength,0,1):0,dx=d.x-entry.ax-entry.dx*projection,dy=d.y-entry.ay-entry.dy*projection,distance=dx*dx+dy*dy,reach=entry.width*.5+d.r*.6;
     if(distance<reach*reach&&distance<best){best=distance;nearest=entry;}
-   }return nearest;
+   }}return nearest;
   }
   function step(delta,input={}){
    const dt=clamp(finite(delta),0,.1),strength=input.kind==='rain'?clamp(finite(input.strength),0,1):0;
@@ -68,15 +78,29 @@
     if(d.moving&&!input.reduced){
      const target=clamp(30*Math.sqrt(Math.max(0,ratio-.64))+(d.r>26?60:0),0,180);
      d.vy+=(target-d.vy)*velocityMix;
-     const lateral=wind*3+Math.sin(d.y*.018+d.seed*20)*1.4+(path?clamp((path.x-d.x)*.8,-5,5):0);
+     const projection=path?clamp(((d.x-path.ax)*path.dx+(d.y-path.ay)*path.dy)*path.invLength,0,1):0;
+     const lateral=wind*3+Math.sin(d.y*.018+d.seed*20)*1.4+(path?clamp((path.ax+path.dx*projection-d.x)*.8,-5,5):0);
      d.vx+=(lateral-d.vx)*lateralMix;d.x+=d.vx*dt;d.y+=d.vy*dt;
      if(ratio<.64&&d.vy<1){d.moving=false;d.vx=d.vy=0;}
-     const last=d.trail.at(-1);if(!last||(d.x-last.x)**2+(d.y-last.y)**2>16){d.trail.push({x:d.x,y:d.y,t:time});if(d.trail.length>12)d.trail.shift();}
-     const key=Math.floor((d.y+MARGIN)/WET_CELL)*wetCols+Math.floor((d.x+MARGIN)/WET_CELL),entry=wet.get(key);
-     const track=entry||{ax:d.px,ay:d.py};track.x=d.x;track.y=d.y;track.dx=d.x-track.ax;track.dy=d.y-track.ay;track.invLength=1/Math.max(1e-8,track.dx*track.dx+track.dy*track.dy);track.until=time+7;track.width=clamp(d.r*.3,1,7);if(!entry)wet.set(key,track);if(wet.size>256)wet.delete(wet.keys().next().value);
+     const travel=Math.hypot(d.x-d.px,d.y-d.py);
+     if(travel>.1){
+      // A thin wet film takes a little volume from the moving head. Existing wet
+      // paths take less; the head can slow and pin again instead of sliding forever.
+      // Coefficients are display scales, not calibrated material measurements.
+      const speed=clamp(d.vy/100,0,1),contactWidth=2*d.r/Math.sqrt(Math.max(1,d.aspect)),waterWidth=contactWidth*(.18+.16*ease(speed));
+      const film=Math.min(d.mass*.012,travel*waterWidth*scale*.035*(.65+.55*speed)*(path?.35:1));d.mass-=film;d.r=Math.cbrt(d.mass);depositedMass+=film;
+      // The grid only finds nearby wet paths. Each segment belongs to one drop
+      // and keeps real coordinates, so sharing a cell cannot connect two paths.
+      const last=d.track,connected=last?.active&&Math.hypot(last.x-d.px,last.y-d.py)<.25;let t=connected&&last.length<14+waterWidth*2?last:null;
+      if(!t){
+       if(tracks.length>=256){const oldest=tracks.shift();unindexTrack(oldest);oldest.active=false;}
+       const startWidth=connected?last.endWidth:waterWidth;
+       t={owner:d.id,active:true,key:null,ax:d.px,ay:d.py,x:d.x,y:d.y,startWidth,endWidth:waterWidth,started:time-dt,updated:time,mass:0,seed:d.seed,length:0};tracks.push(t);d.track=t;
+      }
+      t.x=d.x;t.y=d.y;t.dx=d.x-t.ax;t.dy=d.y-t.ay;t.length+=travel;t.invLength=1/Math.max(1e-8,t.dx*t.dx+t.dy*t.dy);t.updated=time;t.until=time+TRACK_LIFE;t.endWidth=waterWidth;t.width=Math.max(t.startWidth,t.endWidth);t.mass+=film;indexTrack(t);
+     }
     }else{d.vx=d.vy=0;}
     d.aspect+=(1+Math.min(.8,d.vy/120)-d.aspect)*shapeMix;
-    while(d.trail.length&&time-d.trail[0].t>2.5)d.trail.shift();
     if(d.y>height+MARGIN||d.x<-MARGIN||d.x>width+MARGIN||dry>32)d.dead=true;
     d.gx=Math.floor((d.x+MARGIN)/CELL);d.gy=Math.floor((d.y+MARGIN)/CELL);maxRadius=Math.max(maxRadius,d.r);maxTravel=Math.max(maxTravel,Math.abs(d.x-d.px),Math.abs(d.y-d.py));
    }
@@ -90,10 +114,10 @@
     }
    }
    totalChecks+=checks;let n=0;for(const d of drops)if(!d.dead)drops[n++]=d;drops.length=Math.min(n,limit);
-   if(Math.floor((time-dt)/2)!==Math.floor(time/2))for(const [key,entry]of wet)if(entry.until<time)wet.delete(key);
+   if(Math.floor((time-dt)/2)!==Math.floor(time/2)){let n=0;for(const t of tracks)if(t.until>=time)tracks[n++]=t;else{unindexTrack(t);t.active=false;}tracks.length=n;}
   }
-  function clear(){drops.length=0;grid.clear();wet.clear();buckets.length=0;spawnCredit=0;dry=0;}
-  return {drops,add,resize,step,clear,get time(){return time;},get opacity(){return dry<6?1:clamp(1-(dry-6)/26,0,1);},snapshot:()=>({drops:drops.length,moving:drops.filter(d=>d.moving).length,merging:drops.filter(d=>d.merge).length,merges,spawned,candidateChecks:checks,totalCandidateChecks:totalChecks,gridCells:grid.size,wetCells:wet.size,limit,sizeScale:scale})};
+  function clear(){clearTracks();drops.length=0;grid.clear();buckets.length=0;spawnCredit=0;dry=0;depositedMass=0;}
+  return {drops,add,resize,step,clear,get tracks(){return tracks.values();},get active(){return drops.length>0||tracks.length>0;},get time(){return time;},get opacity(){return dry<6?1:clamp(1-(dry-6)/26,0,1);},snapshot:()=>({drops:drops.length,moving:drops.filter(d=>d.moving).length,merging:drops.filter(d=>d.merge).length,merges,spawned,candidateChecks:checks,totalCandidateChecks:totalChecks,gridCells:grid.size,wetCells:wet.size,trackSegments:tracks.length,depositedMass,limit,sizeScale:scale})};
  }
  function capUnionMass(a,b,d){
   if(d>=a+b)return a*a*a+b*b*b;if(d<=Math.abs(a-b))return Math.max(a*a*a,b*b*b);
@@ -113,7 +137,7 @@
   return {extent,key:values.join(','),values,volume:capUnionMass(ra,rb,distance),svg:includeSvg?'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><filter id="g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.5"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 18 -8"/></filter></defs><g fill="white" filter="url(#g)"><circle cx="'+values[0]+'" cy="'+values[1]+'" r="'+values[2]+'"/><circle cx="'+values[3]+'" cy="'+values[4]+'" r="'+values[5]+'"/></g></svg>':null};
  }
  function createRenderer(canvas,parent,random=Math.random){
-  const model=createModel(random),ctx=canvas.getContext('2d'),pool=[],assigned=new Map(),maskCache=new Map(),candidates=[],wanted=new Set();
+  const model=createModel(random),ctx=canvas.getContext('2d'),pool=[],assigned=new Map(),maskCache=new Map(),candidates=[],wanted=new Set(),trackGroups=Array.from({length:6},()=>[]);
   let width=0,height=0,ratio=1,lastAt=0,lastDraw=0,frames=0,steps=0,atlas=null,atlasKey='',maskBuilds=0,maskUpdates=0,maskSvg=null,lastCostMs=0,totalCpuMs=0,maxCpuMs=0;
   function svgNode(tag,attributes={}){const node=document.createElementNS(SVG_NS,tag);for(const [key,value]of Object.entries(attributes))node.setAttribute(key,value);return node;}
   function maskPool(cap){
@@ -143,8 +167,8 @@
    if(!atlas)atlas=document.createElement('canvas');atlas.width=128;atlas.height=32;const c=atlas.getContext('2d');
    for(let i=0;i<4;i++){
     const x=i*32+16,y=16,g=c.createRadialGradient(x-4,y-5,1,x,y,13);
-    g.addColorStop(0,'rgba(255,255,255,.52)');g.addColorStop(.22,'rgba(225,242,250,.11)');g.addColorStop(.65,'rgba(45,67,79,.02)');g.addColorStop(.88,'rgba(15,30,44,.18)');g.addColorStop(1,'rgba(220,238,249,.12)');
-    c.fillStyle=g;c.beginPath();c.ellipse(x,y,12,12.6+i*.2,0,0,Math.PI*2);c.fill();c.strokeStyle=key==='day'?'rgba(255,255,255,.5)':'rgba(220,236,255,.3)';c.lineWidth=.7;c.beginPath();c.ellipse(x-1,y-1,10,10,0,3.7,5.2);c.stroke();
+    g.addColorStop(0,'rgba(255,255,255,.72)');g.addColorStop(.22,'rgba(225,242,250,.13)');g.addColorStop(.65,'rgba(45,67,79,.025)');g.addColorStop(.88,'rgba(15,30,44,.29)');g.addColorStop(1,'rgba(220,238,249,.24)');
+    c.fillStyle=g;c.beginPath();c.ellipse(x,y,12,12.6+i*.2,0,0,Math.PI*2);c.fill();c.strokeStyle=key==='day'?'rgba(255,255,255,.68)':'rgba(220,236,255,.46)';c.lineWidth=.7;c.beginPath();c.ellipse(x-1,y-1,10,10,0,3.7,5.2);c.stroke();
    }atlasKey=key;
   }
   function draw(input,now){
@@ -156,11 +180,11 @@
    for(const d of candidates){
     let n=assigned.get(d.id),fresh=false;if(!n){n=pool.find(node=>node.hidden);if(!n)continue;assigned.set(d.id,n);n.style.transition='none';n.rainFresh=true;n.hidden=false;fresh=changed=true;}
     const animated=d.moving||!!d.merge;
-    if(!fresh&&(n.rainFresh||n.rainAnimated!==animated)){n.style.transition=animated?'transform .075s linear,opacity .25s linear':'opacity .25s linear';n.style.willChange=animated?'transform':'auto';n.rainFresh=false;n.rainAnimated=animated;}
+    if(!fresh&&(n.rainFresh||n.rainAnimated!==animated)){n.style.transition=animated?'transform .05s linear,opacity .25s linear':'opacity .25s linear';n.style.willChange=animated?'transform':'auto';n.rainFresh=false;n.rainAnimated=animated;}
     // Subpixel growth of a pinned bead does not need a continuous compositor
     // animation. Moving drops and the coalescence shape retain full precision.
-    const merge=mergeShape(d,false),radius=animated?d.r:Math.round(d.r*20)/20,extent=merge?merge.extent*32/27:radius,stretch=d.merge?1:d.aspect,sx=extent/32/Math.sqrt(stretch),sy=extent/32*stretch;
-    const taper=d.merge?0:Math.min(4,Math.round((stretch-1)*5)),profile=taper?'48% 48% 50% 50% / '+(50+taper*3)+'% '+(50+taper*3)+'% '+(50-taper*3)+'% '+(50-taper*3)+'%':'50%';
+    const merge=mergeShape(d,false),radius=animated?d.r:Math.round(d.r*20)/20,extent=merge?merge.extent*32/27:radius,relax=d.merge?ease((d.merge.age/d.merge.duration-.5)*2):1,stretch=1+(d.aspect-1)*relax,sx=extent/32/Math.sqrt(stretch),sy=extent/32*stretch;
+    const pull=Math.round(clamp((stretch-1)/.8,0,1)*20)/20,profile=pull>.015?(48-pull*8).toFixed(1)+'% '+(48-pull*6).toFixed(1)+'% 50% 50% / '+(50+pull*14).toFixed(1)+'% '+(50+pull*14).toFixed(1)+'% '+(50-pull*14).toFixed(1)+'% '+(50-pull*14).toFixed(1)+'%':'50%';
     if(n.rainProfile!==profile){n.style.borderRadius=profile;n.rainProfile=profile;}
     const transform='translate3d('+(d.x-32).toFixed(2)+'px,'+(d.y-32).toFixed(2)+'px,0) scale('+sx.toFixed(4)+','+sy.toFixed(4)+')',opacity=(model.opacity*ease(d.age/.8)*.88).toFixed(3);
     if(n.rainTransform!==transform){n.style.transform=transform;n.rainTransform=transform;}
@@ -172,24 +196,37 @@
    if(changed)window.ADKLiquidGlass?.refreshRainDrops?.();
    if(now-lastDraw<(reduced?100:66)){lastCostMs=performance.now()-before;return;}lastDraw=now;frames++;
    ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,width,height);
+   // The same bounded wet-path grid drives both subsequent drops and rendering.
+   // Unlike a head-owned polyline, this film survives coalescence or the head
+   // leaving the pane. Six opacity groups keep rendering at <=12 film draws.
+   for(const group of trackGroups)group.length=0;
+   for(const track of model.tracks){
+    const fade=1-ease((model.time-track.updated-.35)/(TRACK_LIFE-.35)),startFade=1-ease((model.time-track.started-.35)/(TRACK_LIFE-.35)),length=Math.hypot(track.dx,track.dy);track.fade=fade;if(fade<=0||length<.1)continue;
+    track.nx=track.dy/length;track.ny=-track.dx/length;track.drawStart=track.startWidth*(.3+.7*startFade);track.drawEnd=track.endWidth*(.3+.7*fade);trackGroups[Math.min(5,Math.floor(fade*6))].push(track);
+   }
    ctx.lineCap='round';
+   for(let i=0;i<trackGroups.length;i++){
+    const group=trackGroups[i];if(!group.length)continue;ctx.globalAlpha=model.opacity*(i+.5)/6;ctx.beginPath();
+    for(const t of group){const a=t.drawStart*.5,b=t.drawEnd*.5,m=(a+b)/2,mx=(t.ax+t.x)/2,my=(t.ay+t.y)/2;ctx.moveTo(t.ax+t.nx*a,t.ay+t.ny*a);ctx.quadraticCurveTo(mx+t.nx*m,my+t.ny*m,t.x+t.nx*b,t.y+t.ny*b);ctx.lineTo(t.x-t.nx*b,t.y-t.ny*b);ctx.quadraticCurveTo(mx-t.nx*m,my-t.ny*m,t.ax-t.nx*a,t.ay-t.ny*a);}
+    ctx.fillStyle='rgba(7,22,33,.13)';ctx.fill();ctx.beginPath();
+    // A filled edge scales with the water ribbon. A constant pixel stroke made
+    // tiny and large trails look equally wide and exposed every segment joint.
+    for(const t of group){const a=t.drawStart*.5,b=t.drawEnd*.5,ea=t.drawStart*.13,eb=t.drawEnd*.13,m=(a+b)/2,em=(ea+eb)/2,mx=(t.ax+t.x)/2,my=(t.ay+t.y)/2;ctx.moveTo(t.ax-t.nx*a,t.ay-t.ny*a);ctx.quadraticCurveTo(mx-t.nx*m,my-t.ny*m,t.x-t.nx*b,t.y-t.ny*b);ctx.lineTo(t.x-t.nx*(b-eb),t.y-t.ny*(b-eb));ctx.quadraticCurveTo(mx-t.nx*(m-em),my-t.ny*(m-em),t.ax-t.nx*(a-ea),t.ay-t.ny*(a-ea));}
+    ctx.fillStyle='rgba(224,241,250,.30)';ctx.fill();
+   }
+   for(const t of model.tracks)if(t.fade>0&&t.mass>4&&t.seed>.82){const size=clamp(Math.cbrt(t.mass)*.8,1.2,3.4)*t.fade;ctx.globalAlpha=model.opacity*t.fade*.65;ctx.drawImage(atlas,Math.floor(t.seed*4)*32,0,32,32,t.ax-size/2,t.ay-size/2,size,size*1.12);}
    for(const d of drops){
     ctx.globalAlpha=model.opacity*ease(d.age/.8);
-    if(d.trail.length>1){
-     const trail=d.trail;ctx.beginPath();ctx.moveTo(trail[0].x,trail[0].y);
-     for(let i=1;i<trail.length-1;i++)ctx.quadraticCurveTo(trail[i].x,trail[i].y,(trail[i].x+trail[i+1].x)/2,(trail[i].y+trail[i+1].y)/2);
-     ctx.lineTo(trail.at(-1).x,trail.at(-1).y);ctx.lineWidth=clamp(d.r*.32,.8,4);ctx.strokeStyle='rgba(7,22,33,.075)';ctx.stroke();ctx.lineWidth*=.45;ctx.strokeStyle='rgba(224,241,250,.10)';ctx.stroke();
-    }
     if(!assigned.has(d.id)){const size=d.r*2.6;ctx.drawImage(atlas,Math.floor(d.seed*4)*32,0,32,32,d.x-size/2,d.y-size/2,size,size*(1+Math.min(.5,d.vy/160)));}
    }ctx.globalAlpha=1;lastCostMs=performance.now()-before;
   }
   function render(input,now,w,h){
    const rain=input.kind==='rain'&&input.strength>0;
-   if(!rain&&!model.drops.length){if(canvas.width)release();return;}
+   if(!rain&&!model.active){if(canvas.width)release();return;}
    const elapsed=lastAt?clamp(now-lastAt,0,100):50;if(lastAt&&elapsed<(input.reduced?100:50))return;lastAt=now;
    const before=performance.now();resize(w,h);model.step(elapsed/1000,input);steps++;draw(input,now);lastCostMs=performance.now()-before;totalCpuMs+=lastCostMs;maxCpuMs=Math.max(maxCpuMs,lastCostMs);
   }
-  function release(){model.clear();for(const n of pool)n.remove();pool.length=0;assigned.clear();maskSvg?.remove();maskSvg=null;maskCache.clear();candidates.length=0;wanted.clear();window.ADKLiquidGlass?.setRainDrops?.([]);if(atlas)atlas.width=atlas.height=0;atlas=null;atlasKey='';canvas.width=canvas.height=0;width=height=0;lastAt=lastDraw=0;}
+  function release(){model.clear();for(const n of pool)n.remove();pool.length=0;assigned.clear();maskSvg?.remove();maskSvg=null;maskCache.clear();candidates.length=0;wanted.clear();for(const group of trackGroups)group.length=0;window.ADKLiquidGlass?.setRainDrops?.([]);if(atlas)atlas.width=atlas.height=0;atlas=null;atlasKey='';canvas.width=canvas.height=0;width=height=0;lastAt=lastDraw=0;}
   return {model,render,release,snapshot:()=>({...model.snapshot(),canvasPixels:canvas.width*canvas.height,spriteBytes:atlas?128*32*4:0,lenses:assigned.size,lensPool:pool.length,maskCache:maskCache.size,maskBuilds,maskUpdates,frames,steps,lastCostMs,meanCpuMs:steps?totalCpuMs/steps:0,maxCpuMs})};
  }
  let renderer=null;

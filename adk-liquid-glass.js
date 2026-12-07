@@ -134,7 +134,7 @@
         for(const node of rainDrops){
             if(node.hidden){node.style.removeProperty('--lg-optics');continue;}
             if(svgBackdrops&&!low&&prefs.distortion>0&&used.size<12){
-                if(!entry){const scale=Math.min(core.clearMaterial(prefs,'pill',false).scale,44.8);entry=filters.get(key);if(!entry)entry=makeFilter(key,64,64,normalImage(64,64,32,'water').normal,scale,1);else tuneFilter(entry,scale,1);optics='url("#'+entry.id+'") '+optics;}
+                if(!entry){const scale=Math.min(core.clearMaterial(prefs,'pill',false).scale,44.8)*1.55;entry=filters.get(key);if(!entry)entry=makeFilter(key,64,64,normalImage(64,64,32,'water').normal,scale,1);else tuneFilter(entry,scale,1);optics='url("#'+entry.id+'") '+optics;}
                 used.add(key);
             }
             if(node.style.getPropertyValue('--lg-optics')!==optics)node.style.setProperty('--lg-optics',optics);
