@@ -34,3 +34,11 @@ test('long frames retain available script locations and never invent unavailable
 test('task history and per-frame script records remain bounded and stop on lock or hidden tabs',()=>{
   const {api,context}=diagnostics();api.enable();for(let i=0;i<240;i++)api.recordStall({entryType:'long-animation-frame',startTime:i*200,duration:80,scripts:Array.from({length:80},(_,i)=>({duration:i}))});assert.equal(api.tasks.length,200);assert.equal(api.tasks[0].scripts.length,8);assert.equal(api.tasks[0].omittedScripts,72);context.document.hidden=true;api.recordStall({entryType:'longtask',duration:90});assert.equal(api.tasks[0].startTime,47800);context.document.hidden=false;api.disable();api.recordStall({entryType:'longtask',duration:90});assert.equal(api.tasks[0].startTime,47800);
 });
+
+test('direct app work timings identify overlapping spans without treating recent input as a call stack',()=>{
+ const {api,context}=diagnostics(),diagnostic=context.window.ADKDiagnostics;assert.equal(diagnostic.workSample,null);api.enable();const sample=diagnostic.workSample;
+ sample('earlier',900,20);sample('clock.updateTime',990,30);sample('liquid-glass.paint',1080,25);sample('later',1200,50);sample('invalid',NaN,10);
+ api.recordStall({entryType:'longtask',startTime:1000,duration:125});const entry=api.tasks[0];assert.deepEqual(Array.from(entry.appWork,w=>[w.name,w.overlap]),[['liquid-glass.paint',25],['clock.updateTime',20]]);assert.match(entry.appWorkNote,/전체 호출 스택이 아니/);
+ for(let i=0;i<400;i++)sample('bounded',2000+i*3,2);api.recordStall({entryType:'longtask',startTime:2000,duration:1200});assert.equal(api.tasks[0].appWork.length,8);
+ context.document.hidden=true;assert.equal(diagnostic.workSample,null);context.document.hidden=false;api.disable();assert.equal(diagnostic.workSample,null);
+});

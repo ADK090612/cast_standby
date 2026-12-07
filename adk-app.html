@@ -1284,7 +1284,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
                                 <!-- release-v3.0.4-start -->
-<div><h5 class="font-bold text-blue-300 text-lg">v3.0.4</h5><p class="text-xs text-gray-400 mt-1">2026.12.07 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.4-3</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>물방울 접촉 폭·속도에 따른 물길 폭과 잔류량 반영, 경로별 연속 형상으로 격자 공유의 사선·사다리 무늬와 폭 이음새 수정</li><li>물방울이 남긴 물막의 폭과 농도가 서서히 줄어드는 물길 표현, 합체·화면 이탈 뒤 잔여 물길 유지 및 이동 중 물막으로의 부피 전달 반영</li><li>내리는 빗줄기 길이·두께 2배 확대, 눈 입자 원형 단순화와 이미지 캐시 축소, 유리창 물방울의 대비·굴절 강화</li><li>비가 올 때 콘텐츠 뒤 유리창에 물방울이 맺히고 합쳐져 천천히 흐르는 효과 추가</li><li>작은 CSS/SVG 합체 마스크와 부피·운동량 보존 처리, 기존 리퀴드 글래스의 실시간 굴절 필터 공유</li><li>개발자 옵션에 작은 빗방울·합체·물길·야간 반사·안개·건조한 추위·강풍 속 눈·대표 구름 형태별 API 프리셋 추가</li><li>공간 격자·충돌 예산·입자·렌즈·캐시 상한, 정지 방울의 불필요한 전환과 반복 화면 측정 제거, 비활성 자원 회수</li></ul></div>
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.4</h5><p class="text-xs text-gray-400 mt-1">2026.12.07 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.4-4</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>초 표시 시계의 입체 형상·광학 PNG 생성을 별도 작업 스레드로 분리, 최신 결과만 적용하고 비활성 자원 회수</li><li>시계 숨김 속성·정보 카드의 중복 갱신 제거, 유리 크기 측정 일괄 처리와 ResizeObserver 재등록 반복 수정, 긴 작업의 앱 구간 계측 추가</li><li>물방울 접촉 폭·속도에 따른 물길 폭과 잔류량 반영, 경로별 연속 형상으로 격자 공유의 사선·사다리 무늬와 폭 이음새 수정</li><li>물방울이 남긴 물막의 폭과 농도가 서서히 줄어드는 물길 표현, 합체·화면 이탈 뒤 잔여 물길 유지 및 이동 중 물막으로의 부피 전달 반영</li><li>내리는 빗줄기 길이·두께 2배 확대, 눈 입자 원형 단순화와 이미지 캐시 축소, 유리창 물방울의 대비·굴절 강화</li><li>비가 올 때 콘텐츠 뒤 유리창에 물방울이 맺히고 합쳐져 천천히 흐르는 효과 추가</li><li>작은 CSS/SVG 합체 마스크와 부피·운동량 보존 처리, 기존 리퀴드 글래스의 실시간 굴절 필터 공유</li><li>개발자 옵션에 작은 빗방울·합체·물길·야간 반사·안개·건조한 추위·강풍 속 눈·대표 구름 형태별 API 프리셋 추가</li><li>공간 격자·충돌 예산·입자·렌즈·캐시 상한, 정지 방울의 불필요한 전환과 반복 화면 측정 제거, 비활성 자원 회수</li></ul></div>
                                 <!-- release-v3.0.4-end -->
                                 <!-- release-v3.0.3-start -->
 <div><h5 class="font-bold text-blue-300 text-lg">v3.0.3</h5><p class="text-xs text-gray-400 mt-1">2026.12.06 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.3-3</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>밝은 안개 배경에서 시간·년월일 유리 틴트가 함께 짙은 회색으로 전환되고 일반·야간 배경에서 흰색으로 복귀, 보조 시계의 날짜까지 연동</li><li>시정에 따른 거리별 빛 감쇠로 먼 지형·구름의 대비가 먼저 낮아지는 안개·흐림 표현 적용</li><li>기온·이슬점 차이·습도·바람과 비·눈 강도에 따른 보조 계산 개선, API 시정 우선 및 강수 감쇠 중복 방지</li><li>개발자 옵션에 시정값 사용/보조 계산 전환 추가, 진단에 시정 출처·이슬점 차이·광학 감쇠 표시</li><li>기존 캔버스·안개 텍스처와 루프 재사용, 광학 그라데이션 캐시·정적 그리기 생략·비활성 자원 회수</li></ul></div>
@@ -2037,7 +2037,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
                                     <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.4">3.0.4</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.4-3">Ko-Kr-Daeryun-hs-v.3.0.4-3</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.4-4">Ko-Kr-Daeryun-hs-v.3.0.4-4</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -2597,7 +2597,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             return 1.05/(luminance+.05)>(luminance+.05)/.064?'#ffffff':'#172033';
         }
         let infoCards=readInfoCards(),infoCardDraft=null,selectedInfoCardId=null,clockEditorClockRect=null,infoCardUploadToken=0,infoCardLoading=false;
-        const infoCardNodes=new Map(),infoCardLayer=document.createElement('div');
+        const infoCardNodes=new Map(),infoCardPaints=new WeakMap(),infoCardLayer=document.createElement('div');
+        let infoCardLayoutFrame=null;
+        function queueInfoCardLayout(){if(infoCardLayoutFrame!==null||window.ADKRuntime?.stopped)return;infoCardLayoutFrame=requestAnimationFrame(()=>{infoCardLayoutFrame=null;if(window.ADKRuntime?.stopped)return;if(clockEditor&&!clockEditor.hidden&&selectedInfoCardId)refreshSelectedInfoCard();else renderInfoCards();});}
+        window.addEventListener('standby-runtime-stop',()=>{if(infoCardLayoutFrame!==null)cancelAnimationFrame(infoCardLayoutFrame);infoCardLayoutFrame=null;});
         infoCardLayer.id='info-card-layer';infoCardLayer.setAttribute('aria-label','이미지·텍스트 카드');document.body.appendChild(infoCardLayer);
         const currentInfoCards=()=>infoCardDraft||infoCards;
         const selectedInfoCard=()=>infoCardDraft?.find(card=>card.id===selectedInfoCardId);
@@ -2606,8 +2609,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             return {left:value('left',innerWidth)+12,right:value('right',innerWidth)+12,top:value('top',innerHeight)+12,bottom:value('bottom',innerHeight)+12};
         }
         function renderInfoCards(){
+            const workSample=window.ADKDiagnostics?.workSample,workStart=workSample?performance.now():0;try{
             const cards=currentInfoCards(),ids=new Set(cards.map(card=>card.id)),insets=infoCardInsets();
-            for(const [id,node] of infoCardNodes)if(!ids.has(id)){node.remove();infoCardNodes.delete(id);}
+            let changed=false;
+            for(const [id,node] of infoCardNodes)if(!ids.has(id)){node.remove();infoCardNodes.delete(id);changed=true;}
             const temperature=document.getElementById('simple-weather-temperature')?.getBoundingClientRect();
             const baseLeft=Math.max(insets.left,temperature?.width?temperature.left:insets.left),baseBottom=temperature?.height?temperature.top-14:innerHeight-insets.bottom-40;
             let flowLeft=baseLeft,flowBottom=baseBottom,rowHeight=0;
@@ -2620,10 +2625,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                         if(!clockEditor||clockEditor.hidden||event.button!==0)return;
                         selectInfoCard(card.id);clockEditorMode='move';clockEditorStart={x:event.clientX,y:event.clientY,rect:{...clockEditorRect}};clockEditorBox.setPointerCapture(event.pointerId);event.preventDefault();
                     });
-                    infoCardLayer.appendChild(node);infoCardNodes.set(card.id,node);
+                    infoCardLayer.appendChild(node);infoCardNodes.set(card.id,node);changed=true;
                 }
-                if(infoCardLayer.children[index]!==node)infoCardLayer.insertBefore(node,infoCardLayer.children[index]||null);
+                if(infoCardLayer.children[index]!==node){infoCardLayer.insertBefore(node,infoCardLayer.children[index]||null);changed=true;}
                 const width=Math.max(80,Math.min(card.width,innerWidth-insets.left-insets.right));
+                const paint=[width,card.imageBorderWidth,card.imageBorderColor,card.imageRadius,card.autoColor,card.background,card.radius,card.image,card.imageWidth,card.imageHeight,card.text,card.fontSize,card.color,card.fontWeight,card.align],previousPaint=infoCardPaints.get(node);
+                if(!previousPaint||paint.some((value,i)=>value!==previousPaint[i])){
                 node.style.width=width+'px';node.style.setProperty('--info-card-padding',Math.max(8,Math.round(width*.05))+'px');
                 // Generated QR images retain their own four-module white quiet zone inside this decorative frame.
                 const imageBorder=card.imageBorderWidth??Math.max(6,Math.round(width*.09)/2);
@@ -2634,8 +2641,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 if(image.getAttribute('src')!==card.image)image.src=card.image;
                 image.width=card.imageWidth;image.height=card.imageHeight;image.style.aspectRatio=card.imageWidth+'/'+card.imageHeight;
                 text.textContent=card.text;text.style.fontSize=card.fontSize+'px';text.style.setProperty('color',card.autoColor?'var(--info-card-auto-ink,'+card.color+')':card.color,'important');text.style.fontWeight=card.fontWeight;text.style.textAlign=card.align;text.hidden=!card.text;
+                paint[12]=card.color;infoCardPaints.set(node,paint);changed=true;
+                }
                 const height=node.getBoundingClientRect().height;
-                if(card.radius!==null)node.style.borderRadius=Math.min(card.radius,width/2,height/2)+'px';
+                if(card.radius!==null){const radius=Math.min(card.radius,width/2,height/2)+'px';if(node.style.borderRadius!==radius){node.style.borderRadius=radius;changed=true;}}
                 let left,top;
                 if(card.position){left=insets.left+card.position.x*Math.max(0,innerWidth-insets.left-insets.right-width);top=insets.top+card.position.y*Math.max(0,innerHeight-insets.top-insets.bottom-height);}
                 else{
@@ -2643,10 +2652,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     left=flowLeft;top=flowBottom-height;flowLeft+=width+12;rowHeight=Math.max(rowHeight,height);
                 }
                 if(!card.position)for(const id of ['dynamic-bottom-bar','simple-meal','transit-info']){const obstacle=document.getElementById(id),bounds=obstacle?.getBoundingClientRect();if(bounds?.width&&bounds.height&&getComputedStyle(obstacle).visibility!=='hidden'&&left+width>bounds.left&&left<bounds.right&&top+height>bounds.top-12&&top<bounds.bottom+12)top=bounds.top-12-height;}
-                node.style.left=Math.max(insets.left,Math.min(innerWidth-insets.right-width,left))+'px';node.style.top=Math.max(insets.top,Math.min(Math.max(insets.top,innerHeight-insets.bottom-height),top))+'px';
+                const positionLeft=Math.max(insets.left,Math.min(innerWidth-insets.right-width,left))+'px',positionTop=Math.max(insets.top,Math.min(Math.max(insets.top,innerHeight-insets.bottom-height),top))+'px';
+                if(node.style.left!==positionLeft){node.style.left=positionLeft;changed=true;}if(node.style.top!==positionTop){node.style.top=positionTop;changed=true;}
                 node.classList.toggle('info-card-selected',!!infoCardDraft&&selectedInfoCardId===card.id);
             }
-            window.dispatchEvent(new Event('info-cards-updated'));
+            if(changed)window.dispatchEvent(new Event('info-cards-updated'));
+            }finally{if(workSample)workSample('cards.layout',workStart,performance.now()-workStart);}
         }
         function paintClockEditorBox(){
             if(!clockEditorRect||!clockEditorBox)return;
@@ -2859,9 +2870,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             });
             setupInfoCardQrControls();
         }
-        window.addEventListener('resize',()=>{renderInfoCards();if(clockEditor&&!clockEditor.hidden&&selectedInfoCardId)refreshSelectedInfoCard();});
-        window.addEventListener('load',()=>{renderInfoCards();if('ResizeObserver' in window){const observer=new ResizeObserver(entries=>{if(entries.every(({target})=>target.id==='dynamic-bottom-bar'&&target.hasAttribute('data-lg-resizing')))return;renderInfoCards();if(clockEditor&&!clockEditor.hidden&&selectedInfoCardId)refreshSelectedInfoCard();});for(const id of ['dynamic-bottom-bar','simple-meal','simple-weather-temperature','transit-info']){const node=document.getElementById(id);if(node)observer.observe(node);}}},{once:true});
-        window.addEventListener('standby-pill-resize-settled',()=>{renderInfoCards();if(clockEditor&&!clockEditor.hidden&&selectedInfoCardId)refreshSelectedInfoCard();});
+        window.addEventListener('resize',queueInfoCardLayout);
+        window.addEventListener('load',()=>{renderInfoCards();if('ResizeObserver' in window){const observer=new ResizeObserver(entries=>{if(entries.every(({target})=>target.id==='dynamic-bottom-bar'&&target.hasAttribute('data-lg-resizing')))return;queueInfoCardLayout();});for(const id of ['dynamic-bottom-bar','simple-meal','simple-weather-temperature','transit-info']){const node=document.getElementById(id);if(node)observer.observe(node);}}},{once:true});
+        window.addEventListener('standby-pill-resize-settled',queueInfoCardLayout);
         window.addEventListener('storage',event=>{if(event.key===infoCardsStorageKey&&!infoCardDraft){infoCards=readInfoCards();renderInfoCards();}});
         function makeClockEditor() {
             if(clockEditor) return;
@@ -4673,14 +4684,14 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         window.addEventListener('standby-timeline-date-change',()=>updateTime());
         window.ADKTransitContext=()=>({now:getDeveloperNow().getTime(),lunchEnd:bellSchedule?.lunch?.end||'13:15'});
         function updateTime() {
+            const workSample=window.ADKDiagnostics?.workSample,workStart=workSample?performance.now():0;try{
             window.ADKTransit?.tick();
             prunePastSchedules();
             const now = getDeveloperNow(), displayTimeZone = developerTimeZone,dateNow=window.__dashboardWeatherDisplayDate?.()||now;
             const simpleClock=document.getElementById('simple-weather-clock');
             const simpleMode=document.documentElement.dataset.weatherDesign==='simple'||(simpleClock&&getComputedStyle(simpleClock).display!=='none');
             if(simpleMode) {
-                if(timeElement) { timeElement.hidden=true; timeElement.style.setProperty('display','none','important'); }
-                if(dateElement) { dateElement.hidden=true; dateElement.style.setProperty('display','none','important'); }
+                for(const node of [timeElement,dateElement])if(node){if(!node.hidden)node.hidden=true;if(node.style.getPropertyValue('display')!=='none'||node.style.getPropertyPriority('display')!=='important')node.style.setProperty('display','none','important');}
                 const simpleTime=document.getElementById('simple-weather-time'), simpleDate=document.getElementById('simple-weather-date');
                 const clockPreferences=readClockPreferences(), simpleTimeOptions={hour:'2-digit',minute:'2-digit',hour12:false,timeZone:displayTimeZone};
                 if(clockPreferences.timeFormat==='hms')simpleTimeOptions.second='2-digit';
@@ -4689,8 +4700,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 updateSimpleSchedulePills();
                 return;
             }
-            if(timeElement) { timeElement.hidden=false; timeElement.style.removeProperty('display'); }
-            if(dateElement) { dateElement.hidden=false; dateElement.style.removeProperty('display'); }
+            for(const node of [timeElement,dateElement])if(node){if(node.hidden)node.hidden=false;if(node.style.getPropertyValue('display'))node.style.removeProperty('display');}
             const clockPreferences=readClockPreferences(), timeOptions={hour:'2-digit',minute:'2-digit',hour12:false,timeZone:displayTimeZone};
             if(clockPreferences.timeFormat==='hms')timeOptions.second='2-digit';
             const dateText=formatClockDate(dateNow,clockPreferences.dateFormat,displayTimeZone),timeText=clockDateFormatter('ko-KR',timeOptions).format(now);
@@ -4702,6 +4712,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             setClockText(modernSeconds,':'+String(now.getSeconds()).padStart(2,'0'));setClockText(modernDate,dateText);
             auxTimeElems().forEach(el=>setClockText(el,timeText));
             auxDateElems().forEach(el=>setClockText(el,dateText));
+            }finally{if(workSample)workSample('clock.updateTime',workStart,performance.now()-workStart);}
         }
 
         function toggleCardBlur(screenIndex, enableBlur) {
@@ -9445,6 +9456,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     } catch(error) { if(!frameErrorNotified) { console.warn('날씨 애니메이션 렌더링을 복구합니다.',error); frameErrorNotified=true; } }
     finally { if(effectContextSaved) { try { effectCtx.restore(); pillCtx.restore(); } catch(error) {} } frameVisualContext=null; }
     previousFrameCost=performance.now()-frameStartedAt;
+    window.ADKDiagnostics?.workSample?.('weather.frame',frameStartedAt,previousFrameCost);
     averageFrameCost+=(previousFrameCost-averageFrameCost)*.08;
     if(now-lastBudgetUpdate>=1000) {
       const target=averageFrameCost>12?.55:averageFrameCost>7?.75:averageFrameCost<4?1:weatherWorkScale;

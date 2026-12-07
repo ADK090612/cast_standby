@@ -201,7 +201,7 @@ test('API failures preserve the saved data; shared locks coalesce tabs and daily
  const quotaCache=new Map([['dashboardTransitBusBudgetV1',JSON.stringify({day:'2026-12-03',count:980,attempts:{}})]]),quota=harness({cache:quotaCache});await quota.flush();assert.equal(quota.requests.length,0);assert.equal(quota.snapshot().stops[0].state,'quota');quota.clock.now+=86400000;await quota.runPoll();assert.equal(quota.requests.length,2);await quota.fire('standby-runtime-stop');
 });
 test('UI scripts, official data and styles are packaged, and countdown uses the existing clock',async()=>{
- const app=await readFile(new URL('adk-app.html',root),'utf8');assert.match(app,/function updateTime\(\)\s*\{\s*window\.ADKTransit\?\.tick\(\)/);assert.doesNotMatch(sources[2],/setInterval\s*\(/);assert.doesNotMatch(sources[2],/stationTime\.php|\.dtro\.or\.kr/);
+ const app=await readFile(new URL('adk-app.html',root),'utf8'),clock=app.slice(app.indexOf('function updateTime()'),app.indexOf('function toggleCardBlur('));assert.match(clock,/window\.ADKTransit\?\.tick\(\)/);assert.doesNotMatch(sources[2],/setInterval\s*\(/);assert.doesNotMatch(sources[2],/stationTime\.php|\.dtro\.or\.kr/);
  const context={window:{}};vm.runInNewContext(await readFile(new URL('adk-assets/resource-list.js',root),'utf8'),context);for(const name of ['adk-transit.js','adk-transit-core.js','adk-transit-data.js','adk-assets/transit.css'])assert.ok(context.window.ADKOfflineResources.files.find(f=>f.name===name)?.sha256,name);
  assert.match(app,/문양 방면/);assert.match(app,/영남대 방면/);assert.match(app,/대륜중고등학교앞/);assert.match(app,/대륜중고등학교건너/);
 });

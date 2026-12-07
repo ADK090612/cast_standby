@@ -136,11 +136,11 @@ test('leaving weather releases star/snow backing stores and cloud fallback worki
 });
 
 test('clock ticks skip identical DOM writes while seconds, date and preference changes remain visible',()=>{
- let now=new Date('2026-11-29T23:59:58+09:00'),format='hms',writes=0;
- const element=()=>{let text='';return {hidden:false,style:{setProperty(){},removeProperty(){}},get textContent(){return text;},set textContent(value){text=value;writes++;}};};
+ let now=new Date('2026-11-29T23:59:58+09:00'),format='hms',writes=0,visibilityWrites=0,styleWrites=0,transitTicks=0;
+ const element=()=>{let text='',hidden=false;const values=new Map(),priorities=new Map();return {get hidden(){return hidden;},set hidden(v){hidden=v;visibilityWrites++;},style:{getPropertyValue:k=>values.get(k)||'',getPropertyPriority:k=>priorities.get(k)||'',setProperty(k,v,p=''){values.set(k,v);priorities.set(k,p);styleWrites++;},removeProperty(k){values.delete(k);priorities.delete(k);styleWrites++;}},get textContent(){return text;},set textContent(value){text=value;writes++;}};};
  const elements=Object.fromEntries(['simple-weather-clock','simple-weather-time','simple-weather-date','weather-modern-time','weather-modern-seconds','weather-modern-date'].map(id=>[id,element()]));
  const times=[element(),element()],dates=[element(),element()];
- const c={Map,Intl,window:{},prunePastSchedules(){},getDeveloperNow:()=>now,developerTimeZone:'Asia/Seoul',getComputedStyle:()=>({display:'none'}),
+ const c={Map,Intl,window:{ADKTransit:{tick(){transitTicks++;}}},prunePastSchedules(){},getDeveloperNow:()=>now,developerTimeZone:'Asia/Seoul',getComputedStyle:()=>({display:'none'}),
   readClockPreferences:()=>({timeFormat:format,dateFormat:'ko'}),timeElement:element(),dateElement:element(),auxTimeElems:()=>times,auxDateElems:()=>dates,updateSimpleSchedulePills(){},document:{documentElement:{dataset:{weatherDesign:'default'}},getElementById:id=>elements[id]}};
  vm.createContext(c);vm.runInContext(source('        const clockDateFormatters=', '        clockFontSelect?.addEventListener(')+source('        function updateTime() {','        function toggleCardBlur('),c);
  c.updateTime();const original=c.dateElement.textContent;writes=0;c.updateTime();assert.equal(writes,0);
@@ -148,6 +148,7 @@ test('clock ticks skip identical DOM writes while seconds, date and preference c
  now=new Date(now.getTime()+1000);c.updateTime();assert.equal(c.dateElement.textContent,'2026년 11월 30일');
  format='hm';c.updateTime();assert.equal(c.timeElement.textContent,now.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'}));
  c.document.documentElement.dataset.weatherDesign='simple';c.updateTime();assert.equal(elements['simple-weather-time'].textContent,now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'}));
+ visibilityWrites=styleWrites=transitTicks=0;for(let i=0;i<60;i++)c.updateTime();assert.equal(visibilityWrites,0,'unchanged hidden attributes must not trigger glass observers every second');assert.equal(styleWrites,0);assert.equal(transitTicks,60,'transit countdown must keep ticking when clock DOM writes are skipped');
  c.window.__dashboardWeatherDisplayDate=()=>new Date('2026-12-07T00:00+09:00');c.updateTime();assert.equal(elements['simple-weather-date'].textContent,'2026년 12월 07일');
  c.window.__dashboardWeatherDisplayDate=()=>null;c.updateTime();assert.equal(elements['simple-weather-date'].textContent,'2026년 11월 30일');
 });

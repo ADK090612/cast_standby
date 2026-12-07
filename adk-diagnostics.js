@@ -9,7 +9,7 @@
     let lastSample=null,sampling=false,longFrames=0,lastInput=null,recordKind='log',recordViewKind='',followRecords=true;
     let exporting=false,exportGeneration=0,exportTimer=null,exportResolve=null,sessionStartedAt=null;
     let overlayPosition=null,overlayDrag=null,overlayPositionFrame=null,overlaySizeObserver=null;
-    const apis=[],logs=[],tasks=[],samples=[],pending=new Set(),recordNodes=new Map(),downloadURLs=new Map(),$=id=>document.getElementById(id);
+    const apis=[],logs=[],tasks=[],samples=[],workSamples=[],pending=new Set(),recordNodes=new Map(),downloadURLs=new Map(),$=id=>document.getElementById(id);
     const totals={api:0,log:0,task:0,sample:0,apiTruncated:0,logTruncated:0};
     const permitted=()=>active&&window.__dashboardDeveloperOptionsEnabled?.()===true;
     function safeURL(value){
@@ -116,6 +116,10 @@
     }
     function timingNumber(value){return Number.isFinite(value)?+value.toFixed(2):null;}
     function timingURL(value){return value?safeURL(String(value).slice(0,2048)):'';}
+    function recordWork(name,start,duration){
+        if(!permitted()||!longTasksEnabled||document.hidden||!Number.isFinite(start)||!Number.isFinite(duration)||start<0||duration<1)return;
+        workSamples.push({name:String(name).slice(0,80),startTime:start,duration});if(workSamples.length>120)workSamples.shift();
+    }
     function interactionContext(start,end){
         const modal=$('settings-modal'),settingsOpen=!!modal&&!modal.classList.contains('hidden');
         const view=settingsOpen?document.querySelector('#settings-modal .settings-view:not(.hidden)'):null;
@@ -126,6 +130,8 @@
         if(!permitted()||!longTasksEnabled||document.hidden)return;
         const start=entry.startTime||0,duration=entry.duration||0,origin=performance.timeOrigin||Date.now()-performance.now();
         const item={id:++nextId,revision:0,entryType:entry.entryType,name:String(entry.name||'').slice(0,256),time:new Date(origin+start).toISOString(),endTime:new Date(origin+start+duration).toISOString(),startTime:timingNumber(start),duration:timingNumber(duration),blockingDuration:timingNumber(entry.blockingDuration),renderStart:timingNumber(entry.renderStart),styleAndLayoutStart:timingNumber(entry.styleAndLayoutStart),context:interactionContext(start,start+duration)};
+        item.appWork=workSamples.map(work=>({...work,overlap:Math.max(0,Math.min(start+duration,work.startTime+work.duration)-Math.max(start,work.startTime))})).filter(work=>work.overlap>0).sort((a,b)=>b.overlap-a.overlap).slice(0,8).map(work=>({name:work.name,startTime:timingNumber(work.startTime),duration:timingNumber(work.duration),overlap:timingNumber(work.overlap)}));
+        item.appWorkNote='앱에서 직접 측정한 작업 중 이 구간과 겹친 기록입니다. 전체 호출 스택이 아니며 중첩 작업 시간은 합산하지 않습니다. 기록이 없으면 원인을 추정하지 않습니다.';
         if(entry.entryType==='longtask'){
             const attribution=Array.from(entry.attribution||[]);item.attribution=attribution.slice(0,4).map(a=>({name:String(a.name||'').slice(0,256),containerType:String(a.containerType||'').slice(0,80),containerId:String(a.containerId||'').slice(0,256),containerName:String(a.containerName||'').slice(0,256),containerSrc:timingURL(a.containerSrc)}));
             item.omittedAttributions=Math.max(0,attribution.length-4);item.locationNote='Long Tasks API의 프레임 귀속 정보입니다. 이 정보만으로 JavaScript 함수나 호출 스택을 확정할 수 없습니다.';
@@ -337,7 +343,7 @@
     }
     function cancelBodies(){generation++;for(const task of pending)task.cancel();pending.clear();}
     function clearRecords(){
-        cancelExport();releaseDownloads();cancelBodies();apis.length=0;logs.length=0;tasks.length=0;samples.length=0;recordNodes.clear();recordViewKind='';
+        cancelExport();releaseDownloads();cancelBodies();apis.length=0;logs.length=0;tasks.length=0;samples.length=0;workSamples.length=0;recordNodes.clear();recordViewKind='';
         for(const key of Object.keys(totals))totals[key]=0;
         lastSample=null;longTasks=0;longTaskMs=0;longFrames=0;lastInput=null;sessionStartedAt=new Date().toISOString();dirty=true;
         $('dev-diagnostics-records').replaceChildren();
@@ -383,5 +389,5 @@
         selectRecordTab(recordKind);
         dirty=true;syncHooks();syncSampling();
     }
-    window.ADKDiagnostics={activate,deactivate,reset,record,get state(){return {active,apiEnabled,logsEnabled,longTasksEnabled,performanceEnabled,overlayEnabled,apiCount:apis.length,logCount:logs.length,taskCount:tasks.length,sampleCount:samples.length,pendingBodies:pending.size,timer:timer!==null,frame:frame!==null,observer:!!viewObserver,longTaskObserver:!!longTaskObserver,longFrameObserver:!!longFrameObserver,exporting,downloadURLs:downloadURLs.size,recordNodes:recordNodes.size,followRecords,dragging:!!overlayDrag,positionPending:overlayPositionFrame!==null};}};
+    window.ADKDiagnostics={activate,deactivate,reset,record,get workSample(){return permitted()&&longTasksEnabled&&!document.hidden?recordWork:null;},get state(){return {active,apiEnabled,logsEnabled,longTasksEnabled,performanceEnabled,overlayEnabled,apiCount:apis.length,logCount:logs.length,taskCount:tasks.length,sampleCount:samples.length,pendingBodies:pending.size,timer:timer!==null,frame:frame!==null,observer:!!viewObserver,longTaskObserver:!!longTaskObserver,longFrameObserver:!!longFrameObserver,exporting,downloadURLs:downloadURLs.size,recordNodes:recordNodes.size,followRecords,dragging:!!overlayDrag,positionPending:overlayPositionFrame!==null};}};
 })();
