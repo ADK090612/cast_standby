@@ -1,0 +1,97 @@
+@property --service-open{syntax:"<number>";inherits:true;initial-value:0}
+.service-status-zone{--service-open:0;--service-origin-width:64px;--service-content:clamp(0,calc((var(--service-open) - .2) / .8),1);--service-clip:inset(calc(12px * (1 - var(--service-open))) calc((100% - var(--service-origin-width)) * (1 - var(--service-open)) / 2) calc((100% - 76px) * (1 - var(--service-open))) round calc(32px + 4px * var(--service-open)));--service-expand-width:min(560px,calc(100vw - 32px));--service-head-height:88px;position:fixed;left:50%;top:calc(var(--safe-top,0px) + 14px + clamp(28px,3.6vh,39px) - 44px);transform:translateX(-50%);width:96px;height:88px;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;clip-path:inset(12px -8px 12px round 32px);backdrop-filter:none;-webkit-backdrop-filter:none;background:transparent;box-shadow:none;z-index:78;color:rgba(255,255,255,.92);transition:--service-open .64s cubic-bezier(.2,.78,.2,1)}
+.service-status-icon{position:relative;appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:64px;height:64px;padding:6px;border:1px solid transparent;border-radius:999px;background:transparent;color:inherit;opacity:0;transition:opacity .26s ease,width .38s cubic-bezier(.2,.75,.25,1),background-color .26s ease,border-color .26s ease;cursor:pointer;filter:drop-shadow(0 1px 3px #0003)}
+.service-status-icon svg{flex:0 0 50px;width:50px;height:55px;overflow:visible}
+.service-ring-track{opacity:.2}
+[data-service-ring]{transition:stroke-dasharray .45s ease,opacity .26s ease}
+.service-status-zone[data-online="false"] [data-service-ring]{opacity:.22}
+.service-alert-dot,.service-update-dot{display:block;flex:0 0 auto;width:0;height:8px;margin:0;border-radius:50%;opacity:0;transition:width .38s cubic-bezier(.2,.75,.25,1),margin .38s cubic-bezier(.2,.75,.25,1),opacity .25s ease}
+.service-alert-dot{background:#ff9f0a}
+.service-update-dot{background:#ad80ff;box-shadow:0 0 7px rgba(173,128,255,.6)}
+.service-status-zone:is([data-unread="true"],[data-update-available="true"])>.service-status-icon{width:108px;opacity:1;background:#080a0d;border-color:rgba(255,255,255,.12);color:#fff}
+.service-status-zone:is([data-unread="true"],[data-update-available="true"]){--service-origin-width:108px}
+.service-status-zone:is([data-unread="true"],[data-update-available="true"]) .service-update-dot{width:8px;margin-right:10px}
+.service-status-zone:is([data-unread="true"],[data-update-available="true"]) .service-alert-dot{width:8px;margin-left:10px}
+.service-status-zone[data-unread="true"] .service-alert-dot,.service-status-zone[data-update-available="true"] .service-update-dot{opacity:1}
+.service-status-zone:hover>.service-status-icon,.service-status-zone:focus-within>.service-status-icon,.service-status-zone[data-persistent="true"]>.service-status-icon{opacity:1}
+.service-status-icon:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.service-status-zone[data-wifi="absent"] .service-wifi{opacity:.38}
+body.clock-layout-editing .service-status-zone{display:none}
+:root[data-theme="light"] .service-status-zone{color:#525960}
+body.settings-open .service-status-zone{display:grid;z-index:2147482100;color:#fff;top:calc(var(--safe-top,0px) - 2px)}
+#settings-content-wrapper{anchor-name:--settings-content-top}
+@supports(top:anchor(top)){body.settings-open .service-status-zone{top:calc((anchor(--settings-content-top top) + var(--safe-top,0px)) / 2 - 44px)}}
+body.settings-open .service-status-icon{opacity:1;background:#080a0d;border-color:rgba(255,255,255,.12);filter:none}
+
+/* One surface owns the icon, preview and update controls. The header stays opaque black. */
+.service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden)){display:grid;place-items:stretch;align-content:start;grid-template-columns:minmax(0,1fr);grid-template-rows:88px auto auto;width:var(--service-expand-width);height:auto;min-height:88px;box-sizing:border-box;border-radius:36px;color:#fff;z-index:2147483647;isolation:isolate;backdrop-filter:var(--lg-optics,blur(3px) saturate(1.18));-webkit-backdrop-filter:var(--lg-optics,blur(3px) saturate(1.18))}
+.service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))::before,.service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
+.service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))::before{background:radial-gradient(ellipse 130px 78px at 50% 44px,#080a0d 0%,#080a0d 40%,rgba(8,10,13,.96) 62%,rgba(8,10,13,.68) 82%,transparent 100%),radial-gradient(ellipse 72% 135% at 50% 16px,rgba(8,10,13,.98) 0%,rgba(8,10,13,.9) 27%,rgba(8,10,13,.65) 51%,rgba(8,10,13,.22) 75%,rgba(8,10,13,.06) 100%);box-shadow:0 12px 32px #0003}
+.service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))::after{background:radial-gradient(ellipse 90% 72% at 50% 115%,rgba(135,96,255,.26) 0%,rgba(109,76,222,.18) 40%,rgba(96,73,182,.06) 65%,transparent 85%);opacity:0;transition:opacity .4s ease}
+.service-status-zone:not([data-history-open="true"]):has(>#update-notification:not(.hidden))::after,.service-status-zone:not([data-history-open="true"]):has(>.service-update-preview:not([hidden]):not(.hidden))::after{opacity:var(--service-open)}
+.service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))>.service-status-icon{grid-column:1;grid-row:1;justify-self:center;align-self:center;opacity:1;filter:none;background:#080a0d;border-color:transparent}
+.service-liquid-lens{display:none;position:absolute;inset:0;z-index:-2;overflow:hidden;border:0;border-radius:inherit;pointer-events:none;backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(158deg,rgba(255,255,255,.06),transparent 40%,rgba(255,255,255,.025));box-shadow:none}
+.service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))>.service-liquid-lens{display:block}
+.service-liquid-lens::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse 40% 45% at var(--lg-light-x,28%) var(--lg-light-y,2%),color-mix(in srgb,var(--lg-light-color,#fff) 16%,transparent),transparent 85%);-webkit-mask:var(--lg-caustic-mask,linear-gradient(transparent,transparent)) center/100% 100% no-repeat;mask:var(--lg-caustic-mask,linear-gradient(transparent,transparent)) center/100% 100% no-repeat}
+
+#service-status>#custom-notification-pill.service-notification-preview{grid-column:1;grid-row:2;position:static!important;inset:auto!important;transform:none!important;translate:none!important;width:100%!important;max-width:none!important;min-width:0;min-height:64px;max-height:none!important;margin:0!important;padding:0 26px 24px!important;box-sizing:border-box;border:0!important;border-radius:0!important;background:transparent!important;color:#fff!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:hidden;white-space:normal!important}
+#service-status>#custom-notification-pill.service-notification-preview:not([hidden]):not(.hidden){display:grid!important;grid-template-columns:22px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:11px;row-gap:6px}
+#service-status>#custom-notification-pill[hidden],#service-status>#custom-notification-pill.hidden{display:none!important}
+#service-status>#custom-notification-pill>svg{grid-column:1;grid-row:1/3;width:22px;height:22px;align-self:start;margin-top:2px}
+#service-status>#custom-notification-pill .notification-preview-title{grid-column:2;grid-row:1;min-width:0;max-width:100%;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;line-height:1.4;font-weight:750;color:#fff!important}
+#service-status>#custom-notification-pill .notification-preview-message{grid-column:2;grid-row:2;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;min-width:0;max-width:100%;margin:0;overflow:hidden;white-space:normal!important;font-size:14px;line-height:1.55;color:rgba(255,255,255,.82)!important}
+#service-status>#custom-notification-pill .notification-preview-icon{color:#fff!important}
+
+#service-status>#update-notification{grid-column:1;grid-row:3;position:static!important;inset:auto!important;transform:none!important;translate:none!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;min-width:0;margin:0!important;padding:0 24px 22px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#fff;overflow:visible!important;transition:none!important}
+#service-status>#update-notification.hidden{display:none!important}
+#service-status>#update-notification>div{padding:0!important}
+#service-status #update-notification-header{height:auto;min-height:30px;padding:0;white-space:normal}
+#service-status #update-notification-header>.font-semibold{font-size:16px;line-height:1.4;white-space:normal;text-align:center}
+#service-status #update-notification-progress{padding:0;margin-top:12px}
+#service-status>#update-notification>div>div:last-child{opacity:1!important;margin-top:14px;gap:8px}
+#service-status #go-to-update-btn,#service-status #remind-later-btn{min-height:38px;padding:8px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.1);font-size:13px;color:#fff}
+#service-status:has(>#update-notification:not(.hidden))>#custom-notification-pill.service-update-preview{display:none!important}
+
+/* A single reversible progress value moves the dark field, tint and lens together.
+   Geometry is laid out once; an interrupted close continues from its current shape. */
+.service-status-zone:not([data-history-open="true"]):has(>.service-notification-preview:not([hidden]):not(.hidden):not(.notification-preview-closing)),.service-status-zone:not([data-history-open="true"]):has(>#update-notification:not(.hidden)){--service-open:1}
+.service-status-zone:not(:has(>#update-notification:not(.hidden))):has(>.notification-preview-closing){transition-duration:.42s}
+.service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden)){clip-path:var(--service-clip)}
+#service-status>#custom-notification-pill.service-notification-preview{opacity:var(--service-content)!important;animation:none!important}
+#service-status>#custom-notification-pill.service-notification-preview>svg,#service-status>#custom-notification-pill.service-notification-preview>span,#service-status>#update-notification>div{translate:0 calc(-8px * (1 - var(--service-content)))}
+#service-status>#update-notification>div{opacity:var(--service-content)}
+#service-status>#custom-notification-pill.notification-preview-entering>svg,#service-status>#custom-notification-pill.notification-preview-entering>span{animation:serviceTextReplace .26s ease both}
+#service-status>#custom-notification-pill.notification-preview-closing{opacity:0!important;transition:opacity .2s ease;pointer-events:none}
+@keyframes serviceTextReplace{from{opacity:0}to{opacity:1}}
+body.low-performance-mode #service-status:has(>.service-surface:not([hidden]):not(.hidden)){backdrop-filter:blur(3px) saturate(1.1)!important;-webkit-backdrop-filter:blur(3px) saturate(1.1)!important}
+@media(max-width:640px){.service-status-zone{top:calc(var(--safe-top,0px) - 6px)}#service-status>#custom-notification-pill.service-notification-preview{padding:0 20px 22px!important}#service-status>#update-notification{padding:0 20px 20px!important}}
+@media(max-width:720px){body.settings-open .service-status-zone{top:calc(var(--safe-top,0px) - 6px)}#settings-modal #settings-header{position:relative;flex:0 0 104px!important;min-height:104px;align-items:flex-start!important;margin-bottom:8px!important}#settings-modal #settings-title{position:absolute;left:8px;right:8px;top:68px;margin:0!important;font-size:18px!important;line-height:24px;text-align:left!important}#settings-modal #back-settings-btn{margin-right:auto!important}#settings-modal #close-settings-btn{margin-left:auto!important}}
+@media(prefers-reduced-motion:reduce){.service-status-zone{transition:none}.service-status-icon,.service-alert-dot,.service-update-dot,[data-service-ring]{transition:none}#service-status::before,#service-status::after,#service-status>.service-liquid-lens,#service-status>#custom-notification-pill,#service-status>#custom-notification-pill>svg,#service-status>#custom-notification-pill>span{animation:none!important}}
+
+#service-status[data-history-open="true"]>.service-surface{display:none!important}
+
+/* Both original panels remain usable together when there is no room for two columns. */
+@media(max-width:980px){
+ body:has(#quick-settings-panel:not([hidden])):has(#custom-notification-container.open){--service-list-height:min(220px,26dvh);--service-list-top:calc(var(--safe-top,0px) + 88px)}
+ body:has(#quick-settings-panel:not([hidden])) #custom-notification-container.open{top:var(--service-list-top)!important;left:calc((100vw + var(--safe-left,0px) - var(--safe-right,0px)) / 2)!important;width:calc(100vw - var(--safe-left,0px) - var(--safe-right,0px) - 32px)!important;height:var(--service-list-height);max-height:var(--service-list-height)!important;justify-content:flex-start}
+ body:has(#custom-notification-container.open) #quick-settings-panel:not([hidden]){top:calc(var(--service-list-top) + var(--service-list-height) + 12px)!important;max-height:calc(100dvh - var(--service-list-top) - var(--service-list-height) - var(--safe-bottom,0px) - 28px)}
+ body:has(#quick-settings-panel:not([hidden])) #custom-notification-container.open .notification-pill-actions{margin-top:auto}
+}
+
+/* The collapsed host clips its reserved row as well as its real button. This
+   also drops the old expanded backdrop's compositor residue below the pill. */
+#service-status:not(:has(>.service-surface:not([hidden]):not(.hidden)))::before,#service-status:not(:has(>.service-surface:not([hidden]):not(.hidden)))::after{content:none;display:none}
+#service-status #update-notification-remaining{display:none!important;position:absolute;left:24px;right:auto;top:44px;transform:translateY(-50%);min-width:0;max-width:calc(50% - 78px);margin:0;font-family:inherit;font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.035em;text-align:left;white-space:nowrap;color:#fff;text-shadow:none;pointer-events:none}
+#service-status:not([data-history-open="true"]):has(>#update-notification:not(.hidden)):has(>#update-notification-progress:not(.hidden)) #update-notification-remaining{display:block!important}
+#service-status>#update-notification-progress{display:none!important;position:absolute;inset:auto 0 0!important;width:100%;height:34px;margin:0!important;padding:0!important;border:0;overflow:hidden;pointer-events:none;z-index:0}
+#service-status:not([data-history-open="true"]):has(>#update-notification:not(.hidden))>#update-notification-progress:not(.hidden){display:block!important}
+#service-status #update-notification-time{display:none!important}
+#service-status #update-notification-track{width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:hidden}
+#service-status #update-notification-fill{position:relative;overflow:hidden;height:100%;border-radius:0;background:linear-gradient(0deg,rgba(255,255,255,.42),rgba(255,255,255,.14) 38%,transparent);box-shadow:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent);transition:width .8s linear}
+@media(max-width:640px){#service-status #update-notification-remaining{left:20px;font-size:26px}#service-status>#update-notification-progress{height:30px}}
+@media(prefers-reduced-motion:reduce){#service-status #update-notification-fill{transition:none}}
+
+/* Three small compositor layers vary the white wash; the original fill still owns progress. */
+#service-status .service-progress-wave{position:absolute;left:0;bottom:-12%;width:58%;height:110%;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 105%,rgba(255,255,255,.38),rgba(255,255,255,.12) 45%,transparent 74%);transform-origin:50% 100%;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#service-status .service-progress-wave{display:none}}
+body.low-performance-mode #service-status .service-progress-wave{display:none}

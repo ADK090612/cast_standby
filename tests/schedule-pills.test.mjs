@@ -61,13 +61,31 @@ test('schedule rebuilding keeps date labels, D-day priority, decreasing scales a
   assert.equal(state.entries[2].calendarText.textContent,'12/20');assert.equal(state.entries[2].countdownText.textContent,'D-19');assert.ok(pills[2].title.includes('D-19'));
   assert.equal(state.entries[3].countdownText.textContent,'D-20');assert.equal(state.entries[1].countdownText,null);
   assert.equal(pills[0].title,'선택한 일정 (D+1)');assert.equal(layouts,1);
-  assert.deepEqual(Array.from(state.entries,entry=>Number(entry.scale.toFixed(6))),[1,.88,.76,.64]);
+  assert.deepEqual(Array.from(state.entries,entry=>Number(entry.scale.toFixed(6))),[1,.76,.5776,.438976]);
   c.updateSimpleSchedulePills();assert.equal(layouts,1,'Unchanged days do not rebuild or remeasure');
   enabled=false;c.updateSimpleSchedulePills();assert.equal(container.childElementCount,0);assert.equal(state.entries.length,0);
   const stopped=stops;c.updateSimpleSchedulePills();assert.equal(stops,stopped,'Disabled empty pills do no repeat cleanup');
   enabled=true;for(let index=0;index<12;index++)schedules.push({date:'2027.01.'+String(index+1).padStart(2,'0'),event:'추가 일정 '+index,diff:30+index});
-  c.updateSimpleSchedulePills(true);assert.equal(state.entries.length,14);assert.equal(state.entries[0].scale,1);assert.ok(Math.abs(state.entries.at(-1).scale-.45)<1e-10);
+  c.updateSimpleSchedulePills(true);assert.equal(state.entries.length,5);assert.equal(state.allItems.length,16);assert.equal(state.entries[0].scale,1);assert.ok(Math.abs(state.entries.at(-1).scale-Math.pow(.76,4))<1e-10);
   assert.ok(state.entries.every((entry,index)=>entry.element.style['--pill-scale']===String(entry.scale)&&(!index||entry.scale<state.entries[index-1].scale)));
+  const visited=[];for(let first=0;first<state.allItems.length;){state.windowStart=first;c.renderSimpleSchedulePillWindow();visited.push(...Array.from(state.entries,entry=>entry.element.children[1].textContent));first+=state.entries.length;}
+  assert.deepEqual(visited,Array.from(state.allItems,item=>item.schedule.event),'Every loaded schedule remains in the paged rotation');
+  state.query={matches:true};state.windowStart=0;c.renderSimpleSchedulePillWindow();assert.equal(state.entries.length,16,'Reduced-motion users can scroll the entire list without automatic motion');
+});
+
+test('fitting keeps every current pill and its maximum emphasis inside the available width',()=>{
+  const from=html.indexOf('        function layoutSimpleSchedulePills()'),to=html.indexOf('        function setupSchedulePillMotion()',from);
+  for(const viewport of [320,600,1400]){
+    const state={entries:Array.from({length:5},(_,index)=>({scale:Math.pow(.76,index),element:{style:{},getBoundingClientRect:()=>({width:Math.min(170,viewport*.6)*Math.pow(.76,index)}),remove(){this.removed=true;}}})),track:{style:{}},query:{matches:false},index:0,offset:0};
+    const c={schedulePillMotion:state,SCHEDULE_PILL_GAP:6,SCHEDULE_PILL_SPACE:6,SCHEDULE_PILL_PEAK:1.08,document:{getElementById:()=>({clientWidth:viewport,style:{setProperty(){}}})},stopSimpleSchedulePillEmphasis(){},syncSimpleSchedulePillMotion(){}};
+    vm.runInNewContext(html.slice(from,to),c);c.layoutSimpleSchedulePills();assert.ok(state.entries.length>=1&&state.entries.length<=5);
+    const growth=Math.max(...state.entries.map(e=>e.width/e.scale*1.08-e.width+12));assert.ok(state.total+growth<=viewport+.001);assert.equal(state.offset,0);
+  }
+});
+
+test('the last displayed item advances the logical window instead of losing all later schedules',()=>{
+  const h=motion(3,1000);h.state.allItems=Array.from({length:20},()=>({}));const windows=[];h.c.renderSimpleSchedulePillWindow=()=>windows.push(h.state.windowStart);h.c.syncSimpleSchedulePillMotion();h.finish();h.finish();h.finish();assert.deepEqual(windows,[3]);
+  const tail=motion(1,1000);tail.state.allItems=Array.from({length:20},()=>({}));tail.state.windowStart=19;tail.c.renderSimpleSchedulePillWindow=()=>windows.push(tail.state.windowStart);tail.c.syncSimpleSchedulePillMotion();tail.finish();assert.deepEqual(windows,[3,0]);
 });
 
 test('each pill grows at half speed, holds the same peak for five seconds and shrinks at half speed',()=>{

@@ -53,6 +53,9 @@ test('a newer build takes the existing manual install and auto-update route',asy
   assert.ok(c.notifications[0].message.includes('2.8.0-5'));assert.ok(c.notifications[0].message.includes('10분'));assert.ok(c.nodes.get('update-status-text').textContent.includes('빌드'));
   assert.equal(c.notifications[0].settingsView,'update');assert.deepEqual(JSON.parse(JSON.stringify(c.notifications[0].updateRelease)),{version:'2.8.0',build:'Ko-Kr-Daeryun-hs-v.2.8.0-5',simulation:false});
 });
+test('the purple status light follows validated update detection and clears when that release is current',async()=>{
+  const c=checkController(),states=[];c.context.window={ADKServiceStatus:{setUpdateAvailable:value=>states.push(value)}};await c.context.checkForUpdates();assert.equal(states.at(-1),true);c.context.fetch=async()=>({ok:true,text:async()=>remoteMarkup(local.version,local.build)});await c.context.checkForUpdates();assert.equal(states.at(-1),false);assert.equal(c.context.detectedUpdateRelease,null);
+});
 
 function withHighlights(markup,release,highlights){return markup+`<script type="application/json" id="adk-release-summary">${JSON.stringify({...release,highlights}).replace(/</g,'\\u003c')}</script>`;}
 test('release highlights are taken from the matching remote version and build in the existing response',async()=>{

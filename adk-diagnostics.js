@@ -153,14 +153,30 @@
         }else if(!needFrames&&longFrameObserver){longFrameObserver.disconnect();longFrameObserver=null;}
         setText($('dev-longtask-status'),`긴 작업 API: ${types.includes('longtask')?'지원':'미지원'} · 스크립트 위치를 제공하는 긴 프레임 API: ${types.includes('long-animation-frame')?'지원':'미지원'}`);
     }
+    function settingsState(){
+        const modal=$('settings-modal');if(!modal)return null;
+        const style=getComputedStyle(modal),hidden=modal.classList.contains('hidden');
+        return {hidden,display:style.display,visibility:style.visibility,displayed:style.display!=='none'&&style.visibility!=='hidden',homePaused:document.body.classList.contains('settings-open'),view:document.querySelector('#settings-modal .settings-view:not(.hidden)')?.id||'',viewport:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio}};
+    }
+    function noteSettingsInput(event,node){
+        if(!permitted()||!logsEnabled||document.hidden||event.type!=='pointerdown'||!node)return;
+        const modal=$('settings-modal');if(!modal||modal.classList.contains('hidden'))return;
+        const button=node.closest('#close-settings-btn,#back-settings-btn,.sidebar-item[data-view],.update-settings-trigger'),close=$('close-settings-btn'),rect=close?.getBoundingClientRect();
+        const closeArea=!!rect&&event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom;
+        if(!button&&!closeArea)return;
+        const target=node.tagName.toLowerCase()+(node.id?'#'+node.id.slice(0,128):''),expected=closeArea?'close-settings-btn':button.id||button.dataset.view||'update-menu';
+        record('ui','설정 입력 · '+expected,JSON.stringify({type:event.type,target,expected,intercepted:closeArea&&!close.contains(node),x:Math.round(event.clientX),y:Math.round(event.clientY),settings:settingsState()}));
+    }
     function noteInteraction(event){
-        if(!permitted()||!longTasksEnabled||document.hidden)return;
+        if(!permitted()||document.hidden||(!longTasksEnabled&&!logsEnabled))return;
         const node=event.target instanceof Element?event.target:null;
+        if(logsEnabled)noteSettingsInput(event,node);
+        if(!longTasksEnabled)return;
         lastInput={at:timingNumber(performance.now()),type:event.type,target:node?(node.tagName.toLowerCase()+(node.id?'#'+node.id.slice(0,128):'')):'unknown'};
         if(event.type==='pointerdown'){lastInput.x=Math.round(event.clientX);lastInput.y=Math.round(event.clientY);}
         else lastInput.key=event.key?.length===1?'문자 키':String(event.key||'').slice(0,40);
     }
-    function panelVisible(){return !$('settings-modal').classList.contains('hidden')&&!$('developer-options-view').classList.contains('hidden');}
+    function panelVisible(){return !$('settings-modal').classList.contains('hidden')&&!$('developer-options-view').classList.contains('hidden')&&!$('dev-panel-diagnostics')?.hidden;}
     function samplingVisible(){return permitted()&&performanceEnabled&&!document.hidden&&(overlayEnabled||panelVisible());}
     function measureFrame(now){
         if(!sampling){frame=null;return;}
@@ -381,10 +397,10 @@
         bind('dev-diagnostics-clear','click',()=>{clearRecords();render();});
         window.addEventListener('error',event=>{if(!logsEnabled)return;const snapshot=snapshotLog({message:event.message,file:safeURL(event.filename),line:event.lineno,column:event.colno,error:event.error});record('error',event.message,snapshot.body,snapshot.truncated);},{signal});
         window.addEventListener('unhandledrejection',event=>{if(!logsEnabled)return;const snapshot=snapshotLog(event.reason);record('unhandledrejection',summarize(event.reason),snapshot.body,snapshot.truncated);},{signal});
-        for(const type of ['online','offline','standby-settings-visibility-change','standby-safe-margins-change','school-profile-updated'])window.addEventListener(type,event=>{if(!logsEnabled)return;const snapshot=snapshotLog({type,detail:event.detail});record('app',type,snapshot.body,snapshot.truncated);},{signal});
+        for(const type of ['online','offline','standby-settings-visibility-change','standby-safe-margins-change','school-profile-updated'])window.addEventListener(type,event=>{if(!logsEnabled)return;const snapshot=snapshotLog({type,detail:event.detail,...(type==='standby-settings-visibility-change'?{settings:settingsState()}:{} )});record('app',type,snapshot.body,snapshot.truncated);},{signal});
         for(const type of ['pointerdown','keydown'])document.addEventListener(type,noteInteraction,{signal,capture:true,passive:true});
         document.addEventListener('visibilitychange',syncSampling,{signal});
-        viewObserver=new MutationObserver(syncSampling);for(const id of ['settings-modal','developer-options-view'])viewObserver.observe($(id),{attributes:true,attributeFilter:['class']});
+        viewObserver=new MutationObserver(syncSampling);for(const id of ['settings-modal','developer-options-view','dev-panel-diagnostics']){const node=$(id);if(node)viewObserver.observe(node,{attributes:true,attributeFilter:['class','hidden']});}
         apiEnabled=$('dev-api-recording').checked;logsEnabled=$('dev-log-recording').checked;longTasksEnabled=$('dev-longtask-recording').checked;performanceEnabled=$('dev-performance-enabled').checked;overlayEnabled=$('dev-performance-overlay').checked;
         selectRecordTab(recordKind);
         dirty=true;syncHooks();syncSampling();

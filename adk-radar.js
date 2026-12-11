@@ -68,6 +68,7 @@
                 const observation=await decode(item,job);
                 if(!active())return;
                 if(!core.validObservation(observation,job.lat,job.lon))throw Error('OBSERVATION');
+                window.ADKServiceStatus?.report('radar',true);
                 current=observation;status='ready';lastError='';nextAt=Date.now()+INTERVAL;
                 try{localStorage.setItem(CACHE_KEY,JSON.stringify(current));}catch{}
                 emit();return;
@@ -81,6 +82,7 @@
                 else await action();
             } catch(error) {
                 if(!active())return;
+                window.ADKServiceStatus?.report('radar',false);
                 lastError=['NO_DATA','NO_COVERAGE','OUTSIDE','GRID','METADATA','ENCODING','STALE','DIMENSIONS','SIZE','DECODE','DECODE_TIMEOUT','OBSERVATION','API','HTTP'].includes(error.message)?error.message+(error.code?':'+error.code:''):error.name||'Error';
                 status=navigator.onLine===false?'offline':error.message==='NO_COVERAGE'?'no-coverage':error.message==='OUTSIDE'?'outside':'error';
                 nextAt=Date.now()+(['20','21','22','30','31','32','401','403','429'].includes(error.code)?30*60000:['NO_COVERAGE','OUTSIDE','GRID'].includes(error.message)?INTERVAL:RETRY);

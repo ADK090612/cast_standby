@@ -10,24 +10,74 @@
         return {blur:reduced?0:clock?.65:card?3.6:1.6,scale:reduced?0:p.distortion*(clock?.19:card?.26:.18),
             cover:(clock?.24:card?.18:.08)+(clock?.76:card?.82:.92)*Math.pow(1-p.transparency/100,clock?.8:1.5)};
     }
-    // Rounded-rectangle normal field. Only a narrow optical rim bends the backdrop;
-    // the centre stays neutral so labels do not compete with a distorted background.
-    function displacement(width,height,radius,maxSide=192,bezel=false) {
-        width=clamp(Number(width)||1,1,4096);height=clamp(Number(height)||1,1,4096);radius=clamp(Number(radius)||0,0,Math.min(width,height)/2);
+    // A pinned liquid footprint: bounded linearized Young-Laplace pressure,
+    // followed by a finite-contact-angle cap. The surface curves throughout;
+    // its normals, refracted rays and reflection mask share this one height field.
+    // UI-scale approximation, not a gravity/temperature fluid simulation.
+    // https://pmc.ncbi.nlm.nih.gov/articles/PMC6930299/
+    // https://iapws.org/technical-guidance/release/Surf-H2O
+    function capillaryProfile(width,height,radius,maxSide=192){
+        width=clamp(Number(width)||1,1,4096);height=clamp(Number(height)||1,1,4096);radius=clamp(Number(radius)||0,0,Math.min(width,height)/2);maxSide=clamp(Math.round(Number(maxSide)||192),8,192);
         const ratio=Math.min(1,maxSide/Math.max(width,height)),w=Math.max(2,Math.round(width*ratio)),h=Math.max(2,Math.round(height*ratio));
-        const data=new Uint8ClampedArray(w*h*4),caustic=bezel?new Uint8ClampedArray(w*h*4):null,band=bezel?Math.max(4,Math.min(30,Math.min(width,height)*.2)):Math.max(3,Math.min(24,Math.min(width,height)*.22));
-        for(let y=0;y<h;y++)for(let x=0;x<w;x++) {
-            const px=(x+.5)/w*width-width/2,py=(y+.5)/h*height-height/2;
-            const qx=Math.abs(px)-(width/2-radius),qy=Math.abs(py)-(height/2-radius),ox=Math.max(qx,0),oy=Math.max(qy,0),length=ox||oy?Math.hypot(ox,oy):0;
-            const distance=length+Math.min(Math.max(qx,qy),0)-radius;
-            let nx=0,ny=0;if(length){nx=ox/length*Math.sign(px);ny=oy/length*Math.sign(py);}else if(qx>qy)nx=Math.sign(px);else ny=Math.sign(py);
-            const depth=clamp(-distance/band,0,1),rim=distance<=0?(bezel?(1-depth)*(1-depth)*(1+2*depth):Math.pow(1-depth,2)):0,i=(y*w+x)*4,sign=bezel?-1:1;
-            const lensX=bezel?-px/(width/2)*30*(1-rim):0,lensY=bezel?-py/(height/2)*30*(1-rim):0;
-            data[i]=Math.round(clamp(128+sign*nx*112*rim+lensX,16,240));data[i+1]=Math.round(clamp(128+sign*ny*112*rim+lensY,16,240));data[i+2]=128;data[i+3]=255;
-            if(caustic){caustic[i]=caustic[i+1]=caustic[i+2]=255;const focus=clamp(depth*1.65,0,1);if(distance<=0&&focus<1){const shoulder=1-focus,d3=focus*focus*focus,s3=shoulder*shoulder*shoulder;caustic[i+3]=Math.round(255*(28.8*d3*s3+.05*s3*shoulder*shoulder));}}
+        const a=width/2,b=height/2,R=Math.min(a,b),extent=Math.max(width,height),gx=Math.max(7,Math.round(width/extent*20)*2+1),gy=Math.max(7,Math.round(height/extent*20)*2+1),dx=width/(gx-1),dy=height/(gy-1),count=gx*gy;
+        const pressure=new Float32Array(count),weights=new Float32Array(count*5),inside=[[],[]],field=new Float32Array(w*h),edgeFade=new Float32Array(w*h);
+        const distance=(x,y)=>{const qx=Math.abs(x)-(a-radius),qy=Math.abs(y)-(b-radius);return radius-Math.hypot(Math.max(qx,0),Math.max(qy,0))-Math.min(Math.max(qx,qy),0);};
+        for(let y=1;y<gy-1;y++)for(let x=1;x<gx-1;x++){
+            const px=x*dx-a,py=y*dy-b,d=distance(px,py);if(d<=0)continue;
+            const i=y*gx+x,k=i*5,wx=radius?a-radius+Math.sqrt(Math.max(0,radius*radius-Math.max(0,Math.abs(py)-b+radius)**2)):a,hy=radius?b-radius+Math.sqrt(Math.max(0,radius*radius-Math.max(0,Math.abs(px)-a+radius)**2)):b;
+            const l=Math.max(.0001,Math.min(dx,wx+px)),r=Math.max(.0001,Math.min(dx,wx-px)),t=Math.max(.0001,Math.min(dy,hy+py)),u=Math.max(.0001,Math.min(dy,hy-py));
+            weights[k]=2/(l*(l+r));weights[k+1]=2/(r*(l+r));weights[k+2]=2/(t*(t+u));weights[k+3]=2/(u*(t+u));weights[k+4]=weights[k]+weights[k+1]+weights[k+2]+weights[k+3];
+            pressure[i]=Math.min((a*a-px*px)*(b*b-py*py)/(a*a+b*b),d*R);inside[(x+y)&1].push(i);
+        }
+        for(let step=0;step<36;step++){
+            let change=0,peak=1;
+            for(const group of inside)for(const i of group){const k=i*5,next=(weights[k]*pressure[i-1]+weights[k+1]*pressure[i+1]+weights[k+2]*pressure[i-gx]+weights[k+3]*pressure[i+gx]+2)/weights[k+4],value=Math.max(0,pressure[i]+1.5*(next-pressure[i]));change=Math.max(change,Math.abs(value-pressure[i]));peak=Math.max(peak,value);pressure[i]=value;}
+            if(change/peak<.00015)break;
+        }
+        const cubic=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
+        // Expand the small equilibrium grid separably, then mirror its quarter.
+        // Bicubic height sampling avoids visible cell boundaries in the normals.
+        const halfW=Math.ceil(w/2),halfH=Math.ceil(h/2),rows=new Float32Array(gy*halfW);
+        for(let x=0;x<halfW;x++){
+            const sx=(x+.5)/w*(gx-1),ix=Math.floor(sx),t=sx-ix,a=Math.max(0,ix-1),b=ix,c=Math.min(gx-1,ix+1),d=Math.min(gx-1,ix+2);
+            for(let y=0;y<gy;y++){const k=y*gx;rows[y*halfW+x]=cubic(pressure[k+a],pressure[k+b],pressure[k+c],pressure[k+d],t);}
+        }
+        let peak=0;
+        for(let y=0;y<halfH;y++){
+            const sy=(y+.5)/h*(gy-1),iy=Math.floor(sy),t=sy-iy,r0=Math.max(0,iy-1)*halfW,r1=iy*halfW,r2=Math.min(gy-1,iy+1)*halfW,r3=Math.min(gy-1,iy+2)*halfW,py=(y+.5)/h*height-b;
+            for(let x=0;x<halfW;x++){
+                const px=(x+.5)/w*width-a,d=distance(px,py);if(d<=0)continue;
+                const p=Math.max(0,cubic(rows[r0+x],rows[r1+x],rows[r2+x],rows[r3+x],t)),limit=Math.max(.0001,d*(2*R-d)),value=limit*(1-Math.exp(-p/limit)),otherX=w-1-x,otherY=h-1-y;
+                field[y*w+x]=field[y*w+otherX]=field[otherY*w+x]=field[otherY*w+otherX]=value;peak=Math.max(peak,value);
+                const edgeT=clamp(d/Math.max(4,Math.min(26,R*.32)),0,1),fade=edgeT*edgeT*edgeT*(edgeT*(edgeT*6-15)+10);edgeFade[y*w+x]=edgeFade[y*w+otherX]=edgeFade[otherY*w+x]=edgeFade[otherY*w+otherX]=fade;
+            }
+        }
+        const sine=Math.sin(66*Math.PI/180),cosine=Math.cos(66*Math.PI/180);
+        if(peak>0)for(let i=0;i<field.length;i++)field[i]=R*(Math.sqrt(cosine*cosine+sine*sine*field[i]/peak)-cosine)/sine;
+        return {width:w,height:h,heights:field,edgeFade,pitchX:width/w,pitchY:height/h,depth:R*(1-cosine)/sine,radius:R};
+    }
+    function displacement(width,height,radius,maxSide=192,bezel=false){
+        const profile=capillaryProfile(width,height,radius,maxSide),w=profile.width,h=profile.height,z=profile.heights,data=new Uint8ClampedArray(w*h*4),caustic=bezel?new Uint8ClampedArray(w*h*4):null;
+        const eta=1/1.333,backdropDepth=profile.radius*.45,gain=1.4/Math.max(1,profile.radius),f0=((1.333-1)/(1.333+1))**2;
+        const at=(x,y)=>z[Math.max(0,Math.min(h-1,y))*w+Math.max(0,Math.min(w-1,x))];
+        for(let y=0;y<Math.ceil(h/2);y++)for(let x=0;x<Math.ceil(w/2);x++){
+            const i=y*w+x,height=z[i];let rx=0,ry=0,alpha=0;
+            if(height>0){
+                const slopeX=(at(x-1,y)-at(x+1,y))/(2*profile.pitchX),slopeY=(at(x,y-1)-at(x,y+1))/(2*profile.pitchY),length=Math.sqrt(slopeX*slopeX+slopeY*slopeY+1),nx=slopeX/length,ny=slopeY/length,nz=1/length;
+                const bend=eta*nz-Math.sqrt(1-eta*eta*(1-nz*nz)),tx=bend*nx,ty=bend*ny,tz=-eta+bend*nz,ex=1.333*tx,ey=1.333*ty,ez=Math.sqrt(Math.max(.01,1-ex*ex-ey*ey));
+                rx=.44*Math.tanh((tx/-tz*height+ex/ez*backdropDepth)*gain/.44);ry=.44*Math.tanh((ty/-tz*height+ey/ez*backdropDepth)*gain/.44);
+                if(caustic){const curvature=Math.abs((at(x-1,y)+at(x+1,y)-2*height)/(profile.pitchX**2)+(at(x,y-1)+at(x,y+1)-2*height)/(profile.pitchY**2))*profile.radius,fresnel=f0+(1-f0)*(1-nz)**5;alpha=Math.round(255*Math.min(.55,.025+.13*Math.min(2,curvature)+.32*fresnel));}
+            }
+            // Join the unbent backdrop with zero slope at the contact line.
+            // Neutral border texels keep the join exact even at large SVG scales.
+            const fade=x===0||y===0?0:profile.edgeFade[i];rx*=fade;ry*=fade;alpha=Math.round(alpha*fade);
+            const red=Math.round(clamp(128+rx*255,16,240)),green=Math.round(clamp(128+ry*255,16,240));
+            const write=(x,y,r,g)=>{const k=(y*w+x)*4;data[k]=r;data[k+1]=g;data[k+2]=128;data[k+3]=255;if(caustic){caustic[k]=caustic[k+1]=caustic[k+2]=255;caustic[k+3]=alpha;}};
+            write(x,y,red,green);write(w-1-x,y,256-red,green);write(x,h-1-y,red,256-green);write(w-1-x,h-1-y,256-red,256-green);
         }
         return {width:w,height:h,data,...(caustic?{caustic}:{})};
     }
+
     function dropletDisplacement(width=64,height=64,index=1.333){
         width=clamp(Number(width)||64,1,4096);height=clamp(Number(height)||64,1,4096);
         const ratio=Math.min(1,64/Math.max(width,height)),w=Math.max(2,Math.round(width*ratio)),h=Math.max(2,Math.round(height*ratio)),data=new Uint8ClampedArray(w*h*4);
@@ -42,7 +92,7 @@
         }return {width:w,height:h,data};
     }
     // A separate clear material keeps the existing clock and other screens intact.
-    // A wide, rounded shoulder samples inward; the middle stays optically neutral.
+    // The continuously curved cap bends the backdrop while foreground text stays crisp.
     function clearMaterial(value,kind='pill',reduced=false){
         const p=preferences(value),card=kind==='card';if(reduced)return material(p,kind,true);
         const floor=card?.09:.035;
@@ -96,7 +146,7 @@
         }
         // A global distance bevel makes thinner strokes meet in a pointed ridge.
         // Solve a bounded membrane inside the glyph instead: in a straight stroke
-        // p = r*r - x*x, so sqrt(p) is a circular arc with a smooth, level crest.
+        // p is proportional to r*r - x*x; the finite-angle cap gives a level crest.
         // The same field stays smooth through changing widths and junctions.
         const pressure=new Float32Array(count),inside=[[],[]];
         for(let y=1;y<height-1;y++)for(let x=1;x<width-1;x++){const i=y*width+x;if(rgba[i*4+3]>127)inside[(x+y)&1].push(i);}
@@ -106,8 +156,9 @@
             for(const group of inside)for(const i of group){const next=(pressure[i-1]+pressure[i+1]+pressure[i-width]+pressure[i+width]+2)/4;change=Math.max(change,Math.abs(next-pressure[i]));pressure[i]=next;}
             if(change<.01)break;
         }
-        let peak=1;for(const group of inside)for(const i of group)peak=Math.max(peak,Math.sqrt(pressure[i]));
-        for(let i=0;i<count;i++){const coverage=rgba[i*4+3]/255;shape[i]=Math.sqrt(pressure[i])/peak*coverage;volume[i*4]=volume[i*4+1]=volume[i*4+2]=255;volume[i*4+3]=Math.round(shape[i]*255);}
+        let peak=1;for(const group of inside)for(const i of group)peak=Math.max(peak,pressure[i]);
+        const cosine=Math.cos(66*Math.PI/180),sine2=1-cosine*cosine;
+        for(let i=0;i<count;i++){const coverage=rgba[i*4+3]/255;shape[i]=(Math.sqrt(cosine*cosine+sine2*pressure[i]/peak)-cosine)/(1-cosine)*coverage;volume[i*4]=volume[i*4+1]=volume[i*4+2]=255;volume[i*4+3]=Math.round(shape[i]*255);}
         const at=(x,y)=>shape[Math.max(0,Math.min(height-1,y))*width+Math.max(0,Math.min(width-1,x))];
         for(let y=0;y<height;y++)for(let x=0;x<width;x++){
             const i=(y*width+x)*4,gx=(at(x+1,y)-at(x-1,y))*radius*.8,gy=(at(x,y+1)-at(x,y-1))*radius*.8,length=Math.sqrt(1+gx*gx+gy*gy),coverage=rgba[i+3]/255;
@@ -146,5 +197,5 @@
         return smooth(.72,.86,luminance)*(1-smooth(.11,.28,chroma));
     }
     function unwrapAngle(previous,next){return previous+(((next-previous)%360+540)%360-180);}
-    window.ADKLiquidGlassCore=Object.freeze({preferences,material,clearMaterial,panelMaterial,glyphMaterial,glyphVolume,glassIndex,spectralRefraction,displacement,dropletDisplacement,bezelDisplacement,lightAt,unwrapAngle,environment,reflectionColor,clockTintMix});
+    window.ADKLiquidGlassCore=Object.freeze({preferences,material,clearMaterial,panelMaterial,glyphMaterial,glyphVolume,glassIndex,spectralRefraction,capillaryProfile,displacement,dropletDisplacement,bezelDisplacement,lightAt,unwrapAngle,environment,reflectionColor,clockTintMix});
 })();

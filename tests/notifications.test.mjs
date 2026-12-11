@@ -24,10 +24,10 @@ function controller({reduced=false,lowPerformance=false}={}) {
   pill.querySelector=selector=>selector.includes('title')?title:message;
   const elements={'custom-notification-pill':pill,'custom-notification-container':list,'notification-badge':badge,'notification-toggle':toggle};
   const context={appNotifications:[],isPillHidden:true,notificationCloseTimer:null,notificationPillTimer:null,notificationPillCloseTimer:null,notificationIdleTimer:null,notificationPillId:null,notificationHandleDrag:null,notificationSwipeDrag:null,notificationSuppressClick:false,
-    window:{setTimeout(fn,ms){const id=++nextId;timers.set(id,{fn,at:now+ms});return id;},clearTimeout:id=>timers.delete(id)},document:{getElementById:id=>elements[id],body:{classList:{contains:()=>lowPerformance}}},matchMedia:()=>({matches:reduced}),
+    window:{ADKServiceStatus:{unread:0,presentations:[],setUnread(value){this.unread=value;},presentNotification(node,type){this.presentations.push({node,type});}},setTimeout(fn,ms){const id=++nextId;timers.set(id,{fn,at:now+ms});return id;},clearTimeout:id=>timers.delete(id)},document:{getElementById:id=>elements[id],body:{classList:{contains:()=>lowPerformance}}},matchMedia:()=>({matches:reduced}),
     positionNotificationSurfaces(){},updateNotificationHandleVisibility(){},bringNotificationsToFront(){},renderNotificationList(){renders++;}};
   vm.createContext(context);
-  const names=['notificationListIsOpen','syncNotificationToggle','resetNotificationIdleTimer','closeNotificationList','toggleNotificationList','hideNotificationPill','showNotificationPill','addCustomNotification','updateNotificationUI','notificationSettingsTarget','showAllNotifications','clearAllNotifications'];
+  const names=['notificationListIsOpen','syncNotificationToggle','resetNotificationIdleTimer','closeNotificationList','toggleNotificationList','hideNotificationPill','showNotificationPill','addCustomNotification','updateNotificationUI','notificationSettingsTarget','activateServiceStatus','showAllNotifications','clearAllNotifications'];
   vm.runInContext(names.map(functionSource).join('\n'),context);
   function tick(ms) {
     const target=now+ms;
@@ -36,6 +36,51 @@ function controller({reduced=false,lowPerformance=false}={}) {
   }
   return {context,tick,pill,list,title,message,toggle,badge,timers,get renders(){return renders;}};
 }
+
+test('central status receives update previews and clears its orange indicator when history is opened',()=>{
+  const h=controller();h.context.addCustomNotification('update','업데이트 있음','새 빌드가 있습니다.');
+  const status=h.context.window.ADKServiceStatus;assert.equal(status.unread,1);assert.equal(status.presentations.at(-1).node,h.pill);assert.equal(status.presentations.at(-1).type,'update');
+  h.tick(4000);assert.equal(status.unread,1,'Preview expiry must not mark unread history as read');
+  h.context.showAllNotifications();assert.equal(status.unread,0);assert.equal(h.pill.hidden,true);
+  h.context.closeNotificationList(true);h.context.addCustomNotification('general','안내','다음 알림');assert.equal(status.unread,1);assert.equal(status.presentations.at(-1).type,'general');
+});
+
+test('bringing an update preview forward preserves its central status container',()=>{
+  const appended=[],root={id:'service-status'},preview={parentElement:root},control={contains:()=>false},nodes={'notification-control':control,'custom-notification-container':{},'custom-notification-pill':preview};
+  const context={notificationHandleDrag:null,document:{activeElement:null,getElementById:id=>nodes[id],body:{appendChild:node=>appended.push(node)}}};vm.createContext(context);vm.runInContext(functionSource('bringNotificationsToFront'),context);
+  context.bringNotificationsToFront();assert.equal(appended.at(-1),root);preview.parentElement={id:''};context.bringNotificationsToFront();assert.equal(appended.at(-1),preview);
+});
+
+test('bringing a connected central preview forward never detaches its animated surface',()=>{
+  const appended=[],body={appendChild:node=>appended.push(node)},root={id:'service-status',parentElement:body},preview={parentElement:root},control={contains:()=>false},nodes={'notification-control':control,'custom-notification-container':{},'custom-notification-pill':preview};
+  const context={notificationHandleDrag:null,document:{activeElement:null,getElementById:id=>nodes[id],body}};vm.createContext(context);vm.runInContext(functionSource('bringNotificationsToFront'),context);
+  context.bringNotificationsToFront();assert.equal(appended.includes(root),false,'Detaching the root cancels its CSS transition');assert.equal(preview.parentElement,root);
+});
+
+test('orange status click reopens the latest unread alert, marks only it read, and keeps one preview timer',()=>{
+  const h=controller(),c=h.context,first=c.addCustomNotification('general','첫 안내','먼저 도착'),latest=c.addCustomNotification('network','연결 안내','마지막으로 도착');
+  c.appNotifications.push({id:'already-read',read:true});h.tick(4000);
+  let quickCloses=0;c.closeQuickSettings=()=>{quickCloses++;};
+  c.activateServiceStatus();assert.equal(c.notificationPillId,latest.id);assert.equal(h.title.textContent,latest.title);assert.equal(latest.read,true);assert.equal(first.read,false);assert.equal(c.window.ADKServiceStatus.unread,1);assert.equal(c.notificationListIsOpen(),false);assert.equal(quickCloses,1);assert.equal(c.appNotifications.length,3);assert.equal(h.timers.size,1);
+  c.activateServiceStatus();assert.equal(c.notificationPillId,first.id);assert.equal(first.read,true);assert.equal(c.window.ADKServiceStatus.unread,0);assert.equal(h.timers.size,1);assert.equal(c.appNotifications.length,3);
+});
+
+test('ordinary status click opens both original panels and a second click closes both',()=>{
+  const h=controller(),c=h.context,opens=[],closes=[];c.quickSettingsOpen=false;
+  c.showQuickSettings=options=>{opens.push(options);c.quickSettingsOpen=true;};c.closeQuickSettings=(...args)=>{closes.push(args);c.quickSettingsOpen=false;};
+  c.activateServiceStatus();assert.equal(c.quickSettingsOpen,true);assert.equal(c.notificationListIsOpen(),true);assert.equal(opens[0].keepNotifications,true);assert.equal(closes.length,0);assert.equal(c.notificationIdleTimer,null,'The list must stay open while quick settings are in use');
+  h.tick(5000);assert.equal(c.notificationListIsOpen(),true);c.activateServiceStatus();assert.equal(c.quickSettingsOpen,false);assert.equal(c.notificationListIsOpen(),false);assert.equal(closes.length,1);h.tick(420);assert.equal(h.list.classList.contains('open'),false);
+});
+
+test('notification idle timeout resumes after leaving a paired quick settings panel',()=>{
+  const h=controller(),c=h.context;c.quickSettingsOpen=true;c.showAllNotifications({keepQuickSettings:true});assert.equal(c.notificationIdleTimer,null);
+  c.quickSettingsOpen=false;c.resetNotificationIdleTimer();h.tick(2999);assert.equal(c.notificationListIsOpen(),true);h.tick(1);assert.equal(c.notificationListIsOpen(),false);
+});
+test('an existing central update banner replaces its duplicate preview without a second timer or read event',()=>{
+  const h=controller();h.context.window.ADKServiceStatus.presentNotification=()=>false;
+  const notice=h.context.addCustomNotification('update','업데이트 안내','새 업데이트가 있습니다.');assert.equal(notice.read,false);assert.equal(h.context.window.ADKServiceStatus.unread,1);assert.equal(h.pill.hidden,true);assert.equal(h.context.notificationPillTimer,null);assert.equal(h.timers.size,0);
+  h.context.window.ADKServiceStatus.presentNotification=()=>true;h.context.addCustomNotification('general','새 안내','일반 알림은 계속 표시');assert.equal(h.pill.hidden,false);assert.ok(h.context.notificationPillTimer!==null);assert.equal(h.context.appNotifications.length,2);
+});
 test('update actions invoke the existing controls once and dismiss only their own notification',()=>{
   for(const action of ['install','later']){
     const clicked=[],dismissed=[],refreshed=[],release={version:'2.8.1',build:'build-3',simulation:false},notification={id:'update-1',updateRelease:release,read:false};
@@ -207,4 +252,13 @@ test('a narrow inset display clips the gesture zone inside its margins and its l
   const center=value('--notification-handle-center'),hitLeft=center-38+value('--surface-hit-left');
   assert.equal(hitLeft,78);assert.equal(hitLeft+value('--surface-hit-width'),195);
   assert.equal(value('--surface-hit-top'),-4);assert.equal(value('--surface-hit-height'),56);
+});
+
+test('closed gesture zones leave the central status icon clickable on narrow displays',()=>{
+  for(const side of ['left','right']){
+    const control=element(),context={innerWidth:360,document:{getElementById:()=>({})}};vm.createContext(context);vm.runInContext(functionSource('positionSurfaceHandleHitArea'),context);
+    const center=side==='left'?90:270;context.positionSurfaceHandleHitArea(control,center,4,false,{left:0,right:0,top:0,bottom:0},side);
+    const start=center-38+parseFloat(control.style.getPropertyValue('--surface-hit-left')),end=start+parseFloat(control.style.getPropertyValue('--surface-hit-width'));
+    if(side==='left')assert.ok(end<=120);else assert.ok(start>=240);
+  }
 });

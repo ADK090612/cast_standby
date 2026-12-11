@@ -17,7 +17,6 @@
         }
     }
     const retryDelay=id=>Math.min(INTERVAL,30000*2**Math.min(3,Math.max(0,(failures[id]||1)-1)));
-    const errorLabel=code=>code==='response'?'버스 API 응답 오류':code==='http-401'||code==='http-403'?'버스 API 인증 오류':code==='http-429'?'버스 API 요청 제한':code==='timeout'?'버스 API 응답 지연':'버스 API 연결 실패';
     function display(){const context=window.ADKTransitContext?.()||{};return core.displayState(options,Number.isFinite(context.now)?context.now:Date.now(),context.lunchEnd);}
     function presentation(){const state=display(),layout=state.replaceMeal?'replace':state.mode==='both'?'both':'meal',root=document.documentElement,changed=root.dataset.transitLayout!==layout;if(changed)root.dataset.transitLayout=layout;return changed;}
     function eligible(){return started&&!stopped&&!window.ADKRuntime?.stopped&&!window.ADKRuntime?.staged&&!document.hidden&&document.documentElement.dataset.theme==='weather'&&!document.body.classList.contains('settings-open')&&display().showTransit;}
@@ -47,7 +46,7 @@
                     const label=document.getElementById(prefix+'-'+index+'-route');if(label&&label.title!==row.label)label.title=row.label;
                 }}
             }
-            const status=navigator.onLine===false?'오프라인 · 저장된 노선':states[stop.id]==='quota'?'오늘 조회 한도에 도달함':states[stop.id]==='error'?errorLabel(errors[stop.id])+' · 재시도 중':view.stale&&data?pending?'새 도착 정보 조회 중':'도착 정보 갱신 지연':!data?'불러오는 중':!view.rows.length?'도착 예정 버스 없음':'';
+            const status=!data?(navigator.onLine===false||['error','quota'].includes(states[stop.id])?'도착 정보 없음':'불러오는 중'):!view.rows.length?'도착 예정 버스 없음':'';
             text(prefix+'-status',status);text(prefix+'-page',view.pages>1?(view.page+1)+' / '+view.pages:'');
             document.getElementById(prefix+'-status')?.toggleAttribute('hidden',!status);
             document.getElementById(prefix+'-page')?.toggleAttribute('hidden',view.pages<=1);
@@ -128,10 +127,11 @@
                     const response=await fetch(url,{cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});if(!response.ok){reason='http-'+response.status;throw Error('버스 조회 실패');}
                     reason='response';
                     const rows=core.normalizeBus(await response.json());signal.throwIfAborted();if(!eligible())return;
+                    window.ADKServiceStatus?.report('bus',true,{channel:stop.id});
                     const fetchedAt=Date.now();saved[stop.id]={version:1,fetchedAt,rows};states[stop.id]='ready';failures[stop.id]=0;errors[stop.id]='';nextAt[stop.id]=fetchedAt+INTERVAL;persist(CACHE_KEY,saved);
                 }catch(error){
                     if(signal.aborted){states[stop.id]='paused';nextAt[stop.id]=attempts[stop.id]+MIN_REQUEST_GAP;}
-                    else if(eligible()){states[stop.id]='error';failures[stop.id]=(failures[stop.id]||0)+1;errors[stop.id]=error?.name==='TimeoutError'?'timeout':reason;nextAt[stop.id]=attempts[stop.id]+retryDelay(stop.id);}
+                    else if(eligible()){window.ADKServiceStatus?.report('bus',false,{channel:stop.id});states[stop.id]='error';failures[stop.id]=(failures[stop.id]||0)+1;errors[stop.id]=error?.name==='TimeoutError'?'timeout':reason;nextAt[stop.id]=attempts[stop.id]+retryDelay(stop.id);}
                 }
             }));
         };

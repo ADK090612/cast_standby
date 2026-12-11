@@ -5,6 +5,8 @@
     <meta charset="UTF-8">
 <script src="./adk-runtime.js"></script>
 <script src="./adk-dialog.js"></script>
+<script src="./adk-service-status.js"></script>
+<link rel="stylesheet" href="./adk-assets/service-status.css">
 <script src="./adk-assets/resource-list.js"></script>
 <script>window.ADK_OFFLINE_WEATHER_ICONS = window.ADKOfflineResources.weatherIcons;</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1083,9 +1085,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     <div id="settings-modal" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[80] p-6 glass-card" style="max-width:78rem;width:95%;max-height:92vh;overflow:auto;">
         <div id="settings-header" class="flex justify-between items-center mb-4">
             <button id="back-settings-btn" class="text-white hover:text-sky-300 transition-colors hidden pr-4">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
             </button>
             <h2 id="settings-title" class="text-2xl font-bold text-white flex-grow text-center sm:text-left">설정</h2>
             <button id="close-settings-btn" type="button" aria-label="설정 닫기" title="설정 닫기" onclick="document.getElementById('settings-modal').classList.add('hidden')"></button>
@@ -1103,81 +1103,123 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     </div>
 
                     <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="main-menu" tabindex="0" role="button" aria-pressed="true">
-                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M2 14h4m4-6h4m4 8h4"/></svg></span>
+                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H3" />
+  <path d="M12 19H3" />
+  <path d="M14 3v4" />
+  <path d="M16 17v4" />
+  <path d="M21 12h-9" />
+  <path d="M21 19h-5" />
+  <path d="M21 5h-7" />
+  <path d="M8 10v4" />
+  <path d="M8 12H3" /></svg></span>
                         <div class="text-sm">
                             <div class="font-semibold">기본 설정</div>
                             <div class="text-xs text-gray-300">화면 전환 / 시간</div>
                         </div>
                     </div>
                     <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="display" tabindex="0" role="button" aria-pressed="false">
-                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 20V9"/><path d="m13 13 2 2 4-4"/></svg></span>
+                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2" />
+  <line x1="8" x2="16" y1="21" y2="21" />
+  <line x1="12" x2="12" y1="17" y2="21" /></svg></span>
                         <div class="text-sm"><div class="font-semibold">화면</div><div class="text-xs text-gray-300">여백 / 전체 화면</div></div>
                     </div>                    <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="broadcasts" tabindex="0" role="button" aria-pressed="false">
-                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h3l2-7 4 14 2-7h5"/><circle cx="12" cy="12" r="10"/></svg></span>
+                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478" />
+  <path d="M19.075 4.933a10 10 0 0 1 0 14.134" />
+  <path d="M4.925 19.067a10 10 0 0 1 0-14.134" />
+  <path d="M7.753 16.239a6 6 0 0 1 0-8.478" />
+  <circle cx="12" cy="12" r="2" /></svg></span>
                         <div class="text-sm"><div class="font-semibold">긴급·예약 방송</div><div class="text-xs text-gray-300">알림 / 교시·급식 시간</div></div>
                     </div>
                     <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="pip" tabindex="0" role="button" aria-pressed="false">
-                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h9"/></svg></span>
+                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4" />
+  <rect width="10" height="7" x="12" y="13" rx="2" /></svg></span>
                         <div class="text-sm">
                             <div class="font-semibold">PiP 모드</div>
                             <div class="text-xs text-gray-300">미디어 오버레이 설정</div>
                         </div>
                     </div>
                     <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="custom-text" tabindex="0" role="button" aria-pressed="false">
-                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></span>
+                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16" />
+  <path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" />
+  <path d="M9 20h6" /></svg></span>
                         <div class="text-sm">
                             <div class="font-semibold">메시지 설정</div>
                             <div class="text-xs text-gray-300">커스텀 텍스트 및 스타일</div>
                         </div>
                     </div>
                     <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="schedule-edit" tabindex="0" role="button" aria-pressed="false">
-                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3m2 0h3m-8 3h3"/></svg></span>
+                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3" />
+  <path d="M16 2v3" />
+  <rect x="3" y="3" width="18" height="18" rx="2" />
+  <path d="M3 9h18" />
+  <path d="M8 13h.01" />
+  <path d="M12 13h.01" />
+  <path d="M16 13h.01" />
+  <path d="M8 17h.01" />
+  <path d="M12 17h.01" />
+  <path d="M16 17h.01" /></svg></span>
                         <div class="text-sm">
                             <div class="font-semibold">일정 관리</div>
                             <div class="text-xs text-gray-300">학사 일정 / D-Day</div>
                         </div>
                     </div>
                     <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="play" tabindex="0" role="button" aria-pressed="false">
-                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 5H3" />
+  <path d="M11 12H3" />
+  <path d="M11 19H3" />
+  <path d="M21 16V5" />
+  <circle cx="18" cy="16" r="3" /></svg></span>
                         <div class="text-sm">
                             <div class="font-semibold">플레이리스트</div>
                             <div class="text-xs text-gray-300">음악 재생 / 관리</div>
                         </div>
                     </div>
                     <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="background" tabindex="0" role="button" aria-pressed="false">
-                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></span>
+                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+  <circle cx="9" cy="9" r="2" />
+  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg></span>
                         <div class="text-sm">
                             <div class="font-semibold">배경 / 로고</div>
                             <div class="text-xs text-gray-300">이미지 업로드</div>
                         </div>
                     </div>
                     <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="offline" tabindex="0" role="button" aria-pressed="false">
-                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg></span>
+                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" /></svg></span>
                         <div class="text-sm"><div class="font-semibold">오프라인 구동</div><div class="text-xs text-gray-300">기기 저장 / 다운로드</div></div>
                     </div>
                     <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="system" tabindex="0" role="button" aria-pressed="false">
-                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4M7 8h4m-4 4h10"/></svg></span>
+                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" /></svg></span>
                         <div class="text-sm">
                             <div class="font-semibold">초기화 및 복구</div>
                             <div class="text-xs text-gray-300">초기화 / 데이터 저장</div>
                         </div>
                     </div>
                     <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="update" tabindex="0" role="button" aria-pressed="false">
-                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4L3 10"/><path d="M3 4v6h6"/><path d="M4 13a8 8 0 0 0 14.5 4L21 14"/><path d="M21 20v-6h-6"/></svg></span>
+                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" /></svg></span>
                         <div class="text-sm">
                             <div class="font-semibold">업데이트</div>
                             <div class="text-xs text-gray-300">최신 버전 확인</div>
                         </div>
                     </div>
                     <div class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3" data-view="info" tabindex="0" role="button" aria-pressed="false">
-                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span>
+                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" />
+  <path d="M12 16v-4" />
+  <path d="M12 8h.01" /></svg></span>
                         <div class="text-sm">
                             <div class="font-semibold">정보</div>
                             <div class="text-xs text-gray-300">정보 및 버전</div>
                         </div>
                     </div>
                     <div id="developer-options-nav" class="sidebar-item p-3 rounded-lg cursor-pointer flex items-center gap-3 hidden" data-view="developer-options" tabindex="0" role="button" aria-pressed="false">
-                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-14-2 20"/></svg></span>
+                        <span class="settings-tab-icon w-10 h-10 rounded-xl flex items-center justify-center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 16 4-4-4-4" />
+  <path d="m6 8-4 4 4 4" />
+  <path d="m14.5 4-5 16" /></svg></span>
                         <div class="text-sm"><div class="font-semibold">개발자 옵션</div><div class="text-xs text-gray-300">시뮬레이션 / API 테스트</div></div>
                     </div>
                 </aside>
@@ -1239,7 +1281,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">3.0.4</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">3.0.5</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1283,7 +1325,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
-                                <!-- release-v3.0.4-start -->
+                                <!-- release-v3.0.5-start -->
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.5</h5><p class="text-xs text-gray-400 mt-1">2026.12.11 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.5-5</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>학사일정 조회를 내년 말까지 확대하고 모든 API 페이지·중복 학년 자료를 병합, 화면에 맞는 최대 5개 일정의 강한 단계별 축소와 전체 일정 순환 적용</li><li>알림을 펼친 뒤 중앙 Wi-Fi pill 아래에 남던 검은 사각형과 아이콘 중심 이동 수정, 닫힌 표면의 불필요한 영역 클리핑</li><li>강한 배경 왜곡에서도 가장자리가 원래 배경과 이어지도록 굴절을 연속화하고 법선 텍스처의 계단 현상 완화</li><li>강제 업데이트 남은 시간을 아이콘과 세로 중앙·박스 왼쪽 정렬로 이동, 하단 진행률을 부드러운 무작위 흰 물결로 표시</li><li>개발자 옵션에 일반·연속·접힘 중 알림·미확인 알림 시험과 시험 알림만 정리하는 기능 추가</li><li>오프라인 연결 표시의 아치도 다른 부분과 같은 어두운 회색으로 전환, 저장 자료 준비율은 보존</li><li>설정 알림의 배경 굴절·색수차가 빠지던 중지 조건과 클리핑 샘플링 문제 수정, 세 테마에서 실제 팝업 표면만 계산</li><li>표면장력·접촉각을 참고한 연속 물방울 단면으로 유리 전체의 두께·법선·굴절·반사광 정밀화, 시계 글자의 유한 접촉각 아치 적용 및 크기별 캐시 재사용</li><li>시·분·초·년월일 변경 시 광학 이미지 디코딩과 별도 필터 준비를 마친 뒤 함께 교체해 시계 깜빡임 수정</li><li>정보 탭에서 닫힌 설정 창이 남는 문제와 좁은 화면의 투명 클릭 영역 충돌 수정, 모든 탭의 왼쪽 목록 크기 고정</li><li>일정 pill과 높이를 맞춘 상단 중앙 연결 표시: Wi-Fi·정상 수신 API 수·유효 데이터 준비율, 설정 전용 원형 배경과 새 알림 확장·읽음 연동</li><li>일반 알림·업데이트 배너를 중앙의 단일 유리 영역으로 통합, pill 중심의 확산형 음영과 투명한 하단 보라색 굴절 적용, 외곽선·중복 미리보기·알림 목록 겹침 제거</li><li>중앙 아이콘의 주황불 클릭 시 가장 최근의 미확인 알림을 직접 전개하고 해당 알림만 읽음 처리, 평소 클릭 시 빠른 설정과 알림 목록 동시 표시</li><li>중앙 표면을 유지해 pill 확장·축소 중 전환이 끊기던 문제 수정, 좁은 화면의 클릭 가로채기와 동시 패널 겹침 방지</li><li>개발자 옵션을 진단·날씨와 시계·콘텐츠·업데이트와 복구로 정리, 중복 미리보기 통합과 시계 전환·연결 상태 시험 추가</li><li>메인 대기질·교통의 저장 자료 안내 문구 제거, 설정과 탭 아이콘을 일관된 Lucide SVG로 통일</li><li>진단 수집과 시뮬레이션 복원을 분리하고 설정 입력·표시 상태 기록 보강, 숨긴 진단 패널의 불필요한 갱신 중지</li></ul></div>
+<!-- release-v3.0.5-end -->
+<!-- release-v3.0.4-start -->
 <div><h5 class="font-bold text-blue-300 text-lg">v3.0.4</h5><p class="text-xs text-gray-400 mt-1">2026.12.07 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.4-4</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>초 표시 시계의 입체 형상·광학 PNG 생성을 별도 작업 스레드로 분리, 최신 결과만 적용하고 비활성 자원 회수</li><li>시계 숨김 속성·정보 카드의 중복 갱신 제거, 유리 크기 측정 일괄 처리와 ResizeObserver 재등록 반복 수정, 긴 작업의 앱 구간 계측 추가</li><li>물방울 접촉 폭·속도에 따른 물길 폭과 잔류량 반영, 경로별 연속 형상으로 격자 공유의 사선·사다리 무늬와 폭 이음새 수정</li><li>물방울이 남긴 물막의 폭과 농도가 서서히 줄어드는 물길 표현, 합체·화면 이탈 뒤 잔여 물길 유지 및 이동 중 물막으로의 부피 전달 반영</li><li>내리는 빗줄기 길이·두께 2배 확대, 눈 입자 원형 단순화와 이미지 캐시 축소, 유리창 물방울의 대비·굴절 강화</li><li>비가 올 때 콘텐츠 뒤 유리창에 물방울이 맺히고 합쳐져 천천히 흐르는 효과 추가</li><li>작은 CSS/SVG 합체 마스크와 부피·운동량 보존 처리, 기존 리퀴드 글래스의 실시간 굴절 필터 공유</li><li>개발자 옵션에 작은 빗방울·합체·물길·야간 반사·안개·건조한 추위·강풍 속 눈·대표 구름 형태별 API 프리셋 추가</li><li>공간 격자·충돌 예산·입자·렌즈·캐시 상한, 정지 방울의 불필요한 전환과 반복 화면 측정 제거, 비활성 자원 회수</li></ul></div>
                                 <!-- release-v3.0.4-end -->
                                 <!-- release-v3.0.3-start -->
@@ -2031,13 +2076,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.4</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.5</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.4">3.0.4</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.4-4">Ko-Kr-Daeryun-hs-v.3.0.4-4</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.5">3.0.5</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.5-5">Ko-Kr-Daeryun-hs-v.3.0.5-5</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -2070,138 +2115,252 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 </section>
 <section class="legal-section"><h5>주요 오픈소스 라이선스</h5>
 <div class="legal-source"><strong>Pretendard</strong><p>기본 UI 글꼴 · Copyright © 2021 Kil Hyung-jin 및 원문에 명시된 글꼴 저작자.</p><p>SIL Open Font License 1.1</p><div class="legal-links"><a href="https://github.com/orioncactus/pretendard" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="./adk-assets/licenses/Pretendard-OFL.txt" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
+<div class="legal-source"><strong>Lucide Icons</strong><p>설정 아이콘 · Copyright © 2026 Lucide Icons and Contributors</p><p>ISC License (Feather 기반 도형의 MIT 고지 포함)</p><div class="legal-links"><a href="https://lucide.dev" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="./adk-assets/licenses/Lucide-LICENSE.txt" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
 <div class="legal-source"><strong>Tailwind CSS 3.4.17</strong><p>화면 스타일 생성 · Copyright © Tailwind Labs, Inc.</p><p>MIT License</p><div class="legal-links"><a href="https://github.com/tailwindlabs/tailwindcss" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="./adk-assets/licenses/Tailwind-MIT.txt" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
 <div class="legal-source"><strong>QR Code generator 1.8.0 · Project Nayuki</strong><p>정보 카드의 로컬 QR 코드 생성.</p><p>MIT License · 저작권 및 이용허락문은 배포 파일에 포함됩니다.</p><div class="legal-links"><a href="https://www.nayuki.io/page/qr-code-generator-library" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="./adk-assets/qrcodegen-v1.8.0.js" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
 <div class="legal-source"><strong>Astronomy Engine · Don Cross</strong><p>태양·달 위치와 날씨 배경의 천문 계산.</p><p>MIT License</p><div class="legal-links"><a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener noreferrer">제공기관·출처</a><a href="./adk-assets/astronomy-engine-LICENSE.txt" target="_blank" rel="noopener noreferrer">이용조건·라이선스</a></div></div>
 <div class="legal-source"><strong>선택 글꼴</strong><p>추가 글꼴은 각 글꼴의 저작권자와 개별 라이선스를 따릅니다.</p><a href="https://fonts.google.com/" target="_blank" rel="noopener noreferrer">Google Fonts · 글꼴별 정보</a></div>
 </section>
 </div>
-                        <div id="developer-options-view" class="settings-view hidden space-y-4 max-h-[70vh] overflow-y-auto pr-2">
-                            <h4 class="text-xl font-semibold border-b border-white/30 pb-2">개발자 옵션</h4>
-                            <p class="text-xs text-white/60">테스트 값은 현재 페이지에서만 적용되며 실제 API 설정과 저장된 학교 정보를 바꾸지 않습니다.</p>
-                            <!-- weather-diagnostics-card-start -->
-                            <section class="glass-section p-4 space-y-3">
-                                <h5 class="font-semibold">구름·강수 렌더링 진단</h5>
-                                <label class="glass-checkbox-label"><input id="dev-weather-diagnostics-toggle" type="checkbox" class="glass-checkbox-input"><span class="glass-checkbox-box"></span><span>구름·강수 진단 표시</span></label>
-                                <p class="text-xs text-white/60">구름 수·유입 위치, 강수 준비 시간, 색상 전환, 작업 스레드 상태와 프레임 처리 시간을 확인합니다. 설정을 닫으면 화면 왼쪽 아래에 표시됩니다. 끄면 데이터 수집도 중지됩니다.</p>
-                                <pre id="dev-weather-diagnostics-output" class="weather-diagnostics-data">진단 표시가 꺼져 있습니다.</pre>
-                            </section>
-                            <!-- weather-diagnostics-card-end -->
-                            <section id="dev-integration-status" class="glass-section p-4 space-y-3">
-                                <h5 class="font-semibold">실제 데이터 연동 상태</h5>
-                                <h6 class="font-semibold text-sm">날씨·강수</h6>
-                                <p id="weather-detail" class="text-sm text-white/70" role="status" aria-live="polite"></p>
-                                    <p id="weather-precipitation-source" class="text-sm text-white/70" role="status" aria-live="polite"></p>
-                                    <p class="text-xs text-white/50">기본 위치: 수성구 만촌동. 기상청 레이더는 약 20분 전 자료를 10분 간격으로 확인합니다. 최신 유효 자료가 있을 때만 강수 강도를 보완하며, 비·눈 구분과 기온·구름·바람은 기존 날씨 자료를 사용합니다.</p>
-                                <p id="sun-times" class="text-sm text-white/70">일출 --:-- · 일몰 --:--</p>
-                                <p class="text-xs text-white/60">레이더관측자료 조회서비스의 1km 전국 거리 가중 합성 강수 강도(mm/h). 레이더 추정 자료이며 지상 우량계의 누적 강수량과 다릅니다. 해당 격자가 결측이면 3km 이내 가장 가까운 유효 격자를 사용하고, 45분이 지난 자료는 사용하지 않습니다.</p>
-                                <h6 class="font-semibold text-sm">화면 표시</h6>
-                                <p id="transit-display-hint" class="text-xs text-white/60">13:15 전에는 급식, 이후에는 대중교통 정보를 표시합니다.</p>
-                                <p class="text-xs text-white/60">날씨 메인 화면에 적용됩니다. 저사양 모드와 투명도 줄이기 사용 시 효과를 줄여 표시합니다.</p>
-                            </section>
-                            <details class="glass-section p-4 space-y-3">
-                                <summary class="font-semibold cursor-pointer">시각화 참고 자료</summary>
-                                <div class="legal-source"><strong>구름·안개 시각화 참고</strong><p>WMO 국제구름도감, NOAA, Met Office, 미국 NWS의 형태·발생 조건을 참고한 시각적 추정 표현입니다. 날씨 API의 구름량·강수·습도·시정 등을 사용하며 실제 구름 종류를 관측·분류한 결과는 아닙니다. 참고 사진은 앱에 포함하지 않습니다.</p><div class="legal-links"><a href="https://cloudatlas.wmo.int/en/cloud-classification-summary.html" target="_blank" rel="noopener noreferrer">WMO 국제구름도감</a><a href="https://www.noaa.gov/jetstream/clouds/ten-basic-clouds" target="_blank" rel="noopener noreferrer">NOAA 구름 분류</a><a href="https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/fog" target="_blank" rel="noopener noreferrer">Met Office 안개</a><a href="https://www.weather.gov/lmk/fog_tutorial" target="_blank" rel="noopener noreferrer">NWS 안개 형성</a><a href="https://weather.metoffice.gov.uk/guides/observations/how-we-measure-visibility" target="_blank" rel="noopener noreferrer">Met Office 시정 측정</a></div></div>
-                                <div class="legal-source"><strong>유리 위 물방울 참고 자료</strong><p>부분 젖음·접촉각 이력·합체 및 미끄러짐을 참고한 절차적 시각화이며, 유리 표면의 실제 물성 측정이나 정밀 유체 시뮬레이션은 아닙니다. 참고 사진은 배포하지 않습니다.</p><div class="legal-links"><a href="https://web.mit.edu/nnf/education/wettability/wetting.html" target="_blank" rel="noopener noreferrer">MIT 젖음과 접촉각</a><a href="https://www.mpip-mainz.mpg.de/59748/PM2017-17" target="_blank" rel="noopener noreferrer">Max Planck 미끄러짐</a><a href="https://www.aps.anl.gov/APS-Science-Highlight/2008-04-24/how-two-drops-become-one" target="_blank" rel="noopener noreferrer">Argonne 물방울 합체</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2717581/" target="_blank" rel="noopener noreferrer">합체 연결부·접촉선 연구</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4759530/" target="_blank" rel="noopener noreferrer">접촉폭·고정력 연구</a><a href="https://openstax.org/books/college-physics/pages/25-3-the-law-of-refraction" target="_blank" rel="noopener noreferrer">물의 굴절률·Snell 법칙</a></div></div>
-                            </details>
-                            <section class="glass-section p-4 space-y-3">
-                                <h5 class="font-semibold">업데이트·강제 적용 시뮬레이션</h5>
-                                <div class="flex flex-wrap gap-3"><label class="flex-1 text-sm space-y-1">가상 최신 버전<input id="dev-update-version" class="glass-input w-full" value="99.0.0"></label><label class="flex-1 text-sm space-y-1">가상 빌드 번호<input id="dev-update-build" class="glass-input w-full" placeholder="비우면 버전만 비교"></label><label class="text-sm space-y-1">강제 적용 대기<select id="dev-update-delay" class="glass-input w-full"><option value="10">10초</option><option value="60">1분</option><option value="600">10분</option></select></label></div>
-                                <label class="block text-sm space-y-1">주요 변경점 · 한 줄에 하나, 최대 4개<textarea id="dev-update-highlights" class="glass-input w-full" rows="3">업데이트 버튼 통합
-새 버전의 주요 변경점 표시</textarea></label>
-                                <div class="flex flex-wrap gap-2"><button type="button" id="dev-update-next-build" class="glass-button">현재 버전·다음 빌드 채우기</button><button type="button" id="dev-show-update" class="glass-button">업데이트 감지 시험</button><button type="button" id="dev-force-update" class="glass-button">강제 업데이트 시험</button><button type="button" id="dev-update-expire" class="glass-button" disabled>남은 시간 건너뛰기</button><button type="button" id="dev-hide-update" class="glass-button">시험 취소</button></div>
-                                <label class="block text-sm space-y-1">적용 화면의 캐시 상태<select id="dev-update-cache-state" class="glass-input w-full"><option value="cache">캐시 있음 · 패키지 업데이트</option><option value="empty">캐시 없음 · 3초 준비</option></select></label>
-                                <div class="flex flex-wrap gap-2"><button type="button" id="dev-preview-cached-update" class="glass-button">캐시 있는 업데이트 화면 시험</button><button type="button" id="dev-preview-empty-update" class="glass-button">캐시 없는 업데이트 화면 시험</button></div>
-                                <p class="text-xs text-white/60">버전 비교·알림·카운트다운 뒤 전용 검은 화면의 적용 흐름을 확인합니다. 완료하면 자동으로 돌아옵니다.</p>
-                                <p id="dev-update-status" class="text-xs text-white/60" aria-live="polite">시뮬레이션 대기 중입니다.</p>
-                                <p id="dev-update-countdown" class="developer-diagnostics-output" hidden></p>
-                            </section>
-                            <section class="glass-section p-4 space-y-3" id="dev-fullscreen-host-tests">
-                                <h5 class="font-semibold">파티션 A·파티션 B·파티션 C 업데이트·정리 시뮬레이션</h5>
-                                <label class="block text-sm space-y-1">시험 상황<select id="dev-host-test-case" class="glass-input w-full"><option value="keep">파티션 A → 파티션 C → 파티션 B 교체·전체화면 유지</option><option value="inspect">준비된 파티션 B의 정지 상태 2초 확인·자동 적용</option><option value="failure">파티션 B 준비 실패 → 이전 파티션 A로 자동 복귀</option><option value="exit-during">업데이트 도중 전체화면 자동 해제</option><option value="block">중복 업데이트 요청 차단·5초 안내</option><option value="close">별도 시험 창 닫기·정리</option></select></label>
-                                <label class="block text-sm space-y-1">모의 캐시 상태<select id="dev-host-test-cache" class="glass-input w-full"><option value="cache">캐시 있음</option><option value="empty">캐시 없음 · 3초 준비</option></select></label>
-                                <div class="flex flex-wrap gap-2"><button type="button" id="dev-run-host-test" class="glass-button">시험 시작</button><button type="button" id="dev-inspect-host" class="glass-button">현재 정지 상태 확인</button></div>
-                                <p class="text-xs text-white/60">교체 후 다시 시험해 연속 업데이트를 확인할 수 있습니다. Esc 또는 전체화면 버튼으로 진입·해제를 확인하세요. 창 닫기는 별도 시험 창만 종료합니다.</p>
-                                <pre id="dev-host-test-status" class="developer-diagnostics-output" aria-live="polite">시험 대기 중입니다.</pre>
-                            </section>
-                            <section class="glass-section p-4 space-y-3" id="dev-kernel-tests"><h5 class="font-semibold">무결성·커널 시험</h5><label class="block text-sm space-y-1">시험 상황<select id="dev-kernel-test-case" class="glass-input w-full"><option value="startup">3초 시작 화면·F8 복구 진입 시험</option><option value="recovery">커널 복구 모드 진입 시험</option><option value="success">시작 무결성 검사 다시 실행</option><option value="failure">무결성 실패·블랙아웃·강제 초기화 화면</option><option value="different-release">다른 버전 배포본 비교 제외</option><option value="kernel">커널 심리스 교체·전체화면 유지</option><option value="kernel-failure">손상된 커널 교체 차단</option></select></label><button type="button" id="dev-run-kernel-test" class="glass-button">시험 시작</button><p class="text-xs text-white/60">실패 시험 후 강제 초기화를 선택하면 저장된 앱 데이터가 전체 초기화됩니다.</p><pre id="dev-kernel-test-status" class="developer-diagnostics-output" aria-live="polite">시험 대기 중입니다.</pre></section>
-                            <section class="glass-section p-4 space-y-3" id="dev-runtime-diagnostics">
+                        <div id="developer-options-view" class="settings-view hidden developer-workspace" data-dev-active="diagnostics">
+<h4>개발자 옵션</h4><div class="developer-session glass-section"><div><h5>시험 세션</h5><p id="dev-session-status" role="status" aria-live="polite">적용 중인 시뮬레이션 없음</p><p class="developer-help">시험 값은 현재 페이지에서만 적용됩니다. 복원해도 수집한 진단 기록은 유지됩니다.</p></div><div class="developer-session-actions"><button type="button" id="dev-clear-all" class="glass-button">시뮬레이션 모두 복원</button><button type="button" id="dev-disable-options" class="glass-button">개발자 옵션 잠그기</button></div></div>
+<div class="developer-tabs" role="tablist" aria-label="개발자 도구 분류"><button type="button" class="glass-button developer-tab" id="dev-tab-diagnostics" data-dev-tab="diagnostics" role="tab" aria-controls="dev-panel-diagnostics" aria-selected="true" tabindex="0">진단</button><button type="button" class="glass-button developer-tab" id="dev-tab-weather" data-dev-tab="weather" role="tab" aria-controls="dev-panel-weather" aria-selected="false" tabindex="-1">날씨·시계</button><button type="button" class="glass-button developer-tab" id="dev-tab-content" data-dev-tab="content" role="tab" aria-controls="dev-panel-content" aria-selected="false" tabindex="-1">콘텐츠</button><button type="button" class="glass-button developer-tab" id="dev-tab-updates" data-dev-tab="updates" role="tab" aria-controls="dev-panel-updates" aria-selected="false" tabindex="-1">업데이트·복구</button></div>
+<div id="dev-panel-diagnostics" class="developer-panel" role="tabpanel" tabindex="0" aria-labelledby="dev-tab-diagnostics">
+<section class="glass-section p-4 space-y-3" id="dev-runtime-diagnostics">
+
                                 <h5 class="font-semibold">API 원본·실행 로그·성능</h5>
+
                                 <div class="developer-record-options text-sm"><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-api-recording"><span class="glass-checkbox-box"></span><span>API 원본 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-log-recording"><span class="glass-checkbox-box"></span><span>실행 로그 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-longtask-recording"><span class="glass-checkbox-box"></span><span>긴 작업 상세 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-performance-enabled"><span class="glass-checkbox-box"></span><span>FPS·성능 측정</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-performance-overlay"><span class="glass-checkbox-box"></span><span>화면에 성능 표시</span></label></div>
+
                                 <p class="text-xs text-white/60">기록을 켠 이후 데이터부터 수집합니다. API는 응답당 최대 64KB·최근 20개, 로그는 항목당 최대 16,384자·최근 100개, 긴 작업·긴 프레임은 최근 200개, 성능 표본은 최근 120개를 보관합니다. 표시 갱신은 초당 1회이며 숨긴 화면은 다시 그리지 않습니다.</p>
+
                                 <pre id="dev-runtime-metrics" class="developer-diagnostics-output">성능 측정이 꺼져 있습니다.</pre>
+
                                 <div class="developer-record-toolbar"><div role="tablist" aria-label="진단 기록 종류" class="developer-record-tabs"><button type="button" role="tab" id="dev-record-log" data-diagnostics-kind="log" aria-selected="true" aria-controls="dev-diagnostics-records" class="glass-button">실행 로그</button><button type="button" role="tab" id="dev-record-api" data-diagnostics-kind="api" aria-selected="false" aria-controls="dev-diagnostics-records" class="glass-button">API 원본</button><button type="button" role="tab" id="dev-record-task" data-diagnostics-kind="task" aria-selected="false" aria-controls="dev-diagnostics-records" class="glass-button">긴 작업</button></div><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-diagnostics-follow" checked><span class="glass-checkbox-box"></span><span>새 기록 따라가기</span></label></div>
+
                                 <div id="dev-diagnostics-records" class="developer-record-list" role="tabpanel" tabindex="0" aria-labelledby="dev-record-log"><p class="diagnostics-empty">기록할 항목을 켜면 시간순으로 표시됩니다.</p></div>
+
                                 <p class="text-xs text-white/60">긴 작업은 50ms를 넘는 실행을 기록합니다. 브라우저가 제공한 프레임·스크립트 위치를 표시하며, 직전 입력과 화면 상태는 참고 정보입니다. 긴 작업과 같은 시점의 긴 프레임이 각각 기록될 수 있습니다.</p>
+
                                 <p id="dev-longtask-status" class="text-xs text-white/60"></p>
+
                                 <div class="flex flex-wrap gap-2"><button type="button" id="dev-diagnostics-export" class="glass-button">전체 기록 텍스트로 저장</button><button type="button" id="dev-diagnostics-clear" class="glass-button">기록 지우기</button></div>
+
                                 <p id="dev-diagnostics-export-status" class="text-xs text-white/60" role="status" aria-live="polite">현재 보관 중인 API 원본·로그·긴 작업·성능 표본 전체를 UTF-8 텍스트로 저장합니다. 한도로 생략된 데이터는 파일에 표시됩니다.</p>
+
                                 <p id="dev-diagnostics-status" class="text-xs text-white/60" aria-live="polite">개발자 옵션을 활성화한 동안만 사용할 수 있습니다.</p>
+
                             </section>
-                            <section class="glass-section p-4 space-y-3">
-                                <h5 class="font-semibold">방송·교시·급식 알림 미리보기</h5>
-                                <div class="flex flex-wrap items-end gap-2"><label class="min-w-[220px] flex-1 text-sm space-y-1">방송 또는 알림<select id="dev-broadcast-select" data-native-select class="glass-input w-full"><option value="">방송·알림 선택</option></select></label><button type="button" id="dev-preview-broadcast" class="glass-button">하단 pill 미리보기</button><button type="button" id="dev-stop-broadcast-preview" class="glass-button" disabled>미리보기 종료</button></div>
-                                <p id="dev-broadcast-status" class="text-xs text-white/60" aria-live="polite">저장된 방송, 교시 또는 급식 알림을 하단 pill로 미리봅니다.</p>
+<section id="dev-integration-status" class="glass-section p-4 space-y-3">
+
+                                <h5 class="font-semibold">실제 데이터 연동 상태</h5>
+
+                                <h6 class="font-semibold text-sm">날씨·강수</h6>
+
+                                <p id="weather-detail" class="text-sm text-white/70" role="status" aria-live="polite"></p>
+
+                                    <p id="weather-precipitation-source" class="text-sm text-white/70" role="status" aria-live="polite"></p>
+
+                                    <p class="text-xs text-white/50">기본 위치: 수성구 만촌동. 기상청 레이더는 약 20분 전 자료를 10분 간격으로 확인합니다. 최신 유효 자료가 있을 때만 강수 강도를 보완하며, 비·눈 구분과 기온·구름·바람은 기존 날씨 자료를 사용합니다.</p>
+
+                                <p id="sun-times" class="text-sm text-white/70">일출 --:-- · 일몰 --:--</p>
+
+                                <p class="text-xs text-white/60">레이더관측자료 조회서비스의 1km 전국 거리 가중 합성 강수 강도(mm/h). 레이더 추정 자료이며 지상 우량계의 누적 강수량과 다릅니다. 해당 격자가 결측이면 3km 이내 가장 가까운 유효 격자를 사용하고, 45분이 지난 자료는 사용하지 않습니다.</p>
+
+                                <h6 class="font-semibold text-sm">화면 표시</h6>
+
+                                <p id="transit-display-hint" class="text-xs text-white/60">13:15 전에는 급식, 이후에는 대중교통 정보를 표시합니다.</p>
+
+                                <p class="text-xs text-white/60">날씨 메인 화면에 적용됩니다. 저사양 모드와 투명도 줄이기 사용 시 효과를 줄여 표시합니다.</p>
+
+                            <h6 class="font-semibold text-sm">대기질·교통 연결 상태</h6><label class="block text-sm space-y-1">연결 아이콘 시험<select id="dev-service-preset" class="glass-input w-full"><option value="actual">실제 상태</option><option value="4">Wi-Fi · API 4개</option><option value="2">Wi-Fi · API 2개</option><option value="0">Wi-Fi · API 0개</option><option value="offline">오프라인</option><option value="ethernet">유선 연결 · API 4개</option><option value="unknown">연결 종류 확인 불가</option></select></label><pre id="dev-connection-status" class="developer-diagnostics-output" aria-live="polite">상태 읽기를 누르면 현재 연결·자료 시각을 확인합니다.</pre><button type="button" id="dev-refresh-service-status" class="glass-button">현재 상태 읽기</button></section>
+<!-- weather-diagnostics-card-start -->
+<section id="dev-render-diagnostics" class="glass-section p-4 space-y-3">
+
+                                <h5 class="font-semibold">구름·강수 렌더링 진단</h5>
+
+                                <label class="glass-checkbox-label"><input id="dev-weather-diagnostics-toggle" type="checkbox" class="glass-checkbox-input"><span class="glass-checkbox-box"></span><span>구름·강수 진단 표시</span></label>
+
+                                <p class="text-xs text-white/60">구름 수·유입 위치, 강수 준비 시간, 색상 전환, 작업 스레드 상태와 프레임 처리 시간을 확인합니다. 설정을 닫으면 화면 왼쪽 아래에 표시됩니다. 끄면 데이터 수집도 중지됩니다.</p>
+
+                                <pre id="dev-weather-diagnostics-output" class="weather-diagnostics-data">진단 표시가 꺼져 있습니다.</pre>
+
                             </section>
-                            <section class="glass-section p-4 space-y-3">
-                                <h5 class="font-semibold">긴급 재난 문자</h5>
-                                <label class="block text-sm space-y-1">가상 재난 문자<textarea id="dev-disaster-message" class="glass-input w-full min-h-20">[훈련] 대구광역시 수성구 재난 문자 자동 표시 테스트입니다.</textarea></label>
-                                <div class="flex flex-wrap gap-2"><button type="button" id="dev-show-disaster" class="glass-button">가상 문자 띄우기</button><button type="button" id="dev-fetch-disaster" class="glass-button">실제 API 즉시 조회</button></div>
-                                <p id="dev-disaster-status" class="text-xs text-white/60" aria-live="polite">대구광역시 수성구 재난 문자를 5분마다 조회합니다.</p>
-                            </section>
-                            <section class="glass-section p-4 space-y-3">
+<!-- weather-diagnostics-card-end -->
+<details id="dev-visual-references" class="glass-section p-4 space-y-3">
+
+                                <summary class="font-semibold cursor-pointer">시각화 참고 자료</summary>
+
+                                <div class="legal-source"><strong>구름·안개 시각화 참고</strong><p>WMO 국제구름도감, NOAA, Met Office, 미국 NWS의 형태·발생 조건을 참고한 시각적 추정 표현입니다. 날씨 API의 구름량·강수·습도·시정 등을 사용하며 실제 구름 종류를 관측·분류한 결과는 아닙니다. 참고 사진은 앱에 포함하지 않습니다.</p><div class="legal-links"><a href="https://cloudatlas.wmo.int/en/cloud-classification-summary.html" target="_blank" rel="noopener noreferrer">WMO 국제구름도감</a><a href="https://www.noaa.gov/jetstream/clouds/ten-basic-clouds" target="_blank" rel="noopener noreferrer">NOAA 구름 분류</a><a href="https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/fog" target="_blank" rel="noopener noreferrer">Met Office 안개</a><a href="https://www.weather.gov/lmk/fog_tutorial" target="_blank" rel="noopener noreferrer">NWS 안개 형성</a><a href="https://weather.metoffice.gov.uk/guides/observations/how-we-measure-visibility" target="_blank" rel="noopener noreferrer">Met Office 시정 측정</a></div></div>
+
+                                <div class="legal-source"><strong>유리 위 물방울 참고 자료</strong><p>부분 젖음·접촉각 이력·합체 및 미끄러짐을 참고한 절차적 시각화이며, 유리 표면의 실제 물성 측정이나 정밀 유체 시뮬레이션은 아닙니다. 참고 사진은 배포하지 않습니다.</p><div class="legal-links"><a href="https://web.mit.edu/nnf/education/wettability/wetting.html" target="_blank" rel="noopener noreferrer">MIT 젖음과 접촉각</a><a href="https://www.mpip-mainz.mpg.de/59748/PM2017-17" target="_blank" rel="noopener noreferrer">Max Planck 미끄러짐</a><a href="https://www.aps.anl.gov/APS-Science-Highlight/2008-04-24/how-two-drops-become-one" target="_blank" rel="noopener noreferrer">Argonne 물방울 합체</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2717581/" target="_blank" rel="noopener noreferrer">합체 연결부·접촉선 연구</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4759530/" target="_blank" rel="noopener noreferrer">접촉폭·고정력 연구</a><a href="https://openstax.org/books/college-physics/pages/25-3-the-law-of-refraction" target="_blank" rel="noopener noreferrer">물의 굴절률·Snell 법칙</a></div></div>
+
+                            </details>
+</div>
+<div id="dev-panel-weather" class="developer-panel" role="tabpanel" tabindex="0" aria-labelledby="dev-tab-weather" hidden>
+<section id="dev-clock-tests" class="glass-section p-4 space-y-3">
+
                                 <h5 class="font-semibold">시계·시간대</h5>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="text-sm space-y-1">시뮬레이션 날짜와 시각<input id="dev-clock-value" type="datetime-local" class="glass-input w-full"></label><label class="text-sm space-y-1">표시 시간대<select id="dev-timezone" class="glass-input w-full"><option value="Asia/Seoul">서울 (Asia/Seoul)</option><option value="UTC">UTC</option><option value="America/Los_Angeles">로스앤젤레스</option><option value="Europe/London">런던</option><option value="Asia/Tokyo">도쿄</option></select></label></div>
+
+                                <label class="block text-sm space-y-1">전환 시험 프리셋<select id="dev-clock-preset" class="glass-input w-full"><option value="custom">직접 입력</option><option value="seconds">초 변경 직전</option><option value="minutes">분 변경 직전</option><option value="hours">시 변경 직전</option><option value="day">자정·날짜 변경 직전</option><option value="year">연말·연도 변경 직전</option></select></label><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="text-sm space-y-1">시뮬레이션 날짜와 시각<input id="dev-clock-value" type="datetime-local" step="1" class="glass-input w-full"></label><label class="text-sm space-y-1">표시 시간대<select id="dev-timezone" class="glass-input w-full"><option value="Asia/Seoul">서울 (Asia/Seoul)</option><option value="UTC">UTC</option><option value="America/Los_Angeles">로스앤젤레스</option><option value="Europe/London">런던</option><option value="Asia/Tokyo">도쿄</option></select></label></div>
+
                                 <div class="flex flex-wrap gap-2"><button type="button" id="dev-apply-clock" class="glass-button">시계에 적용</button><button type="button" id="dev-clear-clock" class="glass-button">현재 시각으로 복원</button></div><p id="dev-clock-status" class="text-xs text-white/60" aria-live="polite">날씨 배경의 시간대 계산에도 반영됩니다.</p>
+
                             </section>
-                            <section class="glass-section p-4 space-y-3">
-                                <h5 class="font-semibold">날씨 API 응답</h5>
-                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3"><label class="text-sm space-y-1">기온 °C<input id="dev-weather-temp" type="number" class="glass-input w-full" value="22"></label><label class="text-sm space-y-1">체감온도 °C<input id="dev-weather-feels" type="number" class="glass-input w-full" value="24"></label><label class="text-sm space-y-1">습도 %<input id="dev-weather-humidity" type="number" min="0" max="100" class="glass-input w-full" value="65"></label><label class="text-sm space-y-1">풍속 m/s<input id="dev-weather-wind" type="number" min="0" class="glass-input w-full" value="2.4"></label></div>
-                                <label class="block text-sm space-y-1">날씨 설명<input id="dev-weather-description" class="glass-input w-full" value="구름 조금"></label><div class="flex flex-wrap gap-2"><button type="button" id="dev-apply-weather" class="glass-button">가상 날씨 적용</button><button type="button" id="dev-weather-empty" class="glass-button">데이터 없음</button><button type="button" id="dev-weather-error" class="glass-button">API 오류</button><button type="button" id="dev-clear-weather" class="glass-button">실제 API로 복원</button></div><p id="dev-weather-status" class="text-xs text-white/60" aria-live="polite">실시간 날씨 카드 응답을 대체합니다.</p>
-                            </section>
-                            <section class="glass-section p-4 space-y-3">
-                                <h5 class="font-semibold">급식 API 응답</h5>
-                                <label class="block text-sm space-y-1">점심 메뉴 (한 줄에 하나씩)<textarea id="dev-meal-items" class="glass-input w-full min-h-24" placeholder="현미밥&#10;미역국&#10;불고기"></textarea></label>
-                                <label class="block text-sm space-y-1">저녁 메뉴 (있는 날에 입력)<textarea id="dev-meal-dinner-items" class="glass-input w-full min-h-20" placeholder="석식 메뉴"></textarea></label>
-                                <div class="flex flex-wrap items-end gap-2"><label class="text-sm space-y-1">점심 칼로리<input id="dev-meal-calories" class="glass-input w-full" value="742.5"></label><label class="text-sm space-y-1">저녁 칼로리<input id="dev-meal-dinner-calories" class="glass-input w-full" value=""></label><label class="text-sm space-y-1">응답 상태<select id="dev-meal-mode" class="glass-input w-full"><option value="success">정상 메뉴</option><option value="empty">급식 없음</option><option value="error">API 오류</option></select></label><button type="button" id="dev-apply-meal" class="glass-button">가상 급식 적용</button><button type="button" id="dev-clear-meal" class="glass-button">실제 API로 복원</button></div><p id="dev-meal-status" class="text-xs text-white/60" aria-live="polite">점심과 저녁 응답을 나눠 급식 화면과 심플 급식 위젯에 적용합니다.</p>
-                            </section>
-                            <section class="glass-section p-4 space-y-3">
-                                <h5 class="font-semibold">학사 일정 API 응답</h5><label class="block text-sm space-y-1">일정 JSON<textarea id="dev-schedule-json" class="glass-input w-full min-h-32 font-mono text-xs">[{"date":"2026.12.24","endDate":null,"event":"개발자 테스트 일정","dday":false},{"date":"2026.12.31","endDate":null,"event":"테스트 D-Day","dday":true}]</textarea></label><div class="flex flex-wrap gap-2"><button type="button" id="dev-apply-schedules" class="glass-button">가상 일정 적용</button><button type="button" id="dev-clear-schedules" class="glass-button">실제 API로 복원</button></div><p id="dev-schedule-status" class="text-xs text-white/60" aria-live="polite">date, event, 선택 항목 endDate와 dday를 사용합니다.</p>
-                            </section>
-                            <section class="glass-section p-4 space-y-3">
+<section id="dev-scene-tests" class="glass-section p-4 space-y-3">
+
                                 <h5 class="font-semibold">날씨 배경</h5><div class="grid grid-cols-2 sm:grid-cols-3 gap-3"><label class="text-sm space-y-1">시간대<select id="dev-scene-time" class="glass-input w-full"><option value="dawn">새벽</option><option value="sunrise">일출</option><option value="day" selected>낮</option><option value="sunset">일몰</option><option value="night">밤</option></select></label><label class="text-sm space-y-1">강수<select id="dev-scene-kind" class="glass-input w-full"><option value="none">맑음</option><option value="rain">비</option><option value="snow">눈</option></select></label><label class="text-sm space-y-1">전체 구름량 %<input id="dev-scene-cloud" type="number" min="0" max="100" class="glass-input w-full" value="55"></label><label class="text-sm space-y-1">상층 구름량 %<input id="dev-scene-cloud-high" type="number" min="0" max="100" step="1" class="glass-input w-full" value="55"></label><label class="text-sm space-y-1">중층 구름량 %<input id="dev-scene-cloud-mid" type="number" min="0" max="100" step="1" class="glass-input w-full" value="55"></label><label class="text-sm space-y-1">하층 구름량 %<input id="dev-scene-cloud-low" type="number" min="0" max="100" step="1" class="glass-input w-full" value="55"></label><label class="text-sm space-y-1">강수 세기 %<input id="dev-scene-amount" type="number" min="0" max="100" class="glass-input w-full" value="50"></label><label class="text-sm space-y-1">풍속 km/h<input id="dev-scene-wind-speed" type="number" min="0" max="400" class="glass-input w-full" value="8"></label><label class="text-sm space-y-1">풍향 °<input id="dev-scene-wind-direction" type="number" min="0" max="359" class="glass-input w-full" value="240"></label></div>
+
                                 <div class="space-y-3 mt-3">
+
                                     <label class="block text-sm space-y-1">날씨 API 시뮬레이션 프리셋<select id="dev-scene-preset" class="glass-input w-full"><option value="custom">직접 조절</option><option value="clear">맑음 · 구름 0%</option><option value="high">상층 구름만</option><option value="mid">중층 구름만</option><option value="low">하층 구름만</option><option value="layered">층별 구름 혼합</option><option value="fog">짙은 안개 · 낮은 시정</option><option value="overcast">흐림 · 옅은 안개</option><option value="drizzle">약한 이슬비</option><option value="shower">강한 소나기·돌풍</option><option value="dry-snow">차갑고 작은 눈</option><option value="wet-snow">습하고 큰 눈</option><optgroup label="유리창 물방울"><option value="glass-beads">작은 물방울 · 약한 비</option><option value="glass-merge">물방울 합체 · 보통 비</option><option value="glass-flow">커진 방울과 물길 · 강한 비</option><option value="glass-night">야간 비 · 유리 반사</option></optgroup><optgroup label="시정·안개·눈 비교"><option value="cold-dry">차갑고 건조함 · 안개 없음</option><option value="radiation-fog">맑은 밤 · 포화 안개</option><option value="humid-clear">따뜻하고 습함 · 옅은 대기</option><option value="snow-blowing">강풍 속 눈 · 낮은 시정</option></optgroup><optgroup label="대표 구름 형태"><option value="shape-cirrus">권운 · 가는 섬유</option><option value="shape-cirrocumulus">권적운 · 작은 물결</option><option value="shape-cirrostratus">권층운 · 얇은 장막</option><option value="shape-altocumulus">고적운 · 구름 조각</option><option value="shape-altostratus">고층운 · 넓은 층</option><option value="shape-stratocumulus">층적운 · 이어진 덩어리</option><option value="shape-stratus">층운 · 낮은 층</option><option value="shape-cumulus">적운 · 둥근 덩어리</option><option value="shape-cumulonimbus">적란운 · 발달한 모루</option></optgroup><option value="lightning-rain">번개 · 강한 비</option><option value="lightning-snow">번개 · 강한 눈</option></select></label>
+
                                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+
                                         <label class="text-sm space-y-1">상층 구름 형태<select id="dev-scene-cloud-high-type" class="glass-input w-full"><option value="auto">자동 · 날씨에 맞춤</option><option value="cirrus">권운 Ci · 가는 섬유</option><option value="cirrocumulus">권적운 Cc · 작은 물결</option><option value="cirrostratus">권층운 Cs · 얇은 장막</option></select></label>
+
                                         <label class="text-sm space-y-1">중층 구름 형태<select id="dev-scene-cloud-mid-type" class="glass-input w-full"><option value="auto">자동 · 날씨에 맞춤</option><option value="altocumulus">고적운 Ac · 구름 조각</option><option value="altostratus">고층운 As · 넓은 층</option><option value="nimbostratus">난층운 Ns · 강수층</option></select></label>
+
                                         <label class="text-sm space-y-1">하층·발달 구름 형태<select id="dev-scene-cloud-low-type" class="glass-input w-full"><option value="auto">자동 · 날씨에 맞춤</option><option value="cumulus">적운 Cu · 둥근 덩어리</option><option value="congestus">웅대적운 · 솟은 탑</option><option value="stratocumulus">층적운 Sc · 이어진 덩어리</option><option value="stratus">층운 St · 낮고 평평한 층</option><option value="nimbostratus">난층운 Ns · 강수층</option><option value="cumulonimbus">적란운 Cb · 모루와 탑</option></select></label>
+
                                         <label class="text-sm space-y-1">안개 모드<select id="dev-scene-fog-mode" class="glass-input w-full"><option value="auto">자동 · 날씨에 맞춤</option><option value="off">끄기 · 서서히 걷힘</option><option value="manual">수동 농도</option></select></label>
+
                                         <label class="text-sm space-y-1">수동 안개 농도 %<input id="dev-scene-fog-density" type="number" min="0" max="92" step="1" class="glass-input w-full" value="50" disabled></label>
+
                                         <label class="text-sm space-y-1">안개 전환 시간 · 초<input id="dev-scene-fog-transition" type="number" min="0" max="30" step=".5" class="glass-input w-full" value="0"></label>
+
                                         <label class="text-sm space-y-1">시정 · m<input id="dev-scene-visibility" type="number" min="0" max="100000" step="100" class="glass-input w-full" value="10000"></label>
+
                                         <label class="text-sm space-y-1">이슬점 · °C<input id="dev-scene-dew-point" type="number" min="-80" max="60" step=".1" class="glass-input w-full" value="4"></label>
+
                                     </div>
+
                                     <label class="flex items-center gap-2 text-sm"><input id="dev-scene-use-visibility" type="checkbox" checked>시정값 우선 사용 · 해제하면 강수·습도로 보조 계산</label>
+
                                     <label class="flex items-center gap-2 text-sm"><input id="dev-scene-window-rain" type="checkbox" checked>유리창 물방울 · 합체와 흘러내림</label>
+
                                     <p class="text-xs text-white/60">구름 형태는 해당 층의 구름량이 있을 때 보입니다. 자동 안개는 기온과 이슬점 차이·습도·바람을 반영하며, 시정에 따라 먼 지형부터 대비가 낮아집니다. 시정값이 있으면 강수 감쇠를 중복 합산하지 않습니다. 시정이 없을 때 비·눈 강도 등으로 계산한 값은 시각화용 추정이며 관측 시정이 아닙니다. 흐림만으로 짙은 안개가 생기지 않습니다. 전환 시간 0은 기본값(등장 6.5초·걷힘 10초)입니다. 값이 작을수록 빠르게 반응하며 적용 후에도 서서히 바뀝니다.</p>
+
                                     <label class="flex items-center gap-2 text-sm"><input id="dev-scene-use-api" type="checkbox">API 강수값으로 입자 계산</label>
+
                                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+
                                         <label class="text-sm space-y-1">비 mm/h<input id="dev-scene-rain-rate" type="number" min="0" max="200" step=".05" class="glass-input w-full" value="2"></label><label class="text-sm space-y-1">소나기 mm/h<input id="dev-scene-showers-rate" type="number" min="0" max="200" step=".05" class="glass-input w-full" value="0"></label><label class="text-sm space-y-1">눈 cm/h<input id="dev-scene-snow-rate" type="number" min="0" max="100" step=".05" class="glass-input w-full" value="0"></label><label class="text-sm space-y-1">기온 °C<input id="dev-scene-temperature" type="number" min="-60" max="60" step=".5" class="glass-input w-full" value="8"></label><label class="text-sm space-y-1">습도 %<input id="dev-scene-humidity" type="number" min="0" max="100" step="1" class="glass-input w-full" value="80"></label><label class="text-sm space-y-1">돌풍 km/h<input id="dev-scene-gust" type="number" min="0" max="400" step="1" class="glass-input w-full" value="16"></label>
+
                                         <label class="text-sm space-y-1">강수 코드<select id="dev-scene-code" class="glass-input w-full"><option value="-1">선택한 비·눈에 맞춤</option><option value="3">3 · 흐림</option><option value="45">45 · 안개</option><option value="48">48 · 착빙 안개</option><option value="51">51 · 이슬비</option><option value="61">61 · 약한 비</option><option value="63">63 · 비</option><option value="65">65 · 강한 비</option><option value="81">81 · 소나기</option><option value="82">82 · 강한 소나기</option><option value="71">71 · 약한 눈</option><option value="73">73 · 눈</option><option value="75">75 · 강한 눈</option><option value="85">85 · 눈 소나기</option><option value="86">86 · 강한 눈 소나기</option><option value="95">95 · 뇌우</option></select></label>
+
                                     </div>
+
                                     <p class="text-xs text-white/60">API 강수값 사용 시 비·소나기·눈의 시간당 양으로 강도를 계산합니다. 해제하면 강수 세기 %를 사용합니다. 프리셋 선택 후 날씨 배경 적용을 누르고 설정을 닫으세요. 유리창 프리셋은 20~40초 정도 유지하면 합체와 물길 차이가 드러납니다. 수치는 특징 비교용 가상 API 응답입니다.</p>
+
                                 </div>
+
                                 <div class="space-y-3 mt-3">
+
                                     <h6 class="font-semibold">번개 시뮬레이션</h6>
+
                                     <label class="flex items-center gap-2 text-sm"><input id="dev-lightning-auto" type="checkbox" checked>날씨 시뮬레이션에서 번개 자동 발생</label>
+
                                     <button type="button" id="dev-lightning-once" class="glass-button">설정 닫고 번개 1회 재생</button>
+
                                     <p id="dev-lightning-status" class="text-xs text-white/60" aria-live="polite">시험 프리셋의 번개 · 강한 비/눈을 적용하고 설정을 닫으면 자동 발생을 확인할 수 있습니다. 1회 재생은 강수량과 관계없이 12가지 모양을 순환하며 보여줍니다.</p>
+
                                     <p class="text-xs text-white/60">자동 발생 기준: 비 7.5 mm/h 이상, 눈 2 cm/h 이상, API 강수값 미사용 시 강수 세기 70% 이상. 기기의 동작 줄이기 설정에서는 재생하지 않습니다.</p>
+
                                 </div><div class="flex flex-wrap gap-2"><button type="button" id="dev-apply-scene" class="glass-button">날씨 배경 적용</button><button type="button" id="dev-clear-scene" class="glass-button">날씨 배경 복원</button></div><p id="dev-scene-status" class="text-xs text-white/60" aria-live="polite">시뮬레이션 값은 날씨 테마에서 보이며 실제 날씨 설정은 변경하지 않습니다.</p>
+
                             </section>
-                            <div class="flex flex-wrap justify-between gap-2"><button type="button" id="dev-clear-all" class="glass-button">모든 시뮬레이션 초기화</button><button type="button" id="dev-disable-options" class="glass-button">개발자 옵션 잠그기</button></div>
-                        </div>
+<section id="dev-weather-response-tests" class="glass-section p-4 space-y-3">
+
+                                <h5 class="font-semibold">날씨 카드 응답</h5><p class="developer-help">날씨 카드의 응답·결측·오류를 시험합니다. 배경의 구름·강수·안개는 배경 시뮬레이션에서 조절합니다.</p>
+
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3"><label class="text-sm space-y-1">기온 °C<input id="dev-weather-temp" type="number" class="glass-input w-full" value="22"></label><label class="text-sm space-y-1">체감온도 °C<input id="dev-weather-feels" type="number" class="glass-input w-full" value="24"></label><label class="text-sm space-y-1">습도 %<input id="dev-weather-humidity" type="number" min="0" max="100" class="glass-input w-full" value="65"></label><label class="text-sm space-y-1">풍속 m/s<input id="dev-weather-wind" type="number" min="0" class="glass-input w-full" value="2.4"></label></div>
+
+                                <label class="block text-sm space-y-1">날씨 설명<input id="dev-weather-description" class="glass-input w-full" value="구름 조금"></label><div class="flex flex-wrap gap-2"><button type="button" id="dev-apply-weather" class="glass-button">가상 날씨 적용</button><button type="button" id="dev-weather-empty" class="glass-button">데이터 없음</button><button type="button" id="dev-weather-error" class="glass-button">API 오류</button><button type="button" id="dev-clear-weather" class="glass-button">실제 API로 복원</button></div><p id="dev-weather-status" class="text-xs text-white/60" aria-live="polite">실시간 날씨 카드 응답을 대체합니다.</p>
+
+                            </section>
+</div>
+<div id="dev-panel-content" class="developer-panel" role="tabpanel" tabindex="0" aria-labelledby="dev-tab-content" hidden>
+<section id="dev-notification-tests" class="glass-section p-4 space-y-3"><h5 class="font-semibold">중앙 팝업 알림</h5><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="text-sm space-y-1">시험 상황<select id="dev-notification-scenario" class="glass-input w-full"><option value="single">일반 알림</option><option value="burst">연속 알림 3개</option><option value="interrupt">접히는 중 새 알림</option><option value="unread">미확인 알림·주황불</option></select></label><label class="text-sm space-y-1">표시 시간<select id="dev-notification-duration" class="glass-input w-full"><option value="3">3초</option><option value="8">8초</option></select></label></div><label class="block text-sm space-y-1">제목<input id="dev-notification-title" class="glass-input w-full" maxlength="80" value="중앙 알림"></label><label class="block text-sm space-y-1">내용<textarea id="dev-notification-message" class="glass-input w-full min-h-20" maxlength="500">배경 굴절과 색수차, 접힘 동작을 확인하세요.</textarea></label><div class="flex flex-wrap gap-2"><button type="button" id="dev-notification-run" class="glass-button">알림 시험</button><button type="button" id="dev-notification-clear" class="glass-button">시험 알림 정리</button></div><p id="dev-notification-status" class="developer-help" role="status" aria-live="polite">현재 화면의 중앙 팝업으로 표시합니다. 시험 정리는 시험 알림만 제거합니다.</p></section>
+<section id="dev-broadcast-tests" class="glass-section p-4 space-y-3">
+
+                                <h5 class="font-semibold">방송·교시·급식 알림 미리보기</h5>
+
+                                <div class="flex flex-wrap items-end gap-2"><label class="min-w-[220px] flex-1 text-sm space-y-1">방송 또는 알림<select id="dev-broadcast-select" data-native-select class="glass-input w-full"><option value="">방송·알림 선택</option></select></label><button type="button" id="dev-preview-broadcast" class="glass-button">하단 pill 미리보기</button><button type="button" id="dev-stop-broadcast-preview" class="glass-button" disabled>미리보기 종료</button></div>
+
+                                <p id="dev-broadcast-status" class="text-xs text-white/60" aria-live="polite">저장된 방송, 교시 또는 급식 알림을 하단 pill로 미리봅니다.</p>
+
+                            </section>
+<section id="dev-disaster-tests" class="glass-section p-4 space-y-3">
+
+                                <h5 class="font-semibold">긴급 재난 문자</h5>
+
+                                <label class="block text-sm space-y-1">가상 재난 문자<textarea id="dev-disaster-message" class="glass-input w-full min-h-20">[훈련] 대구광역시 수성구 재난 문자 자동 표시 테스트입니다.</textarea></label>
+
+                                <div class="flex flex-wrap gap-2"><button type="button" id="dev-show-disaster" class="glass-button">가상 문자 띄우기</button><button type="button" id="dev-fetch-disaster" class="glass-button">실제 API 즉시 조회</button></div>
+
+                                <p id="dev-disaster-status" class="text-xs text-white/60" aria-live="polite">대구광역시 수성구 재난 문자를 5분마다 조회합니다.</p>
+
+                            </section>
+<section id="dev-meal-response-tests" class="glass-section p-4 space-y-3">
+
+                                <h5 class="font-semibold">급식 API 응답</h5>
+
+                                <label class="block text-sm space-y-1">점심 메뉴 (한 줄에 하나씩)<textarea id="dev-meal-items" class="glass-input w-full min-h-24" placeholder="현미밥&#10;미역국&#10;불고기"></textarea></label>
+
+                                <label class="block text-sm space-y-1">저녁 메뉴 (있는 날에 입력)<textarea id="dev-meal-dinner-items" class="glass-input w-full min-h-20" placeholder="석식 메뉴"></textarea></label>
+
+                                <div class="flex flex-wrap items-end gap-2"><label class="text-sm space-y-1">점심 칼로리<input id="dev-meal-calories" class="glass-input w-full" value="742.5"></label><label class="text-sm space-y-1">저녁 칼로리<input id="dev-meal-dinner-calories" class="glass-input w-full" value=""></label><label class="text-sm space-y-1">응답 상태<select id="dev-meal-mode" class="glass-input w-full"><option value="success">정상 메뉴</option><option value="empty">급식 없음</option><option value="error">API 오류</option></select></label><button type="button" id="dev-apply-meal" class="glass-button">가상 급식 적용</button><button type="button" id="dev-clear-meal" class="glass-button">실제 API로 복원</button></div><p id="dev-meal-status" class="text-xs text-white/60" aria-live="polite">점심과 저녁 응답을 나눠 급식 화면과 심플 급식 위젯에 적용합니다.</p>
+
+                            </section>
+<section id="dev-schedule-response-tests" class="glass-section p-4 space-y-3">
+
+                                <h5 class="font-semibold">학사 일정 API 응답</h5><label class="block text-sm space-y-1">일정 JSON<textarea id="dev-schedule-json" class="glass-input w-full min-h-32 font-mono text-xs">[{"date":"2026.12.24","endDate":null,"event":"개발자 테스트 일정","dday":false},{"date":"2026.12.31","endDate":null,"event":"테스트 D-Day","dday":true}]</textarea></label><div class="flex flex-wrap gap-2"><button type="button" id="dev-apply-schedules" class="glass-button">가상 일정 적용</button><button type="button" id="dev-clear-schedules" class="glass-button">실제 API로 복원</button></div><p id="dev-schedule-status" class="text-xs text-white/60" aria-live="polite">date, event, 선택 항목 endDate와 dday를 사용합니다.</p>
+
+                            </section>
+</div>
+<div id="dev-panel-updates" class="developer-panel" role="tabpanel" tabindex="0" aria-labelledby="dev-tab-updates" hidden>
+<section id="dev-update-tests" class="glass-section p-4 space-y-3">
+
+                                <h5 class="font-semibold">업데이트·강제 적용 시뮬레이션</h5>
+
+                                <div class="flex flex-wrap gap-3"><label class="flex-1 text-sm space-y-1">가상 최신 버전<input id="dev-update-version" class="glass-input w-full" value="99.0.0"></label><label class="flex-1 text-sm space-y-1">가상 빌드 번호<input id="dev-update-build" class="glass-input w-full" placeholder="비우면 버전만 비교"></label><label class="text-sm space-y-1">강제 적용 대기<select id="dev-update-delay" class="glass-input w-full"><option value="10">10초</option><option value="60">1분</option><option value="600">10분</option></select></label></div>
+
+                                <label class="block text-sm space-y-1">주요 변경점 · 한 줄에 하나, 최대 4개<textarea id="dev-update-highlights" class="glass-input w-full" rows="3">업데이트 버튼 통합
+
+새 버전의 주요 변경점 표시</textarea></label>
+
+                                <div class="flex flex-wrap gap-2"><button type="button" id="dev-update-next-build" class="glass-button">현재 버전·다음 빌드 채우기</button><button type="button" id="dev-show-update" class="glass-button">업데이트 감지 시험</button><button type="button" id="dev-force-update" class="glass-button">강제 업데이트 시험</button><button type="button" id="dev-update-expire" class="glass-button" disabled>남은 시간 건너뛰기</button><button type="button" id="dev-hide-update" class="glass-button">시험 취소</button></div>
+
+                                <label class="block text-sm space-y-1">적용 화면의 캐시 상태<select id="dev-update-cache-state" class="glass-input w-full"><option value="cache">캐시 있음 · 패키지 업데이트</option><option value="empty">캐시 없음 · 3초 준비</option></select></label>
+
+                                <div class="flex flex-wrap gap-2"><button type="button" id="dev-preview-update" class="glass-button">선택한 적용 화면 미리보기</button></div>
+
+                                <p class="text-xs text-white/60">버전 비교·알림·카운트다운 뒤 전용 검은 화면의 적용 흐름을 확인합니다. 완료하면 자동으로 돌아옵니다.</p>
+
+                                <p id="dev-update-status" class="text-xs text-white/60" aria-live="polite">시뮬레이션 대기 중입니다.</p>
+
+                                <p id="dev-update-countdown" class="developer-diagnostics-output" hidden></p>
+
+                            </section>
+<section class="glass-section p-4 space-y-3" id="dev-fullscreen-host-tests">
+
+                                <h5 class="font-semibold">파티션 A·파티션 B·파티션 C 업데이트·정리 시뮬레이션</h5>
+
+                                <label class="block text-sm space-y-1">시험 상황<select id="dev-host-test-case" class="glass-input w-full"><option value="keep">파티션 A → 파티션 C → 파티션 B 교체·전체화면 유지</option><option value="inspect">준비된 파티션 B의 정지 상태 2초 확인·자동 적용</option><option value="failure">파티션 B 준비 실패 → 이전 파티션 A로 자동 복귀</option><option value="exit-during">업데이트 도중 전체화면 자동 해제</option><option value="block">중복 업데이트 요청 차단·5초 안내</option><option value="close">별도 시험 창 닫기·정리</option></select></label>
+
+                                <label class="block text-sm space-y-1">모의 캐시 상태<select id="dev-host-test-cache" class="glass-input w-full"><option value="cache">캐시 있음</option><option value="empty">캐시 없음 · 3초 준비</option></select></label>
+
+                                <div class="flex flex-wrap gap-2"><button type="button" id="dev-run-host-test" class="glass-button">시험 시작</button><button type="button" id="dev-inspect-host" class="glass-button">현재 정지 상태 확인</button></div>
+
+                                <p class="text-xs text-white/60">교체 후 다시 시험해 연속 업데이트를 확인할 수 있습니다. Esc 또는 전체화면 버튼으로 진입·해제를 확인하세요. 창 닫기는 별도 시험 창만 종료합니다.</p>
+
+                                <pre id="dev-host-test-status" class="developer-diagnostics-output" aria-live="polite">시험 대기 중입니다.</pre>
+
+                            </section>
+<section class="glass-section p-4 space-y-3" id="dev-kernel-tests"><h5 class="font-semibold">무결성·커널 시험</h5><label class="block text-sm space-y-1">시험 상황<select id="dev-kernel-test-case" class="glass-input w-full"><option value="startup">3초 시작 화면·F8 복구 진입 시험</option><option value="recovery">커널 복구 모드 진입 시험</option><option value="success">시작 무결성 검사 다시 실행</option><option value="failure">무결성 실패·블랙아웃·강제 초기화 화면</option><option value="different-release">다른 버전 배포본 비교 제외</option><option value="kernel">커널 심리스 교체·전체화면 유지</option><option value="kernel-failure">손상된 커널 교체 차단</option></select></label><button type="button" id="dev-run-kernel-test" class="glass-button">시험 시작</button><p class="text-xs text-white/60">실패 시험 후 강제 초기화를 선택하면 저장된 앱 데이터가 전체 초기화됩니다.</p><pre id="dev-kernel-test-status" class="developer-diagnostics-output" aria-live="polite">시험 대기 중입니다.</pre></section>
+</div>
+</div>
                         
                     </div>
                     
@@ -3152,6 +3311,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             return detectedUpdateRelease;
         }
         function renderUpdateAction(release) {
+            globalThis.window?.ADKServiceStatus?.setUpdateAvailable(Boolean(release));
             const button=document.getElementById('manual-check-update-btn');
             if(button){button.dataset.updateAction=release?'install':'check';if(button.dataset.checking!=='true'){button.textContent=release?'업데이트':'업데이트 확인하기';button.disabled=false;}}
             const panel=document.getElementById('update-release-summary'),list=document.getElementById('update-release-highlights'),empty=document.getElementById('update-release-summary-empty');
@@ -3568,7 +3728,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         let apiSchedules = []; 
         let simpleSchedulePillsDay = '';
         const SCHEDULE_PILL_PEAK=1.08,SCHEDULE_PILL_TRANSITION=2160,SCHEDULE_PILL_HOLD=5000,SCHEDULE_PILL_SLOT=SCHEDULE_PILL_TRANSITION*2+SCHEDULE_PILL_HOLD,SCHEDULE_PILL_GAP=6,SCHEDULE_PILL_SPACE=6;
-        const schedulePillMotion={entries:[],animations:[],driver:null,index:0,offset:0,total:0,viewport:0,track:null,query:null,layoutFrame:0,installed:false,stopped:false};
+        const schedulePillMotion={allItems:[],windowStart:0,entries:[],animations:[],driver:null,index:0,offset:0,total:0,viewport:0,track:null,query:null,layoutFrame:0,installed:false,stopped:false};
         const currentScreenElements = [weatherScreen, mealScreen, scheduleScreen, customTextScreen];
 
         const OPENWEATHER_API_KEY = 'af8f2f48035d25a72c21fb5c4a576d5b';
@@ -3578,6 +3738,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         let developerClockOverride = null, developerTimeZone = 'Asia/Seoul';
         let developerWeatherOverride = null, developerMealOverride = null, developerScheduleOverride = null;
         let developerTapCount = 0, developerLastTapAt = 0, developerOptionsEnabled = false, developerBroadcastPreviewActive = false, developerUpdateSimulationActive = false, developerUpdateStatusBefore = null, developerUpdateNotificationWasVisible = null, developerUpdateTitleBefore = null, developerUpdateHeaderBefore = null;
+        let developerNotificationTimer=null,developerNotificationSequence=0;const developerNotificationIds=new Set();
         let developerUpdateScheduleBefore=null,developerUpdatePhase='',developerUpdateTarget=null,developerRuntimePromise=null;
         window.__dashboardDeveloperOptionsEnabled=()=>developerOptionsEnabled;
         function getDeveloperNow() { return developerClockOverride ? new Date(developerClockOverride.timestamp + Date.now() - developerClockOverride.startedAt) : new Date(); }
@@ -4392,20 +4553,25 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 const q = encodeURIComponent('만촌3동,대구,KR');
                 const geoRes = await fetch(`https://api.openweathermap.org/geo/1.0/direct?q=${q}&limit=1&appid=${OPENWEATHER_API_KEY}`,{signal,cache:'no-store'});
                 const geoJson = await geoRes.json();signal?.throwIfAborted();
-                if (!Array.isArray(geoJson) || geoJson.length === 0) {
+                if (!geoRes.ok||!Array.isArray(geoJson)||geoJson.length===0) {
+                    window.ADKServiceStatus?.report('weather',false,{channel:'card'});
                     weatherCard.innerHTML = `<div class="text-sm text-gray-300">위치 정보를 찾을 수 없습니다.</div>`;
                     return;
                 }
                 const { lat, lon, name } = geoJson[0];
                 const weatherRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&lang=kr&appid=${OPENWEATHER_API_KEY}`,{signal,cache:'no-store'});
                 const weather = await weatherRes.json();signal?.throwIfAborted();
+                if(!weatherRes.ok||!Number.isFinite(weather?.main?.temp))throw Error('Invalid weather response');
                 if (weather.cod && weather.cod !== 200) {
+                    window.ADKServiceStatus?.report('weather',false,{channel:'card'});
                     weatherCard.innerHTML = `<div class="text-sm text-gray-300">날씨 정보를 불러오는 중 오류가 발생했습니다.</div>`;
                     return;
                 }
+                window.ADKServiceStatus?.report('weather',true,{channel:'card'});
                 renderWeather(weather);
             } catch (err) {
                 if(signal?.aborted)return;
+                window.ADKServiceStatus?.report('weather',false,{channel:'card'});
                 weatherCard.innerHTML = `<div class="text-sm text-gray-300">날씨 정보를 불러오는 중 오류가 발생했습니다.</div>`;
             }
         }
@@ -4577,6 +4743,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 const res = await fetch(apiUrl,{signal,cache:'no-store'});
                 const data = await res.json();signal?.throwIfAborted();
 
+                const valid=res.ok&&(data.RESULT?.CODE==='INFO-200'||Array.isArray(data.mealServiceDietInfo?.[1]?.row));
+                window.ADKServiceStatus?.report('neis',valid,{channel:'meal'});
+                if(!valid)throw Error('Invalid NEIS response');
                 if (data.RESULT && data.RESULT.CODE === 'INFO-200') { renderMealData({items:[],calories:''}); return; }
                 const rows=data.mealServiceDietInfo?.[1]?.row;
                 if(Array.isArray(rows)&&rows.length) {
@@ -4589,6 +4758,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 } else renderMealData({items:[],calories:''});
             } catch (err) {
                 if(signal?.aborted)return;
+                window.ADKServiceStatus?.report('neis',false,{channel:'meal'});
                 console.error('급식 정보 조회 실패:', err);
                 renderMealMessage('급식 정보를 불러오지 못했습니다.');
             }
@@ -4596,74 +4766,57 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
         function fetchTodayMeal({force=true}={}) { return fetchRegionData('meal-content','급식 정보를 불러오는 중',fetchTodayMealRequest,force); }
 
-        async function fetchApiSchedulesRequest() {
+        async function fetchApiSchedulesRequest(signal) {
             if (developerScheduleOverride) {
-                apiSchedules = developerScheduleOverride.map(schedule => ({...schedule}));
-                renderDisplaySchedules(); renderModalSchedules();
-                return;
+                apiSchedules=developerScheduleOverride.map(schedule=>({...schedule}));
+                renderDisplaySchedules();renderModalSchedules();return;
             }
-            const regionCode = localStorage.getItem('dashboardRegionCode') || 'D10'; 
-            const schoolCode = localStorage.getItem('dashboardSchoolCode') || '7240085';
-            
-            const now = getDeveloperNow();
-            const yyyy = now.getFullYear();
-            const mm = String(now.getMonth() + 1).padStart(2, '0');
-            const fromYMD = `${yyyy}${mm}01`;
-            const toYMD = `${yyyy}1231`;
-
-            let apiUrl = `https://open.neis.go.kr/hub/SchoolSchedule?Type=json&pIndex=1&pSize=100&ATPT_OFCDC_SC_CODE=${regionCode}&SD_SCHUL_CODE=${schoolCode}&AA_FROM_YMD=${fromYMD}&AA_TO_YMD=${toYMD}`;
-            
+            const regionCode=localStorage.getItem('dashboardRegionCode')||'D10',schoolCode=localStorage.getItem('dashboardSchoolCode')||'7240085';
+            const now=getDeveloperNow(),year=now.getFullYear(),fromYMD=String(year)+String(now.getMonth()+1).padStart(2,'0')+'01',toYMD=String(year+1)+'1231';
+            const params=new URLSearchParams({Type:'json',pSize:'1000',ATPT_OFCDC_SC_CODE:regionCode,SD_SCHUL_CODE:schoolCode,AA_FROM_YMD:fromYMD,AA_TO_YMD:toYMD});
             if (NEIS_API_KEY && NEIS_API_KEY !== '(9415686e1ade498d8755f0d28aa7489e)') {
-                apiUrl += `&KEY=${NEIS_API_KEY}`;
+                params.set('KEY',NEIS_API_KEY);
             }
-
             try {
-                const res = await fetch(apiUrl);
-                const data = await res.json();
-                
-                if (data.SchoolSchedule && data.SchoolSchedule[1].row) {
-                    let rawEvents = data.SchoolSchedule[1].row.filter(r => r.EVENT_NM !== '토요휴업일');
-                    rawEvents.sort((a, b) => a.AA_YMD.localeCompare(b.AA_YMD));
-
-                    let merged = [];
-                    for(let i=0; i<rawEvents.length; i++) {
-                        let current = rawEvents[i];
-                        if(merged.length === 0) {
-                            merged.push({ start: current.AA_YMD, end: current.AA_YMD, event: current.EVENT_NM });
-                            continue;
-                        }
-                        let last = merged[merged.length - 1];
-
-                        let lastDate = new Date(last.end.substring(0,4), parseInt(last.end.substring(4,6))-1, last.end.substring(6,8));
-                        lastDate.setDate(lastDate.getDate() + 1);
-                        let nextDayStr = lastDate.getFullYear() +
-                                         String(lastDate.getMonth()+1).padStart(2,'0') +
-                                         String(lastDate.getDate()).padStart(2,'0');
-
-                        if(current.EVENT_NM === last.event && current.AA_YMD === nextDayStr) {
-                            last.end = current.AA_YMD;
-                        } else {
-                            merged.push({ start: current.AA_YMD, end: current.AA_YMD, event: current.EVENT_NM });
-                        }
+                const events=new Map();let previousPage='';
+                for(let page=1;;page++){
+                    if(signal?.aborted)return;
+                    params.set('pIndex',String(page));
+                    const response=await fetch('https://open.neis.go.kr/hub/SchoolSchedule?'+params,{signal,cache:'no-store'}),data=await response.json();
+                    if(signal?.aborted)return;
+                    if(!response.ok)throw Error('NEIS schedule HTTP '+response.status);
+                    if(data.RESULT?.CODE==='INFO-200')break;
+                    const blocks=data.SchoolSchedule,rows=Array.isArray(blocks)?blocks.find(block=>Array.isArray(block.row))?.row:null;
+                    const head=Array.isArray(blocks)?blocks.find(block=>Array.isArray(block.head))?.head:[],result=head?.find(value=>value.RESULT)?.RESULT;
+                    if(!rows||result&&result.CODE!=='INFO-000')throw Error('Invalid NEIS schedule response');
+                    const fingerprint=JSON.stringify(rows);if(rows.length&&fingerprint===previousPage)throw Error('NEIS schedule page did not advance');previousPage=fingerprint;
+                    for(const row of rows){
+                        const date=String(row.AA_YMD||''),event=String(row.EVENT_NM||'').trim();
+                        if(!/^\d{8}$/.test(date)||date<fromYMD||date>toYMD||!event||event==='토요휴업일')continue;
+                        events.set(date+'\0'+event,{date,event});
                     }
-
-                    let apiDdayList = JSON.parse(localStorage.getItem('apiDdays') || '[]');
-
-                    apiSchedules = merged.map(m => {
-                        let startF = `${m.start.substring(0,4)}.${m.start.substring(4,6)}.${m.start.substring(6,8)}`;
-                        let endF = m.start === m.end ? null : `${m.end.substring(0,4)}.${m.end.substring(4,6)}.${m.end.substring(6,8)}`;
-                        let isDday = apiDdayList.includes(startF + '-' + m.event);
-
-                        return { date: startF, endDate: endF, event: m.event, dday: isDday, isApi: true };
-                    }).filter(schedule => calcDdayDiffDays(schedule.endDate || schedule.date) >= 0);
-                } else {
-                    apiSchedules = [];
+                    const total=Number(head?.find(value=>value.list_total_count!==undefined)?.list_total_count);
+                    if(!rows.length||Number.isFinite(total)&&page*1000>=total||!Number.isFinite(total)&&rows.length<1000)break;
                 }
-            } catch (error) {
-                console.error("학사일정 API 호출 실패:", error);
+                // Merge each event independently, including interleaved events and duplicate grade rows.
+                const merged=[],lastByEvent=new Map();
+                for(const item of [...events.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.event.localeCompare(b.event,'ko'))){
+                    const last=lastByEvent.get(item.event),next=last&&new Date(Number(last.end.slice(0,4)),Number(last.end.slice(4,6))-1,Number(last.end.slice(6,8))+1);
+                    const nextYMD=next&&String(next.getFullYear())+String(next.getMonth()+1).padStart(2,'0')+String(next.getDate()).padStart(2,'0');
+                    if(last&&item.date===nextYMD)last.end=item.date;
+                    else{const span={start:item.date,end:item.date,event:item.event};merged.push(span);lastByEvent.set(item.event,span);}
+                }
+                let dday=[];try{const stored=JSON.parse(localStorage.getItem('apiDdays')||'[]');if(Array.isArray(stored))dday=stored;}catch{}
+                const formatted=date=>date.slice(0,4)+'.'+date.slice(4,6)+'.'+date.slice(6,8);
+                const nextSchedules=merged.map(item=>({date:formatted(item.start),endDate:item.end===item.start?null:formatted(item.end),event:item.event,dday:dday.includes(formatted(item.start)+'-'+item.event),isApi:true})).filter(item=>calcDdayDiffDays(item.endDate||item.date)>=0);
+                if(signal?.aborted||developerScheduleOverride)return;
+                apiSchedules=nextSchedules;window.ADKServiceStatus?.report('neis',true,{channel:'schedule'});
+            }catch(error){
+                if(signal?.aborted)return;
+                window.ADKServiceStatus?.report('neis',false,{channel:'schedule'});
+                console.error('학사일정 API 호출 실패:',error);
             }
-            renderDisplaySchedules();
-            renderModalSchedules();
+            renderDisplaySchedules();renderModalSchedules();
         }
 
         function getCombinedSchedules() {
@@ -4977,13 +5130,14 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const nav=document.getElementById('developer-options-nav');
             nav?.classList.toggle('hidden',!enabled);
             try { if(enabled) sessionStorage.setItem('dashboardDeveloperOptionsEnabled','true'); else sessionStorage.removeItem('dashboardDeveloperOptionsEnabled'); } catch {}
-            if(enabled){switchSettingsView('developer-options');populateDeveloperBroadcastPreviews();enableDeveloperRuntime();}
+            if(enabled){switchSettingsView('developer-options');populateDeveloperBroadcastPreviews();enableDeveloperRuntime();renderDeveloperWorkspaceStatus();renderDeveloperConnectionStatus();}
             else if(currentSettingsView==='developer-options') switchSettingsView('info');
             if(!enabled)window.ADKDiagnostics?.deactivate();
             window.dispatchEvent(new CustomEvent('standby-developer-options-change',{detail:{enabled}}));
         }
 
         function resetDeveloperSimulations() {
+            if(typeof clearDeveloperNotificationTest==='function')clearDeveloperNotificationTest();
             try{sessionStorage.removeItem('dashboardFullscreenHostTest:'+new URL('./',window.location.href).pathname);}catch{}
             if(developerFullscreenTestWindow&&!developerFullscreenTestWindow.closed)developerFullscreenTestWindow.close();
             const hostStatus=document.getElementById('dev-host-test-status');if(hostStatus)hostStatus.textContent='시험 대기 중입니다.';
@@ -4991,10 +5145,11 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(developerBroadcastPreviewActive){developerBroadcastPreviewActive=false;finishBroadcast(false);const stop=document.getElementById('dev-stop-broadcast-preview');if(stop)stop.disabled=true;}
             developerClockOverride=null; developerTimeZone='Asia/Seoul';
             developerWeatherOverride=null; developerMealOverride=null; developerScheduleOverride=null;
+            window.ADKServiceStatus?.clearSimulation();
+            const connectionPreset=document.getElementById('dev-service-preset');if(connectionPreset)connectionPreset.value='actual';
             window.__dashboardDeveloperSceneOverride=null;
             window.dispatchEvent(new Event('standby-weather-scene-change'));
             clearDeveloperUpdateSimulation();
-            window.ADKDiagnostics?.reset();
             document.getElementById('dev-timezone').value='Asia/Seoul';
             document.getElementById('dev-update-status').textContent='테스트 알림을 초기화했습니다.';
             document.getElementById('dev-disaster-status').textContent='대구광역시 수성구 재난 문자를 5분마다 조회합니다.';
@@ -5102,10 +5257,110 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             }
             renderDeveloperFullscreenTest();
         }
+        function renderDeveloperWorkspaceStatus() {
+            if(!developerOptionsEnabled)return;
+            const items=[];
+            if(window.ADKServiceStatus?.snapshot().simulated)items.push('연결 아이콘');
+            if(developerClockOverride)items.push('시계');
+            if(developerTimeZone!=='Asia/Seoul')items.push('시간대');
+            if(developerWeatherOverride)items.push('날씨 카드');
+            if(developerMealOverride)items.push('급식');
+            if(developerScheduleOverride)items.push('일정');
+            if(window.__dashboardDeveloperSceneOverride?.active)items.push('날씨 배경');
+            if(developerUpdateSimulationActive)items.push('업데이트');
+            if(developerBroadcastPreviewActive)items.push('방송 미리보기');
+            if(developerNotificationIds.size)items.push('알림 시험');
+            const status=document.getElementById('dev-session-status');
+            if(status)status.textContent=items.length?'시험 중 · '+items.join(' · '):'적용 중인 시뮬레이션 없음';
+        }
+        function renderDeveloperConnectionStatus() {
+            if(!developerOptionsEnabled)return;
+            const output=document.getElementById('dev-connection-status');
+            if(output)output.textContent=JSON.stringify({connection:window.ADKServiceStatus?.snapshot()||null,airQuality:window.ADKAirQuality?.snapshot()||null,transit:window.ADKTransit?.snapshot()||null},null,2);
+        }
+        function selectDeveloperPanel(name,focus=false) {
+            const root=document.getElementById('developer-options-view');
+            if(!root||!root.querySelector('[data-dev-tab="'+name+'"]'))return;
+            root.dataset.devActive=name;
+            root.querySelectorAll('[data-dev-tab]').forEach(tab=>{const active=tab.dataset.devTab===name;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;if(active&&focus)tab.focus();});
+            root.querySelectorAll('.developer-panel').forEach(panel=>panel.hidden=panel.id!=='dev-panel-'+name);
+            renderDeveloperWorkspaceStatus();
+            if(name==='diagnostics')renderDeveloperConnectionStatus();
+        }
+        function developerClockPreset(name,now=new Date()) {
+            const date=new Date(now);
+            if(name==='seconds')date.setHours(12,34,57,0);
+            else if(name==='minutes')date.setHours(12,34,59,0);
+            else if(name==='hours')date.setHours(12,59,59,0);
+            else if(name==='day')date.setHours(23,59,59,0);
+            else if(name==='year'){date.setMonth(11,31);date.setHours(23,59,59,0);}
+            else return '';
+            date.setMinutes(date.getMinutes()-date.getTimezoneOffset());
+            return date.toISOString().slice(0,19);
+        }
+        function clearDeveloperNotificationTest() {
+            if(developerNotificationTimer!==null)window.clearTimeout(developerNotificationTimer);
+            developerNotificationTimer=null;
+            if(developerNotificationIds.size&&typeof removeDeveloperTestNotifications==='function')removeDeveloperTestNotifications(developerNotificationIds);
+            developerNotificationIds.clear();
+            const status=document.getElementById('dev-notification-status');if(status)status.textContent='시험 알림을 정리했습니다.';
+            renderDeveloperWorkspaceStatus();
+        }
+        function runDeveloperNotificationTest() {
+            if(!developerOptionsEnabled)return;
+            clearDeveloperNotificationTest();
+            if(typeof closeQuickSettings==='function')closeQuickSettings(false,true);
+            if(typeof closeNotificationList==='function')closeNotificationList(true);
+            const mode=document.getElementById('dev-notification-scenario')?.value||'single',seconds=document.getElementById('dev-notification-duration')?.value==='8'?8:3;
+            const title=(document.getElementById('dev-notification-title')?.value||'중앙 알림').trim().slice(0,80)||'중앙 알림',message=(document.getElementById('dev-notification-message')?.value||'배경 굴절과 색수차, 접힘 동작을 확인하세요.').trim().slice(0,500);
+            const status=document.getElementById('dev-notification-status'),duration=seconds*1000;
+            const deliver=number=>{
+                if(!developerOptionsEnabled)return;
+                const item=addCustomNotification('general','[알림 시험 '+(++developerNotificationSequence)+'] '+title,message+(mode==='burst'?' ('+number+'/3)':''),'',null,{previewDurationMs:duration});
+                item.developerTest=true;developerNotificationIds.add(item.id);renderDeveloperWorkspaceStatus();
+            };
+            const later=(callback,delay)=>{developerNotificationTimer=window.setTimeout(()=>{developerNotificationTimer=null;if(developerOptionsEnabled)callback();},delay);};
+            deliver(1);
+            if(mode==='burst'){later(()=>{deliver(2);later(()=>deliver(3),650);},650);}
+            else if(mode==='interrupt'){later(()=>deliver(2),duration+150);}
+            else if(mode==='unread'){hideNotificationPill(true);}
+            if(status)status.textContent=mode==='unread'?'주황불을 눌러 미확인 알림을 펼쳐 보세요.':mode==='interrupt'?'접힘 도중 다음 알림으로 자연스럽게 이어지는지 확인하세요.':mode==='burst'?'세 알림을 차례로 표시합니다. 주황불과 알림 목록도 확인하세요.':seconds+'초 뒤 팝업이 접히고 pill 아래에 잔여 박스가 없는지 확인하세요.';
+        }
+
+        function setupDeveloperWorkspace() {
+            const root=document.getElementById('developer-options-view');if(!root)return;
+            root.querySelectorAll('[data-dev-tab]').forEach(tab=>{
+                tab.addEventListener('click',()=>selectDeveloperPanel(tab.dataset.devTab));
+                tab.addEventListener('keydown',event=>{
+                    const tabs=Array.from(root.querySelectorAll('[data-dev-tab]')),index=tabs.indexOf(tab);
+                    const next=event.key==='ArrowRight'?(index+1)%tabs.length:event.key==='ArrowLeft'?(index+tabs.length-1)%tabs.length:event.key==='Home'?0:event.key==='End'?tabs.length-1:-1;
+                    if(next<0)return;event.preventDefault();selectDeveloperPanel(tabs[next].dataset.devTab,true);
+                });
+            });
+            root.addEventListener('click',renderDeveloperWorkspaceStatus);
+            root.addEventListener('change',renderDeveloperWorkspaceStatus);
+            document.getElementById('dev-refresh-service-status')?.addEventListener('click',renderDeveloperConnectionStatus);
+            document.getElementById('dev-notification-run')?.addEventListener('click',runDeveloperNotificationTest);
+            document.getElementById('dev-notification-clear')?.addEventListener('click',clearDeveloperNotificationTest);
+            window.addEventListener?.('standby-runtime-stop',clearDeveloperNotificationTest);
+            window.addEventListener?.('pagehide',clearDeveloperNotificationTest);
+            document.getElementById('dev-clock-preset')?.addEventListener('change',event=>{
+                if(!developerOptionsEnabled)return;const value=developerClockPreset(event.target.value);if(value)document.getElementById('dev-clock-value').value=value;
+            });
+            document.getElementById('dev-service-preset')?.addEventListener('change',event=>{
+                const value=event.target.value;
+                if(value==='actual')window.ADKServiceStatus?.clearSimulation();
+                else window.ADKServiceStatus?.simulate({online:value!=='offline',type:value==='offline'?'none':value==='ethernet'?'ethernet':value==='unknown'?'unknown':'wifi',services:/^[024]$/.test(value)?Number(value):4});
+                renderDeveloperConnectionStatus();
+            });
+            selectDeveloperPanel(root.dataset.devActive||'diagnostics');
+        }
+
         function setupDeveloperOptions() {
             const nav=document.getElementById('developer-options-nav');
             try { developerOptionsEnabled=sessionStorage.getItem('dashboardDeveloperOptionsEnabled')==='true'; } catch { developerOptionsEnabled=false; }
             nav?.classList.toggle('hidden',!developerOptionsEnabled);
+            setupDeveloperWorkspace();
             if(developerOptionsEnabled)enableDeveloperRuntime();
             document.getElementById('dev-run-host-test')?.addEventListener('click',startDeveloperFullscreenTest);
             const requestRecovery = async action => {
@@ -5135,12 +5390,11 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             devBroadcastStop?.addEventListener('click',()=>{if(!developerBroadcastPreviewActive)return;finishBroadcast(false);devBroadcastStop.disabled=true;devBroadcastStatus.textContent='하단 pill 미리보기를 종료했습니다.'});
             const clockInput=document.getElementById('dev-clock-value'), now=new Date();
             now.setMinutes(now.getMinutes()-now.getTimezoneOffset());
-            if(clockInput) clockInput.value=now.toISOString().slice(0,16);
+            if(clockInput) clockInput.value=now.toISOString().slice(0,19);
 
+            document.getElementById('dev-preview-update')?.addEventListener('click',()=>{if(developerOptionsEnabled)startUpdateInstallation({simulation:document.getElementById('dev-update-cache-state').value});});
             document.getElementById('dev-show-update')?.addEventListener('click',()=>startDeveloperUpdateSimulation(false));
             document.getElementById('dev-force-update')?.addEventListener('click',()=>startDeveloperUpdateSimulation(true));
-            document.getElementById('dev-preview-cached-update')?.addEventListener('click',()=>{if(developerOptionsEnabled)startUpdateInstallation({simulation:'cache'});});
-            document.getElementById('dev-preview-empty-update')?.addEventListener('click',()=>{if(developerOptionsEnabled)startUpdateInstallation({simulation:'empty'});});
             document.getElementById('dev-update-expire')?.addEventListener('click',()=>{if(developerUpdatePhase==='countdown')applyDeveloperUpdateNow();});
             document.getElementById('dev-update-next-build')?.addEventListener('click',()=>{
                 if(!developerOptionsEnabled)return;
@@ -5367,7 +5621,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             driver.onfinish=()=>{
                 if(state.driver!==driver)return;
                 stopSimpleSchedulePillEmphasis();state.track.style.transform='translateX('+(-base)+'px)';state.offset=base;
-                state.index=(state.index+1)%state.entries.length;startSimpleSchedulePillEmphasis();
+                if(state.index+1===state.entries.length&&(state.windowStart>0||state.allItems.length>state.entries.length)){state.windowStart=(state.windowStart+state.entries.length)%state.allItems.length;renderSimpleSchedulePillWindow();}
+                else{state.index=(state.index+1)%state.entries.length;startSimpleSchedulePillEmphasis();}
             };
         }
         function syncSimpleSchedulePillMotion() {
@@ -5382,7 +5637,17 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(!container||!state.track||!container.clientWidth)return;
             stopSimpleSchedulePillEmphasis();state.viewport=container.clientWidth;
             container.style.setProperty('--pill-available-width',Math.max(1,(state.viewport-SCHEDULE_PILL_SPACE*2-SCHEDULE_PILL_GAP*2)/SCHEDULE_PILL_PEAK)+'px');
-            const widths=state.entries.map(({element})=>element.getBoundingClientRect().width);let left=SCHEDULE_PILL_GAP;
+            const widths=state.entries.map(({element})=>element.getBoundingClientRect().width);
+            if(!state.query?.matches){
+                let count=0,total=SCHEDULE_PILL_GAP,growth=0;
+                for(let index=0;index<state.entries.length;index++){
+                    const next=total+widths[index]+SCHEDULE_PILL_GAP,peak=widths[index]/state.entries[index].scale*SCHEDULE_PILL_PEAK-widths[index]+SCHEDULE_PILL_SPACE*2;
+                    const maximum=Math.max(growth,peak);if(index&&next+maximum>state.viewport)break;
+                    total=next;growth=maximum;count++;
+                }
+                for(const entry of state.entries.slice(count))entry.element.remove();state.entries=state.entries.slice(0,count);state.index=Math.min(state.index,Math.max(0,count-1));
+            }
+            let left=SCHEDULE_PILL_GAP;
             state.entries.forEach((entry,index)=>{entry.left=left;entry.width=widths[index];entry.element.style.left=left+'px';left+=entry.width+SCHEDULE_PILL_GAP;});
             state.total=left;state.track.style.width=left+'px';state.offset=Math.min(state.offset,Math.max(0,left-state.viewport));state.track.style.transform='translateX('+(-state.offset)+'px)';
             syncSimpleSchedulePillMotion();
@@ -5390,34 +5655,37 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         function setupSchedulePillMotion() {
             const state=schedulePillMotion;if(state.installed)return;state.installed=true;
             state.query=window.matchMedia('(prefers-reduced-motion: reduce)');
-            const layout=()=>{if(state.stopped||state.layoutFrame)return;state.layoutFrame=requestAnimationFrame(()=>{state.layoutFrame=0;layoutSimpleSchedulePills();});};
+            const layout=()=>{if(state.stopped||state.layoutFrame)return;state.layoutFrame=requestAnimationFrame(()=>{state.layoutFrame=0;renderSimpleSchedulePillWindow();});};
             window.addEventListener('resize',layout,{passive:true});document.fonts?.addEventListener('loadingdone',layout);
             document.addEventListener('visibilitychange',syncSimpleSchedulePillMotion);
             window.addEventListener('standby-settings-visibility-change',syncSimpleSchedulePillMotion);
-            state.query.addEventListener?.('change',()=>{if(!state.query.matches){const container=document.getElementById('simple-schedule-pills');if(container)container.scrollLeft=0;}syncSimpleSchedulePillMotion();});
+            state.query.addEventListener?.('change',()=>{state.windowStart=0;const container=document.getElementById('simple-schedule-pills');if(container)container.scrollLeft=0;renderSimpleSchedulePillWindow();});
             window.addEventListener('standby-runtime-stop',()=>{state.stopped=true;if(state.layoutFrame)cancelAnimationFrame(state.layoutFrame);state.layoutFrame=0;stopSimpleSchedulePillEmphasis();});
         }
         function updateSimpleSchedulePills(force = false) {
             const container=document.getElementById('simple-schedule-pills');if(!container)return;
             const state=schedulePillMotion;
             if(!isSchedulePillsEnabled()){
-                if(state.track||state.entries.length||container.childElementCount||container.classList.contains('has-schedules')){stopSimpleSchedulePillEmphasis();container.replaceChildren();container.classList.remove('has-schedules');state.entries=[];state.track=null;}
+                if(state.track||state.entries.length||container.childElementCount||container.classList.contains('has-schedules')){stopSimpleSchedulePillEmphasis();container.replaceChildren();container.classList.remove('has-schedules');state.entries=[];state.allItems=[];state.windowStart=0;state.track=null;}
                 simpleSchedulePillsDay='';return;
             }
             const dayKey=clockDateFormatter('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
             if(!force&&simpleSchedulePillsDay===dayKey)return;simpleSchedulePillsDay=dayKey;
             const allSchedules=getCombinedSchedules();
-            const upcoming=allSchedules.map(schedule=>({schedule,diff:calcDdayDiffDays(schedule.date)})).filter(item=>item.diff>=0).sort((a,b)=>a.diff-b.diff||a.schedule.event.localeCompare(b.schedule.event,'ko'));
+            const upcoming=allSchedules.map(schedule=>({schedule,diff:calcDdayDiffDays(schedule.date)})).filter(item=>calcDdayDiffDays(item.schedule.endDate||item.schedule.date)>=0).sort((a,b)=>a.diff-b.diff||a.schedule.event.localeCompare(b.schedule.event,'ko'));
             const marked=allSchedules.filter(schedule=>schedule.dday).map(schedule=>({schedule,diff:calcDdayDiffDays(schedule.date)})).sort((a,b)=>{const af=a.diff>=0,bf=b.diff>=0;if(af!==bf)return af?-1:1;return af?a.diff-b.diff:Math.abs(a.diff)-Math.abs(b.diff);})[0]||null;
             const items=[];if(marked)items.push({...marked,isDday:true});
             for(const item of upcoming){if(marked&&item.schedule.date===marked.schedule.date&&item.schedule.event===marked.schedule.event)continue;items.push({...item,isDday:false});}
-            const visibleItems=items.slice(0,14);stopSimpleSchedulePillEmphasis();container.replaceChildren();container.classList.toggle('has-schedules',visibleItems.length>0);
+            state.allItems=items;state.windowStart=0;renderSimpleSchedulePillWindow();
+        }
+        function renderSimpleSchedulePillWindow() {
+            const state=schedulePillMotion,container=document.getElementById('simple-schedule-pills');if(!container)return;
+            const visibleItems=state.query?.matches?state.allItems:state.allItems.slice(state.windowStart,state.windowStart+5);stopSimpleSchedulePillEmphasis();container.replaceChildren();container.classList.toggle('has-schedules',visibleItems.length>0);
             state.entries=[];state.index=0;state.offset=0;state.track=null;if(!visibleItems.length)return;
             const track=document.createElement('div');track.className='simple-schedule-track';track.setAttribute('role','presentation');container.appendChild(track);state.track=track;
-            const scaleStep=Math.min(.12,.55/Math.max(1,visibleItems.length-1));
             state.entries=visibleItems.map((item,index)=>{
-                const pill=document.createElement('span');pill.className='simple-schedule-pill'+(item.isDday?' is-dday':'');pill.setAttribute('role','listitem');
-                const scale=1-index*scaleStep;pill.style.setProperty('--pill-scale',String(scale));
+                const pill=document.createElement('span');pill.className='simple-schedule-pill'+(item.isDday?' is-dday':'');pill.setAttribute('role','listitem');pill.setAttribute('aria-setsize',String(state.allItems.length));pill.setAttribute('aria-posinset',String(state.windowStart+index+1));
+                const scale=Math.max(.3,Math.pow(.76,index));pill.style.setProperty('--pill-scale',String(scale));
                 const date=new Date(String(item.schedule.date).replace(/\./g,'/')),calendar=Number.isNaN(date.getTime())?item.schedule.date:String(date.getMonth()+1).padStart(2,'0')+'/'+String(date.getDate()).padStart(2,'0');
                 const countdown=item.diff>0?'D-'+item.diff:item.diff===0?'D-Day':'D+'+Math.abs(item.diff);
                 const text=item.diff>7?calendar:countdown;
@@ -5564,7 +5832,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             targetList.appendChild(li);
         }
 
-        function fetchApiSchedules() { return withRegionLoading('schedule-list', '학사 일정을 불러오는 중', fetchApiSchedulesRequest); }
+        function fetchApiSchedules({force=true}={}) { return fetchRegionData('schedule-list','학사 일정을 불러오는 중',fetchApiSchedulesRequest,force); }
 
         function renderDisplaySchedules() {
             scheduleList.innerHTML = '';
@@ -6750,6 +7018,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     }
 
     function syncNotificationToggle(open) {
+        window.ADKServiceStatus?.setHistoryOpen?.(open);
         const toggle=document.getElementById('notification-toggle');
         toggle.setAttribute('aria-expanded',String(open));
         toggle.setAttribute('aria-label',open?'알림 목록 닫기':'알림 목록 열기');
@@ -6758,7 +7027,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     function resetNotificationIdleTimer() {
         window.clearTimeout(notificationIdleTimer);
         notificationIdleTimer=null;
-        if(notificationListIsOpen()&&!notificationHandleDrag&&!notificationSwipeDrag)notificationIdleTimer=window.setTimeout(closeNotificationList,3000);
+        if(notificationListIsOpen()&&!notificationHandleDrag&&!notificationSwipeDrag&&!(typeof quickSettingsOpen!=='undefined'&&quickSettingsOpen))notificationIdleTimer=window.setTimeout(closeNotificationList,3000);
     }
 
     function closeNotificationList(immediate=false) {
@@ -6798,7 +7067,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         if(insets.top>0)upper=Math.max(upper,insets.top);
         if(insets.bottom>0)bottom=Math.min(bottom,innerHeight-insets.bottom);
         // Separate the two closed gesture zones on narrow display areas.
-        if(!open){const middle=insets.left+(innerWidth-insets.left-insets.right)/2;if(side==='left')right=Math.min(right,middle);else left=Math.max(left,middle);}
+        if(!open){
+            const middle=insets.left+(innerWidth-insets.left-insets.right)/2;
+            if(side==='left')right=Math.min(right,middle);else left=Math.max(left,middle);
+            // Reserve the central status button instead of letting invisible hit areas cover it.
+            if(document.getElementById('service-status')){if(side==='left')right=Math.min(right,innerWidth/2-60);else left=Math.max(left,innerWidth/2+60);}
+        }
         control.style.setProperty('--surface-hit-left',(left-visualLeft)+'px');
         control.style.setProperty('--surface-hit-top',(upper-top)+'px');
         control.style.setProperty('--surface-hit-width',Math.max(0,right-left)+'px');
@@ -6841,7 +7115,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         document.body.appendChild(document.getElementById('custom-notification-container'));
         if(!notificationHandleDrag){document.body.appendChild(control);if(control.contains(focused))focused.focus({preventScroll:true});}
         // The descending preview takes input ahead of the enlarged, invisible handle target.
-        document.body.appendChild(document.getElementById('custom-notification-pill'));
+        const preview=document.getElementById('custom-notification-pill');
+        if(preview.parentElement?.id==='service-status'){const root=preview.parentElement;if(root.parentElement!==document.body)document.body.appendChild(root);}else document.body.appendChild(preview);
     }
 
     function hideNotificationPill(immediate=false) {
@@ -6871,6 +7146,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         window.clearTimeout(notificationPillTimer);window.clearTimeout(notificationPillCloseTimer);notificationPillCloseTimer=null;
         notificationPillId=notification.id;isPillHidden=false;
         pill.classList.remove('notification-preview-entering','notification-preview-closing','notification-swiping','notification-swipe-dismiss-left','notification-swipe-dismiss-right');delete pill.dataset.dismissing;pill.style.removeProperty('translate');pill.style.removeProperty('opacity');
+        if(window.ADKServiceStatus?.presentNotification(pill,notification.type)===false){hideNotificationPill(true);return;}
         pill.querySelector('.notification-preview-title').textContent=notification.title;
         pill.querySelector('.notification-preview-message').textContent=notification.message;
         pill.setAttribute('aria-label',notification.title+' · '+notification.message+' · 전체 알림 열기');
@@ -6890,9 +7166,16 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         return notification;
     }
 
+    function removeDeveloperTestNotifications(ids) {
+        const removed=new Set(appNotifications.filter(item=>item.developerTest&&ids.has(item.id)).map(item=>item.id));
+        if(removed.has(notificationPillId))hideNotificationPill(true);
+        appNotifications=appNotifications.filter(item=>!removed.has(item.id));updateNotificationUI();
+    }
+
     function updateNotificationUI() {
         const badge=document.getElementById('notification-badge');
         const unread=appNotifications.filter(item=>!item.read).length;
+        window.ADKServiceStatus?.setUnread(unread);
         badge.textContent=String(unread);
         badge.classList.toggle('has-notifications',unread>0);
         badge.setAttribute('aria-label','새 알림 '+unread+'개');
@@ -7042,8 +7325,25 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         positionNotificationSurfaces();
     }
 
-    function showAllNotifications() {
-        if(typeof closeQuickSettings==='function')closeQuickSettings(false,true);
+    function activateServiceStatus() {
+        // Reuse the original notification and its preview timer; never create another alert.
+        const unread=appNotifications.findLast(notification=>!notification.read);
+        if(unread){
+            if(typeof closeQuickSettings==='function')closeQuickSettings(false,true);
+            closeNotificationList(true);
+            unread.read=true;updateNotificationUI();showNotificationPill(unread);
+            return;
+        }
+        if(notificationListIsOpen()&&typeof quickSettingsOpen!=='undefined'&&quickSettingsOpen){
+            closeNotificationList();closeQuickSettings();
+        }else{
+            if(typeof showQuickSettings==='function')showQuickSettings({keepNotifications:true});
+            showAllNotifications({keepQuickSettings:true});
+        }
+    }
+
+    function showAllNotifications({keepQuickSettings=false}={}) {
+        if(!keepQuickSettings&&typeof closeQuickSettings==='function')closeQuickSettings(false,true);
         hideNotificationPill(true);
         window.clearTimeout(notificationCloseTimer);notificationCloseTimer=null;
         const container=document.getElementById('custom-notification-container');
@@ -7103,12 +7403,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         window.addEventListener('blur',()=>{if(notificationHandleDrag)stop({pointerId:notificationHandleDrag.id,type:'pointercancel'});});
         document.addEventListener('click',event=>{
             if(notificationSuppressClick){notificationSuppressClick=false;return;}
-            if(notificationListIsOpen()&&!list.contains(event.target)&&!handle.contains(event.target)&&!pill.contains(event.target))closeNotificationList();
+            if(notificationListIsOpen()&&!list.contains(event.target)&&!handle.contains(event.target)&&!pill.contains(event.target)&&!event.target.closest('#service-status')&&!(typeof quickSettingsOpen!=='undefined'&&quickSettingsOpen&&document.getElementById('quick-settings-panel').contains(event.target)))closeNotificationList();
         });
         handle.addEventListener('keydown',event=>{
             if(event.key==='Enter'||event.key===' '){event.preventDefault();notificationSuppressClick=false;toggleNotificationList();}
         });
-        document.addEventListener('keydown',event=>{if(event.key==='Escape'&&notificationListIsOpen()){event.preventDefault();event.stopImmediatePropagation();closeNotificationList();handle.focus();}},true);
+        document.addEventListener('keydown',event=>{if(event.key==='Escape'&&notificationListIsOpen()){event.preventDefault();event.stopImmediatePropagation();const paired=typeof quickSettingsOpen!=='undefined'&&quickSettingsOpen;closeNotificationList();if(paired){closeQuickSettings();document.querySelector('#service-status>.service-status-icon')?.focus();}else handle.focus();}},true);
         for(const element of [handle,list])for(const type of ['pointerdown','pointermove','keydown','wheel','focusin'])element.addEventListener(type,resetNotificationIdleTimer,{passive:true});
         window.addEventListener('resize',scheduleNotificationSurfaces,{passive:true});
         window.addEventListener('standby-safe-margins-change',scheduleNotificationSurfaces);
@@ -8870,7 +9170,6 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     weatherDiagnosticsCard=$('dev-weather-diagnostics-output');weatherDiagnosticsOverlay=$('weather-render-diagnostics');weatherDiagnosticsFloating=$('weather-render-diagnostics-output');
     $('dev-weather-diagnostics-toggle')?.addEventListener('change',event=>setWeatherDiagnostics(event.target.checked));
     $('weather-diagnostics-close')?.addEventListener('click',()=>setWeatherDiagnostics(false));
-    $('dev-clear-all')?.addEventListener('click',()=>setWeatherDiagnostics(false));
     $('dev-disable-options')?.addEventListener('click',()=>setWeatherDiagnostics(false));
     setWeatherDiagnostics(false);
     window.addEventListener('standby-developer-options-change',event=>{if(!event.detail?.enabled)setWeatherDiagnostics(false);});
@@ -9601,8 +9900,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       lastSkyValue=''; /* The existing frame loop applies the weather once. */
       state.location=localStorage.getItem('dashboardSchoolName')||'대륜고등학교';
       state.detail=`${temperature===null?'--':temperature.toFixed(1)}°C · 구름 ${cloudCover}% · 강수 ${totalMm.toFixed(1)}mm · 풍속 ${windSpeed}km/h · 풍향 ${windDirection}°`;
+      window.ADKServiceStatus?.report('weather',true,{channel:'scene'});
       persist(); sync(); report('');
-    } catch(error) { if(requestId!==weatherRequestId||state.mode!==requestedMode) return; report('날씨를 불러오지 못했습니다. 다시 시도해 주세요.'); if($('weather-detail')) $('weather-detail').textContent='날씨 정보를 가져오지 못했습니다. 네트워크를 확인하거나 수동 조절 모드를 사용하세요.'; console.warn('날씨 API 요청 실패',error); }
+    } catch(error) { if(requestId!==weatherRequestId||state.mode!==requestedMode) return; window.ADKServiceStatus?.report('weather',false,{channel:'scene'}); report('날씨를 불러오지 못했습니다. 다시 시도해 주세요.'); if($('weather-detail')) $('weather-detail').textContent='날씨 정보를 가져오지 못했습니다. 네트워크를 확인하거나 수동 조절 모드를 사용하세요.'; console.warn('날씨 API 요청 실패',error); }
   }
   function init() {
     setupWeatherDiagnostics();
@@ -9896,14 +10196,6 @@ input[type="checkbox"]:not(.glass-checkbox-input){appearance:none;-webkit-appear
 input[type="checkbox"]:not(.glass-checkbox-input):checked{border:2px solid #91c8df!important;border-radius:50%!important;background-color:transparent!important;background-image:radial-gradient(circle,#91c8df 0 5px,transparent 5.5px)!important;background-size:100% 100%!important;box-shadow:0 0 0 1px rgba(145,200,223,.12)!important}
 input[type="checkbox"]:not(.glass-checkbox-input):focus-visible{outline:2px solid var(--settings-accent);outline-offset:3px}
 #info-view:not(.hidden){display:flex;flex-direction:column;gap:16px;overflow-y:auto}
-#settings-modal:has(#info-view:not(.hidden)) #settings-content-wrapper{overflow:visible!important}
-#settings-modal:has(#info-view:not(.hidden)) .settings-details>.glass-section{height:auto!important;min-height:0!important;overflow:visible!important}
-#settings-modal:has(#info-view:not(.hidden)){display:flex!important;flex-direction:column!important;height:auto!important;max-height:calc(100vh - var(--safe-top) - var(--safe-bottom) - 2rem)!important;overflow-x:hidden!important;overflow-y:auto!important}
-#settings-modal:has(#info-view:not(.hidden)) #settings-content-wrapper,#settings-modal:has(#info-view:not(.hidden)) .settings-layout,#settings-modal:has(#info-view:not(.hidden)) .settings-details{flex:0 0 auto!important;min-height:0!important;height:auto!important;overflow:visible!important}
-#settings-modal:has(#info-view:not(.hidden)) #settings-content-wrapper,#settings-modal:has(#info-view:not(.hidden)) .settings-layout{width:100%!important;max-width:none!important}
-#settings-modal:has(#info-view:not(.hidden)) .settings-layout{align-items:flex-start!important}
-#settings-modal:has(#info-view:not(.hidden)) .settings-details{flex:1 1 0%!important;width:0!important;max-width:none!important}
-#settings-modal:has(#info-view:not(.hidden)) .settings-details>.glass-section{width:100%!important;box-sizing:border-box!important}
 #settings-modal #info-view{height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;flex:0 0 auto}
 #settings-modal #info-view .info-tab-content{flex:0 0 auto;width:100%;box-sizing:border-box}
 #info-view #info-version{order:0}
@@ -10004,7 +10296,6 @@ input[type="checkbox"]:not(.glass-checkbox-input):focus-visible{outline:2px soli
 #settings-modal .settings-details{min-height:0!important;height:100%;overflow-y:auto;overscroll-behavior:contain}
 #settings-modal .settings-details>.glass-section{min-height:100%;box-sizing:border-box}
 @media(max-width:720px){#settings-modal{padding:calc(var(--safe-top) + 14px) calc(var(--safe-right) + 14px) calc(var(--safe-bottom) + 14px) calc(var(--safe-left) + 14px)!important}#settings-modal .settings-layout{height:100%;min-height:0}#settings-modal .settings-sidebar{max-height:82px!important;min-height:0;overflow-x:auto;overflow-y:hidden}#settings-modal .settings-details{height:auto;min-height:0!important;flex:1 1 auto;overflow-y:auto}}
-#settings-modal:has(#info-view:not(.hidden)){position:fixed!important;inset:0!important;top:0!important;right:0!important;bottom:0!important;left:0!important;transform:none!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:100dvh!important}</style><style id="remove-settings-button-circles">
 #settings-modal #back-settings-btn,#settings-modal #close-settings-btn{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
 #settings-modal #back-settings-btn:hover,#settings-modal #close-settings-btn:hover{background:transparent!important;box-shadow:none!important;transform:none!important}
 .settings-container #settings-btn{border:0!important;border-radius:999px!important}
@@ -10106,7 +10397,7 @@ body.clock-layout-editing .settings-container{visibility:hidden!important;opacit
 #settings-modal #main-menu-view .theme-settings>div.flex.items-center.justify-between:has(#schedule-pills-toggle) h5{white-space:nowrap!important;word-break:keep-all!important;font-size:clamp(13px,2vw,16px)!important}
 #settings-modal #main-menu-view .theme-settings>div.flex.items-center.justify-between:has(#schedule-pills-toggle)>.glass-checkbox-label{flex:0 0 auto!important;width:auto!important;margin:0!important;justify-content:flex-end!important;white-space:nowrap!important;gap:8px!important}
 #settings-modal #main-menu-view .theme-settings>div.flex.items-center.justify-between:has(#schedule-pills-toggle) .glass-checkbox-box{margin-left:0!important;flex:0 0 48px!important}
-</style><style id="home-render-pause-while-settings-open">
+</style><style id="settings-visibility-guard">#settings-modal.hidden,#settings-modal #back-settings-btn.hidden{display:none!important}</style><style id="home-render-pause-while-settings-open">
 body.settings-open #default-animated-bg,body.settings-open .screen,body.settings-open .screen *{animation-play-state:paused!important}
 body.settings-open .screen{visibility:hidden!important;pointer-events:none!important}
 body.settings-open #weather-scene,body.settings-open #weather-scene *,body.settings-open #weather-scene *::before,body.settings-open #weather-scene *::after,body.settings-open .weather-water-lens{visibility:hidden!important;animation-play-state:paused!important}
@@ -10425,7 +10716,8 @@ body.bg-darken #settings-modal::before,body.bg-darken #settings-modal .glass-sec
         <header class="quick-settings-header">
             <div><p id="quick-settings-date"></p><h2 id="quick-settings-title">빠른 설정</h2></div>
             <div id="quick-settings-gear-slot">        <button id="settings-btn" class="edit-btn quick-settings-gear" type="button" aria-label="설정" title="설정">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 1 1-2.4 2.4L17 17.4a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 1 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 1 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 1 1 3.4 0v.2A1.7 1.7 0 0 0 17 3.4l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 1 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+  <circle cx="12" cy="12" r="3" /></svg>
 
         </button></div>
         </header>
@@ -10457,6 +10749,9 @@ body.bg-darken #settings-modal::before,body.bg-darken #settings-modal .glass-sec
 #notification-badge,#notification-badge.has-notifications{display:none!important}
 #notification-toggle.has-notifications::before{background:#ff9e48!important;opacity:1!important}
 #quick-settings-control{position:fixed;top:var(--quick-handle-top,calc(var(--safe-top,0px) + 4px));left:var(--quick-handle-center,75%);transform:translateX(-50%);z-index:2147483647;opacity:0;pointer-events:auto;transition:top .25s cubic-bezier(.2,.75,.25,1),opacity .3s ease}
+/* Full settings owns its header; home gesture zones must not intercept its buttons. */
+body.settings-open #quick-settings-control{z-index:79}
+body.settings-open #notification-toggle::after,body.settings-open #quick-settings-toggle::after{pointer-events:none}
 #quick-settings-control.visible,#quick-settings-control:has(:focus-visible),#quick-settings-control:has(.is-dragging){opacity:1}
 #quick-settings-control:has(.is-dragging){transition:none}
 #quick-settings-toggle{position:relative;display:flex;align-items:center;justify-content:center;width:76px;height:20px;min-width:76px;min-height:20px;padding:0;border:0;border-radius:999px;background:var(--settings-card-2,#202c32);color:var(--settings-text,#f5f8f9);box-shadow:0 3px 12px #0003;touch-action:none;cursor:grab}
@@ -10611,9 +10906,9 @@ body.bg-darken #settings-modal::before,body.bg-darken #settings-modal .glass-sec
         if(designButton.dataset.design!==design){designButton.dataset.design=design;designButton.setAttribute('aria-label','화면 스타일: '+designName);document.getElementById('quick-design-name').textContent=designName;}
     }
 
-    function showQuickSettings(){
+    function showQuickSettings({keepNotifications=false}={}){
         quickSettingsPreviousFocus=document.activeElement;
-        closeNotificationList(true);hideNotificationPill(true);
+        if(!keepNotifications)closeNotificationList(true);hideNotificationPill(true);
         const panel=document.getElementById('quick-settings-panel'),control=document.getElementById('quick-settings-control');
         window.clearTimeout(quickSettingsCloseTimer);quickSettingsCloseTimer=null;
         quickSettingsOpen=true;panel.classList.remove('is-closing');panel.hidden=false;panel.inert=false;panel.setAttribute('aria-hidden','false');
@@ -10637,7 +10932,7 @@ body.bg-darken #settings-modal::before,body.bg-darken #settings-modal .glass-sec
             },420);
         }
         const handle=document.getElementById('quick-settings-toggle');handle.setAttribute('aria-expanded','false');handle.setAttribute('aria-label','빠른 설정 열기');
-        positionQuickSettings();if(restoreFocus)handle.focus({preventScroll:true});
+        positionQuickSettings();if(typeof resetNotificationIdleTimer==='function')resetNotificationIdleTimer();if(restoreFocus)handle.focus({preventScroll:true});
     }
 
     function toggleQuickSettings(){
@@ -10677,7 +10972,7 @@ body.bg-darken #settings-modal::before,body.bg-darken #settings-modal .glass-sec
         document.addEventListener('mousemove',event=>{quickSettingsPointer={x:event.clientX,y:event.clientY};if(!quickSettingsVisibilityFrame)quickSettingsVisibilityFrame=requestAnimationFrame(()=>{quickSettingsVisibilityFrame=0;updateQuickSettingsVisibility();});},{passive:true});
         document.addEventListener('click',event=>{
             if(quickSettingsSuppressClick){quickSettingsSuppressClick=false;return;}
-            if(quickSettingsOpen&&!panel.contains(event.target)&&!handle.contains(event.target))closeQuickSettings();
+            if(quickSettingsOpen&&!panel.contains(event.target)&&!handle.contains(event.target)&&!event.target.closest('#service-status')&&!(notificationListIsOpen()&&document.getElementById('custom-notification-container').contains(event.target)))closeQuickSettings();
         });
         document.addEventListener('keydown',event=>{if(event.key==='Escape'&&quickSettingsOpen){event.preventDefault();event.stopImmediatePropagation();closeQuickSettings(true);}},true);
         panel.addEventListener('click',event=>{
@@ -10812,3 +11107,34 @@ body.bg-darken #settings-modal::before,body.bg-darken #settings-modal .glass-sec
 <script src="./adk-liquid-glass-core.js"></script>
 <script src="./adk-liquid-glass.js"></script>
 <script id="adk-offline-runtime" src="./adk-offline.js"></script>
+<style id="settings-stable-shell-and-developer-workspace">
+#settings-modal:not(.hidden){display:flex!important;flex-direction:column!important;overflow:hidden!important}
+#settings-modal>div:first-child{flex:0 0 auto}
+#settings-modal #settings-content-wrapper{flex:1 1 0!important;min-height:0!important;height:auto!important;overflow:hidden!important}
+#settings-modal .settings-layout{height:100%!important;min-height:0!important;align-items:stretch!important}
+#settings-modal .settings-sidebar{flex:0 0 224px!important;width:224px!important;min-width:224px!important;height:100%!important;max-height:100%!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;scrollbar-gutter:stable;box-sizing:border-box}
+#settings-modal .settings-details{flex:1 1 0!important;width:0!important;min-width:0!important;height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;scrollbar-gutter:stable;overscroll-behavior:contain}
+#settings-modal .settings-details>.glass-section{min-height:100%!important;height:auto!important;overflow:visible!important}
+#settings-modal .developer-session{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px;padding:16px!important}
+#settings-modal .developer-session h5{font-size:var(--settings-font-section);font-weight:700;margin:0 0 8px}
+#settings-modal #dev-session-status{color:var(--settings-text);font-weight:600}
+#settings-modal .developer-help{color:var(--settings-muted);font-size:13px;line-height:1.6;margin-top:6px}
+#settings-modal .developer-session-actions{display:flex;flex-wrap:wrap;gap:8px}
+#settings-modal .developer-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:6px;margin-bottom:16px;background:var(--settings-card-2);border:1px solid var(--settings-border);border-radius:18px}
+#settings-modal .developer-tab{flex:1 1 120px;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--settings-muted)!important;min-height:42px}
+#settings-modal .developer-tab[aria-selected="true"]{background:var(--settings-card)!important;color:var(--settings-text)!important;outline:1px solid var(--settings-border)}
+#settings-modal .developer-tab:focus-visible{outline:2px solid var(--settings-accent);outline-offset:2px}
+#settings-modal .developer-panel[hidden]{display:none!important}
+#settings-modal .developer-panel{display:flex;flex-direction:column;gap:16px;min-width:0}
+#settings-modal .developer-panel>.glass-section{padding:16px!important;margin:0!important;border:1px solid var(--settings-border)!important;border-radius:18px!important}
+#settings-modal .developer-panel h5{font-size:var(--settings-font-section);font-weight:700}
+#settings-modal .developer-panel pre{max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--settings-card-2);color:var(--settings-muted);padding:12px;border-radius:12px;font-size:12px;line-height:1.6}
+@media(max-width:1000px){#settings-modal .developer-session{flex-direction:column}}
+@media(max-width:720px){
+#settings-modal .settings-sidebar{flex:0 0 82px!important;width:100%!important;min-width:0!important;height:82px!important;min-height:82px!important;max-height:82px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-gutter:auto}
+#settings-modal .settings-details{flex:1 1 0!important;width:100%!important;height:0!important;min-height:0!important;scrollbar-gutter:auto}
+#settings-modal .developer-panel>.glass-section{padding:12px!important}
+#settings-modal .developer-tab{flex-basis:40%;font-size:13px}
+}
+
+</style>

@@ -30,7 +30,6 @@
     }
     function render(){
         if(stopped||window.ADKRuntime?.staged)return;const element=document.getElementById('air-quality');if(!element)return;
-        const suffix=state==='offline'?'오프라인 저장 자료':state==='error'&&current?'저장된 자료':current&&Date.now()-current.fetchedAt>2*INTERVAL?'이전 자료':'';
         const nodes=[];
         for(const [type,name] of [['pm10','미세먼지'],['pm25','초미세먼지']]){
             const item=document.createElement('span');item.className='air-pollutant';
@@ -39,7 +38,6 @@
             value.textContent=p?.value!==null&&p?.value!==undefined?p.value+' ㎍/㎥'+(p.grade?' · '+labels[p.grade]:''):state==='loading'&&!current?'불러오는 중':'--';
             item.append(caption,value);nodes.push(item);
         }
-        if(suffix){const saved=document.createElement('span');saved.className='air-saved';saved.textContent=suffix;nodes.push(saved);}
         element.replaceChildren(...nodes);element.dataset.state=state;
         element.title='한국환경공단 에어코리아 · '+STATION+' 측정소'+(current?' · '+current.data.time+' 측정':'')+' · 실시간 측정자료(확정 전)';
         element.setAttribute('aria-label',element.textContent+' · '+element.title);

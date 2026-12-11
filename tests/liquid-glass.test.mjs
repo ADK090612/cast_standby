@@ -26,13 +26,22 @@ test('distortion is bounded, independent of content tint and fully disabled by r
  for(const kind of ['clock','card','pill']){let prior=-1;for(let value=0;value<=100;value++){const m=core.material({distortion:value},kind);assert.ok(m.scale>=prior&&m.scale<=26);prior=m.scale;}assert.equal(core.material({distortion:0},kind).scale,0);const reduced=core.material({distortion:100},kind,true);assert.equal(reduced.scale,0);assert.equal(reduced.blur,0);}
 });
 
-test('normal maps have a neutral centre, opposite optical rim normals and no full-viewport allocation',()=>{
+test('normal maps have a level crest, inward ray sampling and no full-viewport allocation',()=>{
  for(const [w,h,r]of [[400,60,30],[440,500,20],[44,44,22],[900,90,45],[4000,2000,20]]){
   const map=core.displacement(w,h,r);assert.ok(map.width<=192&&map.height<=192);assert.equal(map.data.length,map.width*map.height*4);
   const at=(x,y)=>Array.from(map.data.slice((y*map.width+x)*4,(y*map.width+x)*4+4));
-  const y=Math.floor(map.height/2),x=Math.floor(map.width/2);assert.deepEqual(at(x,y),[128,128,128,255]);assert.ok(at(0,y)[0]<128);assert.ok(at(map.width-1,y)[0]>128);
+  const y=Math.floor(map.height/2),x=Math.floor(map.width/2);assert.ok(Math.abs(at(x,y)[0]-128)<=3&&Math.abs(at(x,y)[1]-128)<=3);assert.equal(at(0,y)[0],128);assert.equal(at(map.width-1,y)[0],128);assert.ok(Array.from({length:x},(_,i)=>at(i,y)[0]).some(v=>v>128));
   for(let i=3;i<map.data.length;i+=4)assert.equal(map.data[i],255);
  }
+});
+
+test('the central notification reuses panel optics with stronger refraction without retuning equal-sized existing cards',async()=>{
+ const runtime=await readFile(new URL('../adk-liquid-glass.js',import.meta.url),'utf8'),from=runtime.indexOf('    function surface('),to=runtime.indexOf('    function rainSurfaces(',from),filters=new Map(),geometry=new Map();
+ const node=marker=>{const values=new Map();return {dataset:{},matches:selector=>selector.startsWith(':has(')?marker==='#service-status':selector.split(',').some(part=>part===marker),closest:()=>null,hasAttribute:()=>false,style:{getPropertyValue:key=>values.get(key)||'',setProperty:(key,value)=>values.set(key,value),removeProperty:key=>values.delete(key)}};};
+ const card=node('#transit-info'),notice=node('#service-status');for(const n of [card,notice])geometry.set(n,{width:560,height:200});
+ const material={scale:10,blur:1,cover:.1},context={core:{panelMaterial:()=>material,clearMaterial:()=>material,material:()=>material},prefs:{distortion:38},geometry,filters,surfaceEntries:new Map(),reduced:()=>false,svgBackdrops:true,normalImage:()=>({normal:'same-normal'}),makeFilter(key,w,h,image,scale){const entry={id:key,scale};filters.set(key,entry);return entry;},tuneFilter:(entry,scale)=>entry.scale=scale};
+ vm.runInNewContext(runtime.slice(from,to),context);const used=new Set(),measurement={visible:true,width:560,height:200,radius:36};context.surface(card,used,measurement);context.surface(notice,used,measurement);context.surface(card,used,measurement);
+ assert.equal(filters.size,2);assert.equal(context.surfaceEntries.get(card).entry.scale,10);assert.equal(context.surfaceEntries.get(notice).entry.scale,15);assert.match(context.surfaceEntries.get(notice).key,/^notice:/);assert.notEqual(card.style.getPropertyValue('--lg-optics'),notice.style.getPropertyValue('--lg-optics'));
 });
 
 test('the optics runtime introduces no polling loop, scene pixel readback, WebGL dependency or remote asset',async()=>{

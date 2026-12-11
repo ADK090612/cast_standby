@@ -77,6 +77,12 @@ test('low-performance mode preserves the normal quick-settings exit animation',(
   tick(419);assert.equal(panel.hidden,false);tick(1);assert.equal(panel.hidden,true);
 });
 
+test('paired opening preserves notification history and closing restores its idle policy',()=>{
+  const {context:c}=panelController();let historyCloses=0,idleResets=0;c.closeNotificationList=()=>historyCloses++;c.resetNotificationIdleTimer=()=>idleResets++;
+  c.showQuickSettings({keepNotifications:true});assert.equal(historyCloses,0);assert.equal(c.quickSettingsOpen,true);c.closeQuickSettings();assert.equal(idleResets,1);
+  c.showQuickSettings();assert.equal(historyCloses,1,'The original side handle still switches panels');
+});
+
 test('version, build, release notes and offline metadata agree',async()=>{
   const version=html.match(/id="app-version-text"[^>]*data-version="([^"]+)"/)[1];
   const build=html.match(/id="app-build-number"[^>]*data-build="([^"]+)"/)[1];

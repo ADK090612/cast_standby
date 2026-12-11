@@ -8,7 +8,7 @@ test('loading the diagnostics module while developer options are locked installs
 function diagnostics(){
   const document={hidden:false,getElementById:()=>null,querySelector:()=>null,documentElement:{dataset:{theme:'light',weatherDesign:'simple'}}};
   const context={window:{__dashboardDeveloperOptionsEnabled:()=>true},document,location:{href:'https://example.test/index.html'},performance:{now:()=>2000,timeOrigin:1700000000000},innerWidth:1440,innerHeight:900,devicePixelRatio:1,URL,TextDecoder,Date,Error};
-  vm.runInNewContext(code.replace('    window.ADKDiagnostics=',`    window.test={snapshotLog,record,recordStall,get logs(){return logs},get tasks(){return tasks},enable(){active=true;logsEnabled=true;longTasksEnabled=true},disable(){active=false}};window.ADKDiagnostics=`),context);return {api:context.window.test,context};
+  vm.runInNewContext(code.replace('    window.ADKDiagnostics=',`    window.test={snapshotLog,record,recordStall,noteSettingsInput,settingsState,panelVisible,get logs(){return logs},get tasks(){return tasks},enable(){active=true;logsEnabled=true;longTasksEnabled=true},disable(){active=false}};window.ADKDiagnostics=`),context);return {api:context.window.test,context};
 }
 test('log snapshots preserve nested values without executing getters or keeping circular references',()=>{
   const {api}=diagnostics();let accessed=0;const value={school:{name:'테스트 학교',count:42},get secret(){accessed++;return 'getter';}};value.self=value;
@@ -41,4 +41,16 @@ test('direct app work timings identify overlapping spans without treating recent
  api.recordStall({entryType:'longtask',startTime:1000,duration:125});const entry=api.tasks[0];assert.deepEqual(Array.from(entry.appWork,w=>[w.name,w.overlap]),[['liquid-glass.paint',25],['clock.updateTime',20]]);assert.match(entry.appWorkNote,/전체 호출 스택이 아니/);
  for(let i=0;i<400;i++)sample('bounded',2000+i*3,2);api.recordStall({entryType:'longtask',startTime:2000,duration:1200});assert.equal(api.tasks[0].appWork.length,8);
  context.document.hidden=true;assert.equal(diagnostic.workSample,null);context.document.hidden=false;api.disable();assert.equal(diagnostic.workSample,null);
+});
+
+test('settings diagnostics distinguish hidden-but-displayed views and intercepted close clicks',()=>{
+ const {api,context}=diagnostics();api.enable();
+ const modal={classList:{contains:()=>true}},close={getBoundingClientRect:()=>({left:100,top:10,right:144,bottom:54}),contains:node=>node===close};
+ const nodes={'settings-modal':modal,'close-settings-btn':close};context.document.getElementById=id=>nodes[id];context.document.body={classList:{contains:()=>false}};context.document.querySelector=()=>({id:'info-view'});context.getComputedStyle=()=>({display:'flex',visibility:'visible'});
+ assert.equal(api.settingsState().hidden,true);assert.equal(api.settingsState().displayed,true);
+ modal.classList.contains=()=>false;const target={tagName:'BUTTON',id:'quick-settings-toggle',closest:()=>null};api.noteSettingsInput({type:'pointerdown',clientX:120,clientY:30},target);const record=JSON.parse(api.logs[0].data);assert.equal(record.expected,'close-settings-btn');assert.equal(record.intercepted,true);assert.equal(record.target,'button#quick-settings-toggle');
+ const count=api.logs.length;api.noteSettingsInput({type:'pointerdown',clientX:20,clientY:300},target);assert.equal(api.logs.length,count);api.disable();api.noteSettingsInput({type:'pointerdown',clientX:120,clientY:30},target);assert.equal(api.logs.length,count);
+});
+test('performance panel sampling visibility follows the developer subtab',()=>{
+ const {api,context}=diagnostics();const panel={hidden:false};context.document.getElementById=id=>id==='dev-panel-diagnostics'?panel:{classList:{contains:()=>false}};assert.equal(api.panelVisible(),true);panel.hidden=true;assert.equal(api.panelVisible(),false);
 });

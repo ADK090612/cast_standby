@@ -35,13 +35,13 @@ test('optical geometry images reuse repeated sizes and evict old sizes after six
   assert.equal(c.opticalImages.size,16);const count=built;c.normalImage(319,60,30,true);assert.equal(built,count);c.normalImage(200,60,30,true);assert.equal(built,count+1);
 });
 
-test('clear glass maps have bounded allocations, inward lens edges and a coloured-light mask focused inside the bending shoulder',()=>{
+test('clear glass maps have bounded allocations, inward rays and reflections derived from full curved surfaces',()=>{
   for(const [width,height,radius] of [[320,54,27],[440,300,20],[160,210,15],[900,64,32],[4000,2000,24]]){
     const m=core.bezelDisplacement(width,height,radius);assert.ok(m.width<=256&&m.height<=256);assert.equal(m.caustic.length,m.data.length);
     const cy=Math.floor(m.height/2),index=x=>(cy*m.width+x)*4;
-    assert.ok(m.data[index(0)]>128);assert.ok(m.data[index(m.width-1)]<128);
+    assert.equal(m.data[index(0)],128);assert.equal(m.data[index(m.width-1)],128);assert.ok(Array.from({length:Math.floor(m.width/2)},(_,x)=>m.data[index(x)]).some(value=>value>128));
     const edge=m.caustic[index(0)+3],middle=m.caustic[index(Math.floor(m.width/2))+3];
-    assert.equal(middle,0);const shoulderPeak=Math.max(...Array.from({length:Math.ceil(m.width/4)},(_,x)=>m.caustic[index(x)+3]));assert.ok(shoulderPeak>0);if(width<=500)assert.ok(shoulderPeak>edge);
+    assert.ok(middle>0,'curvature extends through the dome centre');for(let i=3;i<m.caustic.length;i+=4)assert.ok(m.caustic[i]<=141,'reflection remains a translucent colour filter');assert.equal(edge,0);
   }
 });
 
@@ -92,7 +92,7 @@ test('subpixel dispersion coalesces to one live sample and visible dispersion re
   const pill=c.makeFilter('pill',220,54,'normal',23.56);assert.equal(pill.bends.length,3,'normal-size pills now show the stronger dispersion');
   const signal=c.makeFilter('signal-pill',220,54,'normal',23.56,3),clock=c.makeFilter('clock-time',220,54,'normal',23.56);
   const spread=entry=>Number(entry.blue.getAttribute('scale'))-Number(entry.red.getAttribute('scale'));
-  for(const [entry,multiplier] of [[signal,3],[clock,12]]){assert.equal(entry.bend.getAttribute('scale'),pill.bend.getAttribute('scale'),'central refraction remains unchanged');assert.ok(Math.abs(spread(entry)/spread(pill)-multiplier)<.001,'clock and notification dispersion use their separate strengths');assert.equal(entry.filter.children.length,pill.filter.children.length,'the boost adds no rendering passes');}
+  for(const [entry,multiplier] of [[signal,3],[clock,12]]){assert.equal(entry.bend.getAttribute('scale'),pill.bend.getAttribute('scale'),'central refraction remains unchanged');assert.ok(Math.abs(spread(entry)/spread(pill)-multiplier)<.001,'clock and notification dispersion use their separate strengths');assert.equal(entry.bends.length,pill.bends.length,'dispersion strength adds no ray samples');}
   assert.ok(Math.abs(spread(clock)/spread(signal)-4)<.001,'clock colour separation is boosted independently of the unchanged notification strength');
   const signalChannels=signal.channels;c.tuneFilter(signal,23.56,1);assert.equal(signal.bend.getAttribute('scale'),pill.bend.getAttribute('scale'));assert.equal(spread(signal),spread(pill));c.tuneFilter(signal,23.56,3);assert.equal(signal.channels,signalChannels,'strength changes reuse the channel nodes');
   const smallSignal=c.makeFilter('signal-small',90,24,'normal',3,3);assert.equal(smallSignal.bends.length,3,'small notification pills also retain the boosted colour separation');c.tuneFilter(smallSignal,0);assert.equal(smallSignal.bends.length,1);
@@ -100,7 +100,7 @@ test('subpixel dispersion coalesces to one live sample and visible dispersion re
   c.tuneFilter(date,0);assert.equal(date.bends.length,1,'zero distortion still disables colour separation');
   const large=c.makeFilter('panel',440,300,'normal',80);assert.equal(large.bends.length,3);const channels=large.channels;
   assert.ok(large.bends.every(n=>n.getAttribute('in')==='SourceGraphic'));assert.ok(Number(large.red.getAttribute('scale'))<Number(large.bend.getAttribute('scale')));assert.ok(Number(large.blue.getAttribute('scale'))>Number(large.bend.getAttribute('scale')));
-  c.tuneFilter(large,4);assert.equal(large.bends.length,1);assert.equal(large.filter.children.length,2);
+  c.tuneFilter(large,4);assert.equal(large.bends.length,1);assert.equal(large.filter.children.length,3);
   c.tuneFilter(large,80);assert.equal(large.bends.length,3);assert.equal(large.channels,channels,'changing strength reuses the bounded channel nodes');
   c.tuneFilter(large,0);assert.equal(large.bends.length,1);assert.equal(Number(large.bend.getAttribute('scale')),0);
 });
@@ -140,7 +140,7 @@ test('unchanged lens and reflection images reuse metadata without reading SVG at
 });
 
 test('discarded light samples skip colour work while accepted directions, colours and cadence remain unchanged',()=>{
-  let now=0,environmentCalls=0,frames=0;const c={eligible:()=>true,reduced:()=>false,light:null,lastLightAt:0,performance:{now:()=>now},core:{environment(...args){environmentCalls++;return core.environment(...args);}},requestFrame:()=>frames++};
+  let now=0,environmentCalls=0,frames=0;const c={settingsScope:false,eligible:()=>true,reduced:()=>false,light:null,lastLightAt:0,performance:{now:()=>now},core:{environment(...args){environmentCalls++;return core.environment(...args);}},requestFrame:()=>frames++};
   vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function setLight('),runtime.indexOf('    function observeContent(')),c);
   const sample={kind:'sun',x:642,y:198,strength:.9,color:[228,240,248],skyColor:[139,191,226],environment:{sky:[139,191,226],brightness:1,weather:'none'}};
   c.setLight(sample);const first=JSON.stringify(c.light);assert.equal(frames,1);assert.equal(environmentCalls,1);
@@ -152,7 +152,7 @@ test('discarded light samples skip colour work while accepted directions, colour
 });
 
 test('painted fog changes refresh clock tint even when the sun and raw sky are unchanged',()=>{
- let now=0,revision=1,frames=0;const c={eligible:()=>true,reduced:()=>false,light:null,lastLightAt:0,performance:{now:()=>now},core,window:{ADKWeatherAtmosphere:{backdropRevision:()=>revision}},requestFrame:()=>frames++};
+ let now=0,revision=1,frames=0;const c={settingsScope:false,eligible:()=>true,reduced:()=>false,light:null,lastLightAt:0,performance:{now:()=>now},core,window:{ADKWeatherAtmosphere:{backdropRevision:()=>revision}},requestFrame:()=>frames++};
  vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function setLight('),runtime.indexOf('    function observeContent(')),c);
  const sample={kind:'sun',x:640,y:200,strength:.6,skyColor:[140,190,220],environment:{sky:[140,190,220]}};
  c.setLight(sample);assert.equal(frames,1);now=300;c.setLight(sample);assert.equal(frames,1);
@@ -163,7 +163,7 @@ test('painted fog changes refresh clock tint even when the sun and raw sky are u
 
 test('adaptive clock tint updates only its colour mix while keeping optics and reflection filters intact',()=>{
  let background=[235,238,240],writes=0;const values=new Map(),layer={hidden:false,style:{setProperty(k,v){values.set(k,v);writes++;}}},entry={layer,key:'clock-date'},rect={x:10,y:100,width:220,height:30};
- const c={eligible:()=>true,reduced:()=>false,light:{kind:'sun',x:500,y:200,strength:.6,color:'#fff',backgroundSky:[140,190,220]},surfaces:[],rainDrops:[],clocks:new Map([[{},entry]]),geometry:new Map([[layer,rect]]),filters:new Map(),svg:null,core,innerHeight:720,lightUpdates:0,window:{ADKWeatherAtmosphere:{sampleBackground:()=>background}}};
+ const c={settingsScope:false,eligible:()=>true,reduced:()=>false,light:{kind:'sun',x:500,y:200,strength:.6,color:'#fff',backgroundSky:[140,190,220]},surfaces:[],rainDrops:[],clocks:new Map([[{},entry]]),geometry:new Map([[layer,rect]]),filters:new Map(),svg:null,core,innerHeight:720,lightUpdates:0,window:{ADKWeatherAtmosphere:{sampleBackground:()=>background}}};
  // The surface pass is independent; isolate the clock pass to count colour writes.
  layer.matches=()=>false;layer.style.getPropertyValue=k=>values.get(k)||'';
  vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function applyLighting('),runtime.indexOf('    function setLight(')),c);
@@ -179,7 +179,7 @@ test('time and year-month-day share the same tint target across mixed background
   const node={closest:()=>owners[group]},values=new Map(),layer={hidden:false,matches:()=>false,style:{getPropertyValue:k=>values.get(k)||'',setProperty:(k,v)=>values.set(k,v)}};
   const entry={layer,key:'clock-'+group+'-'+part,values};clocks.set(node,entry);geometry.set(layer,{x:0,y:part?220:100,width:200,height:30});entries.push(entry);
  }
- let bright=true;const c={eligible:()=>true,reduced:()=>false,light:{kind:'sun',x:500,y:200,strength:.6,color:'#fff',backgroundSky:[140,190,220]},surfaces:[],rainDrops:[],clocks,geometry,filters:new Map(),svg:null,core,innerHeight:720,lightUpdates:0,window:{ADKWeatherAtmosphere:{sampleBackground:(base,y)=>bright&&y>.25?[235,238,240]:base}}};
+ let bright=true;const c={settingsScope:false,eligible:()=>true,reduced:()=>false,light:{kind:'sun',x:500,y:200,strength:.6,color:'#fff',backgroundSky:[140,190,220]},surfaces:[],rainDrops:[],clocks,geometry,filters:new Map(),svg:null,core,innerHeight:720,lightUpdates:0,window:{ADKWeatherAtmosphere:{sampleBackground:(base,y)=>bright&&y>.25?[235,238,240]:base}}};
  vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function applyLighting('),runtime.indexOf('    function setLight(')),c);
  c.applyLighting();for(const entry of entries)assert.equal(entry.values.get('--lg-clock-darken'),'1.00');
  bright=false;c.applyLighting();for(const entry of entries)assert.equal(entry.values.get('--lg-clock-darken'),'0.00');

@@ -56,7 +56,7 @@ test('an obsolete meal response cannot replace the meal fetched after reconnecti
   const rendered=[],errors=[],requests=[];let finishOld;
   const oldResponse=new Promise(resolve=>{finishOld=resolve;});
   const meal=label=>({mealServiceDietInfo:[{}, {row:[{MMEAL_SC_CODE:'2',DDISH_NM:label,CAL_INFO:'700 kcal'}]}]});
-  const c={document:{getElementById:()=>({})},developerMealOverride:null,localStorage:{getItem:()=>null},getDeveloperNow:()=>new Date('2026-11-30T12:00:00+09:00'),NEIS_API_KEY:'',
+  const c={window:{},document:{getElementById:()=>({})},developerMealOverride:null,localStorage:{getItem:()=>null},getDeveloperNow:()=>new Date('2026-11-30T12:00:00+09:00'),NEIS_API_KEY:'',
     fetch:async(url,options)=>{requests.push({url,options});return requests.length===1?oldResponse:new Response(JSON.stringify(meal('새 메뉴')));},
     renderMealData:value=>rendered.push(value),renderMealMessage:value=>errors.push(value),console:{error:()=>errors.push('log')}};
   vm.createContext(c);vm.runInContext(source('        async function fetchTodayMealRequest(','        function fetchTodayMeal('),c);
@@ -80,7 +80,7 @@ test('school or manual refresh replaces pending data while scheduled refreshes r
 
 test('an obsolete card weather lookup stops before requesting or rendering old weather',async()=>{
   let finishOld;const oldResponse=new Promise(resolve=>{finishOld=resolve;}),requests=[],rendered=[];
-  const geo=[{lat:35.8,lon:128.6,name:'Daegu'}],c={weatherCard:{innerHTML:'initial'},developerWeatherOverride:null,OPENWEATHER_API_KEY:'fixture',
+  const geo=[{lat:35.8,lon:128.6,name:'Daegu'}],c={window:{},weatherCard:{innerHTML:'initial'},developerWeatherOverride:null,OPENWEATHER_API_KEY:'fixture',
     fetch:async(url,options)=>{requests.push({url,options});if(requests.length===1)return oldResponse;return new Response(JSON.stringify(url.includes('/geo/')?geo:{cod:200,main:{temp:18}}));},renderWeather:value=>rendered.push(value)};
   vm.createContext(c);vm.runInContext(source('        async function fetchManchon3DongWeatherRequest(','        function fetchManchon3DongWeather('),c);
   const controller=new AbortController(),old=c.fetchManchon3DongWeatherRequest(controller.signal);controller.abort();

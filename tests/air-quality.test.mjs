@@ -28,10 +28,10 @@ test('missing, negative and flagged readings remain missing instead of becoming 
  const flagged=harness({response:payload('30','20',{pm10Flag:'점검및교정',pm25Grade1h:null})});await flagged.flush();assert.equal(flagged.snapshot().measurement.pm10.value,null);assert.equal(flagged.snapshot().measurement.pm25.grade,0);assert.match(flagged.display.children[1].textContent,/20 ㎍\/㎥$/);
 });
 test('offline startup restores saved values without a request and reconnect forces a fresh lookup',async()=>{
- const first=harness();await first.flush();const h=harness({online:false,cache:first.cache});await h.flush();assert.equal(h.requests.length,0);assert.equal(h.snapshot().state,'offline');assert.match(h.display.textContent,/오프라인 저장 자료/);h.c.navigator.onLine=true;await h.fire('standby-network-restored');assert.equal(h.requests.length,1);assert.equal(h.snapshot().state,'ready');
+ const first=harness();await first.flush();const h=harness({online:false,cache:first.cache});await h.flush();assert.equal(h.requests.length,0);assert.equal(h.snapshot().state,'offline');assert.doesNotMatch(h.display.textContent,/오프라인|저장된|이전 자료/);assert.match(h.display.textContent,/52 ㎍\/㎥/);h.c.navigator.onLine=true;await h.fire('standby-network-restored');assert.equal(h.requests.length,1);assert.equal(h.snapshot().state,'ready');
 });
 test('failed API responses preserve the last successful reading and never overwrite its saved bytes',async()=>{
- const h=harness();await h.flush();const previous=[...h.cache.values()][0];h.respond({response:{header:{resultCode:'30'}}});await h.window.ADKAirQuality.refresh({force:true});assert.equal(h.snapshot().state,'error');assert.equal([...h.cache.values()][0],previous);assert.match(h.display.textContent,/저장된 자료/);
+ const h=harness();await h.flush();const previous=[...h.cache.values()][0];h.respond({response:{header:{resultCode:'30'}}});await h.window.ADKAirQuality.refresh({force:true});assert.equal(h.snapshot().state,'error');assert.equal([...h.cache.values()][0],previous);assert.doesNotMatch(h.display.textContent,/오프라인|저장된|이전 자료/);assert.match(h.display.textContent,/52 ㎍\/㎥/);
  const empty=harness({response:{response:{header:{resultCode:'00'},body:{items:[]}}}});await empty.flush();assert.equal(empty.snapshot().state,'error');assert.equal(empty.snapshot().measurement,null);
 });
 test('overlapping refreshes coalesce and stopping aborts an in-flight lookup without writing its response',async()=>{

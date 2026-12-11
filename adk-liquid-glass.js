@@ -2,12 +2,12 @@
     'use strict';
     const core=window.ADKLiquidGlassCore;if(!core)return;
     const KEY='dashboardLiquidGlassV1',root=document.documentElement,NS='http://www.w3.org/2000/svg';
-    const surfaceSelector='#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card';
+    const surfaceSelector='#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card,#service-status';
     const clockSelector='#current-time,#current-date,#simple-weather-time,#simple-weather-date,#weather-modern-time,#weather-modern-seconds,#weather-modern-date,.aux-time,.aux-date';
     const motion=matchMedia('(prefers-reduced-motion: reduce)'),transparency=matchMedia('(prefers-reduced-transparency: reduce)'),contrast=matchMedia('(forced-colors: active)'),moreContrast=matchMedia('(prefers-contrast: more)');
     const svgBackdrops=/Chrome\//.test(navigator.userAgent)&&CSS.supports('backdrop-filter','url("#adk-lg-probe")');
     const maskSupported=CSS.supports('mask-image','linear-gradient(black,black)')||CSS.supports('-webkit-mask-image','linear-gradient(black,black)');
-    let prefs=read(),stopped=false,started=false,frame=null,active=false,sequence=0,svg=null,defs=null,resize=null,content=null,watcher=null;
+    let prefs=read(),stopped=false,started=false,frame=null,active=false,settingsScope=false,sequence=0,svg=null,defs=null,resize=null,content=null,watcher=null;
     let mapsBuilt=0,masksBuilt=0,passes=0,lastCost=0,needsPaint=false,needsRainPaint=false,lightUpdates=0,lastLightAt=0,light=null,rainPasses=0,rainCostMs=0,rainMaxCostMs=0;
     const geometry=new WeakMap(),surfaceEntries=new WeakMap();
     let clockWorker=null,clockWorkerURL='',clockWorkerBusy=null,clockWorkerFailed=false,clockJobSequence=0,clockWorkerJobs=0;
@@ -16,7 +16,7 @@
     const geometryTransitions=new Set(['width','height','min-width','max-width','max-height','padding-left','padding-right','padding-top','padding-bottom','margin-left','margin-right','gap','column-gap','row-gap','flex-basis']);
     function read(){try{return core.preferences(JSON.parse(localStorage.getItem(KEY)||'{}'));}catch{return core.preferences();}}
     function reduced(){return document.body.classList.contains('low-performance-mode')||motion.matches||transparency.matches||contrast.matches||moreContrast.matches;}
-    function eligible(){return started&&!stopped&&!window.ADKRuntime?.stopped&&!window.ADKRuntime?.staged&&!document.hidden&&prefs.enabled&&root.dataset.theme==='weather'&&!document.body.classList.contains('settings-open');}
+    function eligible(){return started&&!stopped&&!window.ADKRuntime?.stopped&&!window.ADKRuntime?.staged&&!document.hidden&&prefs.enabled&&(root.dataset.theme==='weather'||document.body.classList.contains('settings-open'));}
     const bind=(target,event,handler)=>{if(target){target.addEventListener(event,handler);listeners.push([target,event,handler]);}};
     const attr=(node,name,value)=>{if(node.getAttribute(name)!==String(value))node.setAttribute(name,String(value));};
     function svgNode(tag,values={}){const node=document.createElementNS(NS,tag);for(const [key,value]of Object.entries(values))node.setAttribute(key,value);return node;}
@@ -40,8 +40,11 @@
         definitions();let entry=filters.get(key);
         if(!entry){
             const id='adk-lg-'+(++sequence),filter=svgNode('filter',{id,x:'0%',y:'0%',width:'100%',height:'100%','color-interpolation-filters':'sRGB',filterUnits:'objectBoundingBox',primitiveUnits:'userSpaceOnUse'});
-            const source=svgNode('feImage',{x:0,y:0,width:w,height:h,preserveAspectRatio:'none',href:image,result:'normal'}),bend=svgNode('feDisplacementMap',{in:'SourceGraphic',in2:'normal',scale,xChannelSelector:'R',yChannelSelector:'G',result:'green'});
-            filter.append(source,bend);
+            const smooth=!key.startsWith('clock-')&&!key.startsWith('window-drop:');
+            const source=svgNode('feImage',{x:0,y:0,width:w,height:h,preserveAspectRatio:'none',href:image,result:smooth?'normal-source':'normal'}),bend=svgNode('feDisplacementMap',{in:'SourceGraphic',in2:'normal',scale,xChannelSelector:'R',yChannelSelector:'G',result:'green'});
+            // Reconstruct the small geometry texture before RGB ray sampling;
+            // this smooths amplified texel steps without blurring the scene.
+            if(smooth)filter.append(source,svgNode('feGaussianBlur',{in:'normal-source',stdDeviation:.6,edgeMode:'duplicate',result:'normal'}),bend);else filter.append(source,bend);
             defs.append(filter);entry={id,filter,source,bend,bends:[bend],area:w*h,glyph:key.startsWith('clock-'),water:key.startsWith('window-drop:'),chromatic:false,width:w,height:h,image};filters.set(key,entry);
         }else{
             if(entry.width!==w){attr(entry.source,'width',w);entry.width=w;}
@@ -52,7 +55,7 @@
         return entry;
     }
     function specularFilter(entry,w,h){
-        const key='gloss-'+entry.key;definitions();let filter=filters.get(key);
+        const key='gloss-'+(entry.opticalKey||entry.key);definitions();let filter=filters.get(key);
         if(!filter){
             const id='adk-lg-'+(++sequence),node=svgNode('filter',{id,x:0,y:0,width:'100%',height:'100%','color-interpolation-filters':'sRGB',filterUnits:'objectBoundingBox',primitiveUnits:'userSpaceOnUse'});
             const source=svgNode('feImage',{x:0,y:0,width:w,height:h,preserveAspectRatio:'none',href:entry.mask,result:'glyph'}),heightSource=svgNode('feImage',{x:0,y:0,width:w,height:h,preserveAspectRatio:'none',href:entry.heightMask||entry.mask,result:'volume'}),bevel=svgNode('feGaussianBlur',{in:'volume',stdDeviation:.35,result:'bevel'});
@@ -125,16 +128,19 @@
         return measured;
     }
     function surface(node,used,measurement){
-        if(!(measurement?measurement.visible:visible(node))||node.closest('#settings-modal')){node.style.removeProperty('--lg-optics');return;}
-        const box=node.matches('#simple-meal,#transit-info,#meal-screen .glass-card'),kind=node.matches('#simple-meal,#transit-info,#meal-screen .glass-card,.info-card')?'card':'pill',main=box||!node.closest('#meal-screen'),rect=geometry.get(node);
+        const notice=node.matches('#service-status');
+        // A clipped ancestor is a backdrop root. Refract on the clipped popup
+        // itself, so SourceGraphic includes the settings/dashboard behind it.
+        if(!(measurement?measurement.visible:visible(node))||node.closest('#settings-modal')||notice&&(node.dataset.historyOpen==='true'||!node.matches(':has(>.service-surface:not([hidden]):not(.hidden))'))){node.style.removeProperty('--lg-optics');return;}
+        const box=notice||node.matches('#simple-meal,#transit-info,#meal-screen .glass-card'),kind=notice||node.matches('#simple-meal,#transit-info,#meal-screen .glass-card,.info-card')?'card':'pill',main=box||!node.closest('#meal-screen'),rect=geometry.get(node);
         const m=main?(box?core.panelMaterial(prefs,rect.width,rect.height,reduced()):core.clearMaterial(prefs,kind,reduced())):core.material(prefs,kind,reduced());
         if(node.style.getPropertyValue('--lg-cover')!==String(m.cover))node.style.setProperty('--lg-cover',String(m.cover));
         let optics='blur('+m.blur+'px) saturate('+(main?'1.18':'1.14')+')';
         const moving=node.hasAttribute('data-lg-resizing')&&surfaceEntries.get(node);
         if(moving){used.add(moving.key);optics='url("#'+moving.entry.id+'") '+optics;if(node.style.getPropertyValue('--lg-optics')!==optics)node.style.setProperty('--lg-optics',optics);return;}
         if(svgBackdrops&&!reduced()&&prefs.distortion>0&&used.size<12&&!node.hasAttribute('data-lg-resizing')){
-            const signal=node.matches('#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar'),dispersion=signal?3:1;
-            const w=Math.round(measurement?measurement.width:node.offsetWidth),h=Math.round(measurement?measurement.height:node.offsetHeight),r=Math.min(measurement?measurement.radius:parseFloat(getComputedStyle(node).borderTopLeftRadius)||20,w/2,h/2),key=(main?'bezel:':'')+(signal?'signal:':'')+w+':'+h+':'+r,scale=Math.min(m.scale,Math.min(w,h)*.7);
+            const signal=node.matches('#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar'),dispersion=signal||notice?3:1;
+            const w=Math.round(measurement?measurement.width:node.offsetWidth),h=Math.round(measurement?measurement.height:node.offsetHeight),r=Math.min(measurement?measurement.radius:parseFloat(getComputedStyle(node).borderTopLeftRadius)||20,w/2,h/2),key=(notice?'notice:':'')+(main?'bezel:':'')+(signal?'signal:':'')+w+':'+h+':'+r,scale=Math.min(m.scale*(notice?1.5:1),Math.min(w,h)*.7);
             let entry=filters.get(key);if(!entry){const maps=normalImage(w,h,r,main);entry=makeFilter(key,w,h,maps.normal,scale,dispersion);entry.caustic=maps.caustic;}else tuneFilter(entry,scale,dispersion);
             surfaceEntries.set(node,{key,entry});
             if(entry.caustic){const mask='url("'+entry.caustic+'")';if(node.style.getPropertyValue('--lg-caustic-mask')!==mask)node.style.setProperty('--lg-caustic-mask',mask);}
@@ -156,8 +162,8 @@
             if(node.style.getPropertyValue('--lg-optics')!==optics)node.style.setProperty('--lg-optics',optics);
         }
     }
-    function releaseGlyphURLs(glyph){for(const url of glyph?.urls||[])URL.revokeObjectURL(url);}
-    function clearClock(node,entry){node.removeAttribute('data-lg-clock-source');clockJobs.delete(node);if(entry){entry.layer.hidden=true;geometry.delete(entry.layer);entry.signature='';entry.requestSignature='';releaseGlyphURLs(entry.readyGlyph);entry.readyGlyph=null;releaseGlyphURLs({urls:entry.urls});releaseGlyphURLs({urls:entry.retiredURLs});entry.urls=entry.retiredURLs=null;}}
+    function releaseGlyphURLs(glyph){if(!glyph)return;glyph.cancelled=true;glyph.images=null;for(const key of [glyph.filterKey,glyph.filterKey&&'gloss-'+glyph.filterKey])if(key){filters.get(key)?.filter.remove();filters.delete(key);}for(const url of glyph.urls||[])URL.revokeObjectURL(url);}
+    function clearClock(node,entry){node.removeAttribute('data-lg-clock-source');clockJobs.delete(node);if(entry){entry.layer.hidden=true;geometry.delete(entry.layer);entry.signature='';entry.requestSignature='';releaseGlyphURLs(entry.readyGlyph);releaseGlyphURLs(entry.loadingGlyph);entry.readyGlyph=entry.loadingGlyph=null;releaseGlyphURLs(entry.currentGlyph||{urls:entry.urls});releaseGlyphURLs(entry.retiredGlyph||{urls:entry.retiredURLs});entry.currentGlyph=entry.retiredGlyph=null;entry.urls=entry.retiredURLs=null;entry.opticalKey=null;}}
     function glyphNormals(mask,w,h){
         const canvas=document.createElement('canvas'),ratio=Math.min(1,384/Math.max(w,h));canvas.width=Math.max(2,Math.round(w*ratio));canvas.height=Math.max(2,Math.round(h*ratio));
         const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(mask,0,0,canvas.width,canvas.height);
@@ -188,10 +194,31 @@
         mask.width=mask.height=normal.width=normal.height=height.width=height.height=0;
         return {id:job.id,blobs};
     }
+    function stageClockGlyph(glyph){
+        const {node,entry,signature}=glyph;
+        releaseGlyphURLs(entry.loadingGlyph);releaseGlyphURLs(entry.readyGlyph);entry.readyGlyph=null;entry.loadingGlyph=glyph;
+        const current=()=>!glyph.cancelled&&eligible()&&node.isConnected&&clocks.get(node)===entry&&entry.requestSignature===signature;
+        // A Blob URL is not a decoded image. Keep the displayed generation intact
+        // until all three PNGs and a separate SVG filter generation are prepared.
+        glyph.images=[glyph.mask,glyph.normal,glyph.height].map(url=>{const image=new Image();image.src=url;return image;});
+        Promise.all(glyph.images.map(image=>image.decode())).then(()=>{
+            if(!current()){releaseGlyphURLs(glyph);return;}
+            glyph.filterKey=entry.key+'-glyph-'+glyph.id;
+            const size=parseFloat(glyph.style.fontSize),isDate=node.id.includes('date')||node.classList?.contains('aux-date')===true;
+            makeFilter(glyph.filterKey,glyph.w,glyph.h,glyph.normal,core.glyphMaterial(prefs,size,isDate).scale);
+            if(glyph.w*glyph.h<=360000){
+                const gloss=specularFilter({key:glyph.filterKey,mask:glyph.mask,heightMask:glyph.height,volumeDepth:Math.max(1.2,Math.min(12,size*.095))},glyph.w,glyph.h),previous=filters.get('gloss-'+(entry.opticalKey||entry.key));
+                if(previous){for(const axis of ['x','y','z'])attr(gloss.point,axis,previous.point.getAttribute(axis));attr(gloss.shine,'specularConstant',previous.shine.getAttribute('specularConstant'));}
+            }
+            // The normal paint queue binds this complete generation together with
+            // its glyph clip. Active feImage hrefs are never changed by a tick.
+            entry.loadingGlyph=null;entry.readyGlyph=glyph;queue();
+        }).catch(()=>{if(!current()){releaseGlyphURLs(glyph);return;}if(clockWorkerFailed)clearClock(node,entry);else failClockWorker();});
+    }
     function stopClockWorker(){
         clockWorker?.terminate();clockWorker=null;clockWorkerBusy=null;clockJobs.clear();
         if(clockWorkerURL){URL.revokeObjectURL(clockWorkerURL);clockWorkerURL='';}
-        for(const entry of clocks.values()){entry.requestSignature='';releaseGlyphURLs(entry.readyGlyph);entry.readyGlyph=null;}
+        for(const entry of clocks.values()){entry.requestSignature='';releaseGlyphURLs(entry.readyGlyph);releaseGlyphURLs(entry.loadingGlyph);entry.readyGlyph=entry.loadingGlyph=null;}
     }
     function failClockWorker(){clockWorkerFailed=true;stopClockWorker();if(eligible())queue();}
     function workerClocks(){return !clockWorkerFailed&&svgBackdrops&&prefs.distortion>0&&typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&typeof createImageBitmap==='function';}
@@ -207,7 +234,7 @@
                     if(event.data.error){failClockWorker();return;}
                     if(job&&job.id===event.data.id&&eligible()&&job.node.isConnected&&clocks.get(job.node)===job.entry&&job.entry.requestSignature===job.signature){
                         const urls=event.data.blobs.map(blob=>URL.createObjectURL(blob));releaseGlyphURLs(job.entry.readyGlyph);
-                        job.entry.readyGlyph={...job,mask:urls[0],normal:urls[1],height:urls[2],urls};clockWorkerJobs++;queue();
+                        stageClockGlyph({...job,mask:urls[0],normal:urls[1],height:urls[2],urls});clockWorkerJobs++;
                     }
                     dispatchClockJob();
                 };
@@ -229,7 +256,7 @@
     }
     function requestClockGlyph(node,entry,signature,text,style,rect,pad,w,h,pixelRatio){
         if(entry.requestSignature===signature)return;
-        entry.requestSignature=signature;releaseGlyphURLs(entry.readyGlyph);entry.readyGlyph=null;
+        entry.requestSignature=signature;releaseGlyphURLs(entry.readyGlyph);releaseGlyphURLs(entry.loadingGlyph);entry.readyGlyph=entry.loadingGlyph=null;
         clockJobs.set(node,{id:++clockJobSequence,node,entry,signature,text,style,rect,pad,w,h,pixelRatio});dispatchClockJob();
     }
     function clock(node,used,measurement){
@@ -245,15 +272,15 @@
         if(entry.materialPrefs!==prefs||entry.materialSize!==fontSize||entry.materialDate!==isDate){entry.material=core.glyphMaterial(prefs,fontSize,isDate);entry.materialPrefs=prefs;entry.materialSize=fontSize;entry.materialDate=isDate;}
         const m=entry.material;entry.volumeDepth=Math.max(1.2,Math.min(12,fontSize*.095));
         if(signature!==entry.signature){
-            if(workerClocks()){
+            if(workerClocks()||entry.readyGlyph?.signature===signature||entry.loadingGlyph?.signature===signature){
                 const ready=entry.readyGlyph;
                 if(!ready||ready.signature!==signature){
                     // Keep the previous complete lens until the new field is ready;
                     // never combine a new glyph clip with an old optical normal.
-                    for(const key of [entry.key,'gloss-'+entry.key])if(filters.has(key))used.add(key);
-                    requestClockGlyph(node,entry,signature,text,style,rect,pad,w,h,pixelRatio);return;
+                    const key=entry.opticalKey||entry.key;for(const value of [key,'gloss-'+key])if(filters.has(value))used.add(value);
+                    if(workerClocks())requestClockGlyph(node,entry,signature,text,style,rect,pad,w,h,pixelRatio);return;
                 }
-                releaseGlyphURLs({urls:entry.retiredURLs});entry.retiredURLs=entry.urls;entry.urls=ready.urls;
+                releaseGlyphURLs(entry.retiredGlyph||{urls:entry.retiredURLs});entry.retiredGlyph=entry.currentGlyph;entry.retiredURLs=entry.urls;entry.currentGlyph=ready;entry.urls=ready.urls;entry.opticalKey=ready.filterKey;
                 entry.mask=ready.mask;entry.normal=ready.normal;entry.heightMask=ready.height;glyphClip(entry,text,style,ready.sx,ready.sy,ready.ascent,pad);entry.signature=signature;entry.readyGlyph=null;masksBuilt++;mapsBuilt++;
             }else{
             const canvas=document.createElement('canvas');canvas.width=Math.ceil(w*pixelRatio);canvas.height=Math.ceil(h*pixelRatio);const ctx=canvas.getContext('2d');ctx.scale(pixelRatio,pixelRatio);
@@ -262,13 +289,13 @@
             ctx.scale(rect.width/Math.max(1,metrics.width),rect.height/(ascent+descent));const sx=rect.width/Math.max(1,metrics.width),sy=rect.height/(ascent+descent),x=pad/sx,y=pad/sy+ascent;
             // Keep the visible boundary vector-based at every size/font/DPR. The
             // bounded bitmap is only the cached optical normal/height field.
-            glyphClip(entry,text,style,sx,sy,ascent,pad);
             ctx.fillStyle='#fff';ctx.fillText(text,x,y);entry.mask=canvas.toDataURL();
-            if(svgBackdrops&&prefs.distortion>0){const volume=glyphNormals(canvas,w,h);entry.normal=volume.normal;entry.heightMask=volume.height;mapsBuilt++;}
+            if(svgBackdrops&&prefs.distortion>0){const volume=glyphNormals(canvas,w,h);entry.requestSignature=signature;stageClockGlyph({id:++clockJobSequence,node,entry,signature,text,style,rect,pad,w,h,pixelRatio,sx,sy,ascent,mask:entry.mask,normal:volume.normal,height:volume.height,urls:[]});canvas.width=canvas.height=0;const key=entry.opticalKey||entry.key;for(const value of [key,'gloss-'+key])if(filters.has(value))used.add(value);return;}
+            glyphClip(entry,text,style,sx,sy,ascent,pad);
             canvas.width=canvas.height=0;entry.signature=signature;masksBuilt++;
             }
         }
-        let optics='blur(.45px) saturate(1.12)';if(svgBackdrops&&prefs.distortion>0){if(!entry.normal){entry.signature='';queue();return;}const filter=makeFilter(entry.key,w,h,entry.normal,m.scale);used.add(entry.key);optics='url("#'+filter.id+'") '+optics;}
+        let optics='blur(.45px) saturate(1.12)';if(svgBackdrops&&prefs.distortion>0){if(!entry.normal){entry.signature='';queue();return;}const key=entry.opticalKey||entry.key,filter=makeFilter(key,w,h,entry.normal,m.scale);used.add(key);optics='url("#'+filter.id+'") '+optics;}
         if(entry.optics!==optics){entry.fill.style.setProperty('--lg-clock-optics',optics);entry.optics=optics;}
         const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget,.aux-clock'),tint=owner?.dataset.lgColorMode==='auto'?'var(--lg-ink,#fff)':node.style.getPropertyValue('color')||'#ffffff';
         // Clock opacity affects only the coloured/frosted face. Applying opacity
@@ -286,10 +313,11 @@
     function syncControls(){for(const [id,key]of [['liquid-glass-enabled','enabled'],['liquid-glass-clock','clock']]){const node=document.getElementById(id);if(node)node.checked=prefs[key];}for(const key of ['transparency','distortion']){const input=document.getElementById('liquid-glass-'+key),out=document.getElementById('liquid-glass-'+key+'-value');if(input)input.value=prefs[key];if(out)out.textContent=prefs[key]+'%';}}
     function paint(){
         frame=null;if(!eligible())return;needsRainPaint=false;const startedAt=performance.now();passes++;
-        const clockNodes=[...document.querySelectorAll(clockSelector)],measured=measureContent(clockNodes),used=new Set();root.dataset.liquidGlass='true';root.dataset.liquidReduced=String(reduced());root.dataset.liquidClock=String(prefs.clock&&!reduced()&&maskSupported);
+        const clockNodes=settingsScope?[]:[...document.querySelectorAll(clockSelector)],measured=measureContent(clockNodes),used=new Set();root.dataset.liquidGlass='true';root.dataset.liquidReduced=String(reduced());root.dataset.liquidClock=String(!settingsScope&&prefs.clock&&!reduced()&&maskSupported);
         for(const node of surfaces)surface(node,used,measured.get(node));
-        rainSurfaces(used);
+        if(!settingsScope)rainSurfaces(used);
         for(const node of clockNodes)clock(node,used,measured.get(node));
+        for(const entry of clocks.values())for(const glyph of [entry.loadingGlyph,entry.readyGlyph])if(glyph?.filterKey){used.add(glyph.filterKey);used.add('gloss-'+glyph.filterKey);}
         for(const [key,entry]of filters)if(!used.has(key)){entry.filter.remove();filters.delete(key);}
         for(const [node,entry]of clocks)if(!node.isConnected){clearClock(node,entry);entry.layer.remove();entry.clip?.remove();clocks.delete(node);}
         applyLighting();lastCost=performance.now()-startedAt;window.ADKDiagnostics?.workSample?.('liquid-glass.paint',startedAt,lastCost);
@@ -305,16 +333,16 @@
         for(const [key,entry]of filters)if(key.startsWith('window-drop:')&&!used.has(key)){entry.filter.remove();filters.delete(key);}
         const cost=performance.now()-before;rainPasses++;rainCostMs+=cost;rainMaxCostMs=Math.max(rainMaxCostMs,cost);
     }
-    function refreshRainDrops(){needsRainPaint=true;requestFrame(false);}
+    function refreshRainDrops(){if(settingsScope)return;needsRainPaint=true;requestFrame(false);}
     function applyLighting(){
-        if(!eligible()||reduced())return;const source=light||{kind:'ambient',x:innerWidth*.25,y:innerHeight*.06,strength:.12,color:'rgb(235 244 255)',environment:core.environment()};
-        if(rainDrops.size){
+        if(!eligible()||reduced())return;const source=(settingsScope?null:light)||{kind:'ambient',x:innerWidth*.25,y:innerHeight*.06,strength:.12,color:'rgb(235 244 255)',environment:core.environment()};
+        if(!settingsScope&&rainDrops.size){
             // Distant incident light is shared across the pane. No per-drop
             // geometry reads or extra light-update loop are needed.
             const pane=rainDrops.values().next().value?.parentElement,dx=source.x-innerWidth*.5,dy=source.y-innerHeight*.5,length=Math.hypot(dx,dy)||1,nx=dx/length,ny=dy/length;
             if(pane)for(const [key,value]of Object.entries({'--lg-rain-shine-x':(50+nx*22).toFixed(1)+'%','--lg-rain-shine-y':(50+ny*22).toFixed(1)+'%','--lg-rain-rim-x':(50-nx*14).toFixed(1)+'%','--lg-rain-rim-y':(50-ny*14).toFixed(1)+'%','--lg-rain-light':source.color||'#fff'}))if(pane.style.getPropertyValue(key)!==value)pane.style.setProperty(key,value);
         }
-        for(const node of [...surfaces,...rainDrops,...[...clocks.values()].filter(e=>!e.layer.hidden).map(e=>e.layer)]){
+        for(const node of settingsScope?[...surfaces]:[...surfaces,...rainDrops,...[...clocks.values()].filter(e=>!e.layer.hidden).map(e=>e.layer)]){
             const rect=geometry.get(node);if(!rect)continue;const values=core.lightAt(rect,source),previous=Number.parseFloat(node.style.getPropertyValue('--lg-light-angle'));if(Number.isFinite(previous))values.angle=core.unwrapAngle(previous,values.angle);
             for(const [key,value]of Object.entries({'--lg-tint':node.matches('.info-card')&&node.style.backgroundColor?'color-mix(in srgb,'+(source.environment?.tint||core.environment().tint)+' 80%,'+node.style.backgroundColor+' 20%)':source.environment?.tint||core.environment().tint,'--lg-ink':source.environment?.ink||'#fff','--lg-light-color':source.color||'#fff','--lg-light-angle':values.angle.toFixed(1)+'deg','--lg-light-x':values.focusX.toFixed(1)+'%','--lg-light-y':values.focusY.toFixed(1)+'%','--lg-shine-x':values.shadowX.toFixed(2)+'px','--lg-shine-y':values.shadowY.toFixed(2)+'px','--lg-shine':values.shine.toFixed(2),'--lg-glint':values.glint.toFixed(3)}))if(node.style.getPropertyValue(key)!==value)node.style.setProperty(key,value);
         }
@@ -327,7 +355,7 @@
             entry.tintGroup=group;clockTints.set(group,Math.max(clockTints.get(group)||0,core.clockTintMix(background)));
         }
         for(const entry of clocks.values()){
-            const rect=geometry.get(entry.layer),filter=filters.get('gloss-'+entry.key);if(!rect||entry.layer.hidden)continue;
+            const rect=geometry.get(entry.layer),filter=filters.get('gloss-'+(entry.opticalKey||entry.key));if(!rect||entry.layer.hidden)continue;
             const darken=(Math.round((clockTints.get(entry.tintGroup)||0)*100)/100).toFixed(2);
             if(entry.darken!==darken){entry.layer.style.setProperty('--lg-clock-darken',darken);entry.darken=darken;}
             if(!filter)continue;
@@ -339,7 +367,7 @@
         lightUpdates++;
     }
     function setLight(value){
-        if(!eligible()||reduced()||!value||!Number.isFinite(value.x)||!Number.isFinite(value.y)||!Number.isFinite(value.strength))return;
+        if(!eligible()||settingsScope||reduced()||!value||!Number.isFinite(value.x)||!Number.isFinite(value.y)||!Number.isFinite(value.strength))return;
         // Discard throttled samples before allocating colours or normalizing
         // the environment; the existing update cadence and light are unchanged.
         const now=performance.now();if(light&&now-lastLightAt<250)return;
@@ -352,10 +380,11 @@
     }
     function observeContent(){
         content?.disconnect();surfaces.clear();const nextResizeNodes=new Set();
-        for(const node of document.querySelectorAll(surfaceSelector)){surfaces.add(node);nextResizeNodes.add(node);}
-        for(const node of document.querySelectorAll(clockSelector)){nextResizeNodes.add(node);content?.observe(node,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class','hidden']});const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget,.aux-clock');if(owner)content?.observe(owner,{attributes:true,attributeFilter:['style','class']});const screen=node.closest('.screen');if(screen)content?.observe(screen,{attributes:true,attributeFilter:['style','class']});}
+        for(const node of document.querySelectorAll(settingsScope?'#service-status':surfaceSelector)){surfaces.add(node);nextResizeNodes.add(node);}
+        for(const node of settingsScope?[]:document.querySelectorAll(clockSelector)){nextResizeNodes.add(node);content?.observe(node,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class','hidden']});const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget,.aux-clock');if(owner)content?.observe(owner,{attributes:true,attributeFilter:['style','class']});const screen=node.closest('.screen');if(screen)content?.observe(screen,{attributes:true,attributeFilter:['style','class']});}
         for(const node of resizeNodes)if(!nextResizeNodes.has(node)){resize?.unobserve(node);resizeNodes.delete(node);}
         for(const node of nextResizeNodes)if(!resizeNodes.has(node)){resize?.observe(node);resizeNodes.add(node);}
+        if(settingsScope)return;
         const pills=document.getElementById('simple-schedule-pills');if(pills)content?.observe(pills,{childList:true,subtree:true});
         const bottom=document.getElementById('dynamic-bottom-bar');if(bottom)content?.observe(bottom,{attributes:true,attributeFilter:['class'],childList:true});
         content?.observe(document.getElementById('transit-info'),{attributes:true,attributeFilter:['hidden']});
@@ -370,7 +399,13 @@
     }
     function sync(){
         if(stopped||!started)return;const enabled=eligible();root.dataset.liquidGlass=String(enabled);root.dataset.liquidReduced=String(reduced());
-        if(enabled){if(!prefs.clock||!workerClocks())stopClockWorker();if(!active)observeContent();active=true;queue();}
+        if(enabled){
+            const nextScope=document.body.classList.contains('settings-open');
+            if(nextScope||!prefs.clock||!workerClocks())stopClockWorker();
+            if(nextScope){root.dataset.liquidClock='false';for(const [node,entry]of clocks)clearClock(node,entry);}
+            if(!active||settingsScope!==nextScope){for(const node of [...surfaces,...rainDrops])node.style.removeProperty('--lg-optics');settingsScope=nextScope;observeContent();}
+            active=true;queue();
+        }
         else{active=false;stopClockWorker();resize?.disconnect();resizeNodes.clear();content?.disconnect();if(frame!==null)cancelAnimationFrame(frame);frame=null;root.dataset.liquidClock='false';for(const [node,entry]of clocks)clearClock(node,entry);for(const node of [...surfaces,...rainDrops])node.style.removeProperty('--lg-optics');}
     }
     function changed(event){if(stopped)return;const node=event.target,key=node.id.replace('liquid-glass-','');prefs=core.preferences({...prefs,[key]:node.type==='checkbox'?node.checked:Number(node.value)});try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}syncControls();sync();}
@@ -388,6 +423,6 @@
     bind(window,'load',start);bind(window,'standby-stage-activated',start);bind(window,'standby-runtime-stop',stop);bind(window,'pagehide',stop);bind(window,'resize',queue);bind(window,'info-cards-updated',()=>{if(eligible()){observeContent();queue();}});bind(window,'fullscreenchange',queue);bind(document,'visibilitychange',sync);bind(window,'standby-settings-visibility-change',sync);
     bind(window,'storage',event=>{if(event.key===KEY||event.key===null){prefs=read();syncControls();sync();}});
     for(const media of [motion,transparency,contrast,moreContrast])bind(media,'change',sync);
-    window.ADKLiquidGlass=Object.freeze({refresh:queue,setLight,setRainDrops,refreshRainDrops,snapshot:()=>({active,stopped,reduced:reduced(),backend:svgBackdrops?'svg-backdrop':'css-backdrop',preferences:{...prefs},surfaces:surfaces.size,rainDrops:rainDrops.size,rainPasses,rainMeanCostMs:rainPasses?rainCostMs/rainPasses:0,rainMaxCostMs,cachedMaps:opticalImages.size,filters:filters.size,refractionFilters:[...filters.values()].filter(e=>e.bend).length,chromaticFilters:[...filters.values()].filter(e=>e.bends?.length===3).length,specularFilters:[...filters.values()].filter(e=>e.point).length,clocks:[...clocks.values()].filter(e=>!e.layer.hidden).length,pendingFrame:frame!==null,light:light?{...light}:null,lightUpdates,clockWorker:!!clockWorker,clockWorkerBusy:!!clockWorkerBusy,clockJobs:clockJobs.size,clockWorkerJobs,clockWorkerFailed,mapsBuilt,masksBuilt,passes,lastCostMs:lastCost})});
+    window.ADKLiquidGlass=Object.freeze({refresh:queue,setLight,setRainDrops,refreshRainDrops,snapshot:()=>({active,stopped,scope:settingsScope?'settings-popup':'dashboard',reduced:reduced(),backend:svgBackdrops?'svg-backdrop':'css-backdrop',preferences:{...prefs},surfaces:surfaces.size,rainDrops:rainDrops.size,rainPasses,rainMeanCostMs:rainPasses?rainCostMs/rainPasses:0,rainMaxCostMs,cachedMaps:opticalImages.size,filters:filters.size,refractionFilters:[...filters.values()].filter(e=>e.bend).length,chromaticFilters:[...filters.values()].filter(e=>e.bends?.length===3).length,specularFilters:[...filters.values()].filter(e=>e.point).length,clocks:[...clocks.values()].filter(e=>!e.layer.hidden).length,pendingFrame:frame!==null,light:light?{...light}:null,lightUpdates,clockWorker:!!clockWorker,clockWorkerBusy:!!clockWorkerBusy,clockJobs:clockJobs.size,clockWorkerJobs,clockWorkerFailed,mapsBuilt,masksBuilt,passes,lastCostMs:lastCost})});
     if(document.readyState==='complete')start();
 })();
