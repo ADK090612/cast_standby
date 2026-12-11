@@ -11,7 +11,37 @@
     let overlayPosition=null,overlayDrag=null,overlayPositionFrame=null,overlaySizeObserver=null;
     const apis=[],logs=[],tasks=[],samples=[],workSamples=[],pending=new Set(),recordNodes=new Map(),downloadURLs=new Map(),$=id=>document.getElementById(id);
     const totals={api:0,log:0,task:0,sample:0,apiTruncated:0,logTruncated:0};
-    const permitted=()=>active&&window.__dashboardDeveloperOptionsEnabled?.()===true;
+    const permitted=()=>active&&!window.ADKRuntime?.stopped&&!window.ADKRuntime?.staged&&window.__dashboardDeveloperOptionsEnabled?.()===true;
+    // One bounded rolling window, fed by the existing RAF. Sorting happens only at the 1 Hz UI tick.
+    const FRAME_WINDOW_MS=15000,FRAME_CAPACITY=4096;
+    let frameWindow=null,benchmark=null,benchmarkResult=null;
+    function createFrameWindow(){return {times:new Float64Array(FRAME_CAPACITY),values:new Float32Array(FRAME_CAPACITY),head:0,size:0};}
+    function addFrame(window,now,ms){
+        if(!Number.isFinite(now)||!Number.isFinite(ms)||ms<=0)return;
+        window.times[window.head]=now;window.values[window.head]=ms;window.head=(window.head+1)%FRAME_CAPACITY;window.size=Math.min(FRAME_CAPACITY,window.size+1);
+    }
+    function frameStatistics(window,now,since=now-FRAME_WINDOW_MS){
+        const values=[];let total=0,over16=0,over33=0,over50=0;
+        if(window)for(let i=0;i<window.size;i++){const n=(window.head-1-i+FRAME_CAPACITY)%FRAME_CAPACITY;if(window.times[n]<since)break;const ms=window.values[n];values.push(ms);total+=ms;if(ms>16.7)over16++;if(ms>33.4)over33++;if(ms>50)over50++;}
+        values.sort((a,b)=>a-b);const count=values.length,round=n=>+n.toFixed(2),percentile=q=>count?round(values[Math.max(0,Math.ceil(count*q)-1)]):null;
+        const tail=count?values.slice(Math.max(0,count-Math.ceil(count*.01))):[];
+        return {count,windowMs:FRAME_WINDOW_MS,coveredMs:round(total),mean:count?round(total/count):null,median:percentile(.5),p95:percentile(.95),p99:percentile(.99),max:count?round(values[count-1]):null,low1FPS:count?round(1000/(tail.reduce((a,b)=>a+b,0)/tail.length)):null,over16,over33,over50};
+    }
+    function resourceSnapshot(){
+        const memory=performance.memory,glass=window.ADKLiquidGlass?.snapshot?.()||null,rain=window.ADKWindowRain?.snapshot?.()||null,fog=window.ADKWeatherAtmosphere?.snapshot?.()||null;
+        const canvases=document.querySelectorAll('canvas');let canvasPixels=0;for(const canvas of canvases)canvasPixels+=canvas.width*canvas.height;
+        return {heapBytes:Number.isFinite(memory?.usedJSHeapSize)?memory.usedJSHeapSize:null,heapLimitBytes:Number.isFinite(memory?.jsHeapSizeLimit)?memory.jsHeapSizeLimit:null,runtime:window.ADKRuntime?.activity||null,glass,rain,fog,canvases:canvases.length,canvasPixels,canvasRGBAEstimateBytes:canvasPixels*4,services:window.ADKServiceStatus?.snapshot?.()||null,viewport:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio},visibility:document.hidden?'hidden':'visible',settings:document.body.classList.contains('settings-open'),theme:document.documentElement.dataset.theme||''};
+    }
+    function resetPerformance(){
+        frameWindow=null;lastSample=null;samples.length=0;totals.sample=0;lastFrame=0;sampleStart=performance.now();frames=0;maxFrameGap=0;weatherFrames=0;weatherCost=0;weatherMax=0;benchmark=null;benchmarkResult=null;
+    }
+    function startBenchmark(){
+        if(!permitted())return;
+        resetPerformance();performanceEnabled=overlayEnabled=true;$('dev-performance-enabled').checked=$('dev-performance-overlay').checked=true;
+        const now=performance.now();benchmark={startedAt:now,deadline:now+FRAME_WINDOW_MS,longTasks,longTaskMs,longFrames};syncSampling();
+    }
+    function stopBenchmark(reason='중단'){if(!benchmark)return;benchmarkResult={status:reason,elapsedMs:timingNumber(performance.now()-benchmark.startedAt)};benchmark=null;}
+    function performanceSnapshot(){return permitted()?{sampling,enabled:performanceEnabled,overlay:overlayEnabled,latest:lastSample?JSON.parse(JSON.stringify(lastSample)):null,benchmark:benchmark?{status:'측정 중',remainingMs:Math.max(0,benchmark.deadline-performance.now())}:benchmarkResult?JSON.parse(JSON.stringify(benchmarkResult)):null}:null;}
     function safeURL(value){
         try{const url=new URL(value,location.href);for(const key of [...url.searchParams.keys()])if(/key|token|secret|auth|appid/i.test(key))url.searchParams.set(key,'[숨김]');return url.href.slice(0,2048);}catch{return String(value).slice(0,2048);}
     }
@@ -147,9 +177,9 @@
         if(needTasks&&types.includes('longtask')&&!longTaskObserver){
             longTaskObserver=new PerformanceObserver(list=>{if(!permitted()||document.hidden)return;for(const entry of list.getEntries()){longTasks++;longTaskMs+=entry.duration;if(longTasksEnabled)recordStall(entry);}});longTaskObserver.observe({type:'longtask'});
         }else if(!needTasks&&longTaskObserver){longTaskObserver.disconnect();longTaskObserver=null;}
-        const needFrames=allowed&&longTasksEnabled;
+        const needFrames=allowed&&(sampling||longTasksEnabled);
         if(needFrames&&types.includes('long-animation-frame')&&!longFrameObserver){
-            longFrameObserver=new PerformanceObserver(list=>{if(!permitted()||!longTasksEnabled||document.hidden)return;for(const entry of list.getEntries()){longFrames++;recordStall(entry);}});longFrameObserver.observe({type:'long-animation-frame'});
+            longFrameObserver=new PerformanceObserver(list=>{if(!permitted()||document.hidden)return;for(const entry of list.getEntries()){longFrames++;if(longTasksEnabled)recordStall(entry);}});longFrameObserver.observe({type:'long-animation-frame'});
         }else if(!needFrames&&longFrameObserver){longFrameObserver.disconnect();longFrameObserver=null;}
         setText($('dev-longtask-status'),`긴 작업 API: ${types.includes('longtask')?'지원':'미지원'} · 스크립트 위치를 제공하는 긴 프레임 API: ${types.includes('long-animation-frame')?'지원':'미지원'}`);
     }
@@ -180,7 +210,7 @@
     function samplingVisible(){return permitted()&&performanceEnabled&&!document.hidden&&(overlayEnabled||panelVisible());}
     function measureFrame(now){
         if(!sampling){frame=null;return;}
-        frames++;if(lastFrame)maxFrameGap=Math.max(maxFrameGap,now-lastFrame);lastFrame=now;frame=requestAnimationFrame(measureFrame);
+        frames++;if(lastFrame){const gap=now-lastFrame;maxFrameGap=Math.max(maxFrameGap,gap);if(!frameWindow)frameWindow=createFrameWindow();addFrame(frameWindow,now,gap);}lastFrame=now;frame=requestAnimationFrame(measureFrame);
     }
     function weatherFrameSample(now,cost){if(!sampling)return;weatherFrames++;weatherCost+=cost;weatherMax=Math.max(weatherMax,cost);}
     function setText(node,text){if(node&&node.textContent!==text)node.textContent=text;}
@@ -188,9 +218,26 @@
         const version=$('app-version-text')?.dataset.version||'',build=$('app-build-number')?.dataset.build||'';
         if(!performanceEnabled)return 'FPS 측정이 꺼져 있습니다.\n긴 작업 '+longTasks+'회 · 긴 프레임 '+longFrames+'회 · 상세 기록 '+tasks.length+'/'+MAX_TASKS+'\n현재 파일: '+safeURL(location.href)+'\n버전 '+version+' · '+build;
         if(!lastSample)return '첫 성능 표본을 준비하고 있습니다…';
-        const m=lastSample,heap=Number.isFinite(performance.memory?.usedJSHeapSize)?(performance.memory.usedJSHeapSize/1048576).toFixed(1)+'MB':'브라우저 미지원';
-        return `화면 갱신 FPS: ${m.fps} · 가장 긴 프레임 간격 ${m.gap}ms\n날씨 그리기 FPS: ${m.weatherFPS} · 평균 ${m.cost}ms / 최대 ${m.max}ms\n긴 작업: ${longTasks}회 · 누적 ${longTaskMs.toFixed(1)}ms · 긴 프레임 ${longFrames}회\nJS 힙: ${heap}\nAPI 기록 ${apis.length}/${MAX_APIS} · 로그 ${logs.length}/${MAX_LOGS} · 작업 ${tasks.length}/${MAX_TASKS}\n현재 파일: ${safeURL(location.href)}\n버전 ${version} · ${build}`;
+        const m=lastSample,r=m.resources,f=m.frames,ms=value=>value===null?'—':value+'ms',mb=value=>value===null?'미지원':(value/1048576).toFixed(1)+'MB';
+        const lines=[`화면 ${m.fps} FPS · 1% low ${f.low1FPS??'—'} FPS`,
+            `프레임 중앙값 ${ms(f.median)} · p95 ${ms(f.p95)} · p99 ${ms(f.p99)}`,
+            `평균 ${ms(f.mean)} · 최대 ${ms(f.max)} · 최근 15초 ${f.count}개`,
+            `16.7 / 33.4 / 50ms 초과: ${f.over16} / ${f.over33} / ${f.over50}`,
+            `날씨 ${m.weatherFPS} FPS · CPU 평균 ${m.cost}ms / 최대 ${m.max}ms`,
+            `누적 긴 작업 ${longTasks}회 · ${longTaskMs.toFixed(1)}ms · 긴 프레임 ${longFrames}회`,
+            `JS 힙 ${mb(r.heapBytes)} / 한도 ${mb(r.heapLimitBytes)}`];
+        if(r.runtime){const a=r.runtime;lines.push(`작업 타이머 ${a.timers} · RAF ${a.frames} · idle ${a.idle}`,`워커 ${a.workers} · 관찰자 ${a.observers} · 요청 ${a.requests}`);}
+        if(r.glass){const g=r.glass;lines.push(`유리 ${g.backend} · ${g.lastCostMs.toFixed(2)}ms`, `필터 ${g.filters} · 색수차 ${g.chromaticFilters} · 캐시 ${g.cachedMaps}`,`맵 생성 ${g.mapsBuilt} (+${m.mapsGenerated}) · 페인트 ${g.passes} (+${m.glassPaints}) · 시계 작업 ${g.clockJobs}`);}
+        if(r.rain)lines.push(`빗방울 ${r.rain.drops} · 렌즈 ${r.rain.lenses} · CPU ${(r.rain.meanCpuMs||0).toFixed(2)}ms`);
+        lines.push(`캔버스 ${r.canvases} · RGBA 추정 ${mb(r.canvasRGBAEstimateBytes)}`);
+        if(r.services)lines.push(`API 정상 ${r.services.count}/4 · 유효 데이터 ${r.services.readiness}%`);
+        lines.push(`${r.viewport.width}×${r.viewport.height} @${r.viewport.pixelRatio} · ${r.theme} · ${r.settings?'설정':'홈'}`);
+        if(benchmark)lines.push(`15초 측정 중 · ${Math.ceil(Math.max(0,benchmark.deadline-performance.now())/1000)}초 남음`);
+        else if(benchmarkResult){const b=benchmarkResult;lines.push(b.status==='완료'?`15초 결과 · 중앙 ${ms(b.frames.median)} · p95 ${ms(b.frames.p95)} · 긴 작업 ${b.longTasks}회`:`15초 측정 ${b.status}`);}
+        lines.push(`기록 API ${apis.length} · 로그 ${logs.length} · 작업 ${tasks.length}`,`버전 ${version} · ${build}`);
+        return lines.join('\n');
     }
+
     function recordHeading(kind,entry){
         if(kind==='api')return `${entry.time} · HTTP ${entry.status} · ${entry.headerMs}ms`;
         if(kind==='log')return `${entry.time} · ${entry.level}${entry.truncated?' · 일부 생략':''}`;
@@ -234,7 +281,7 @@
         setText($('dev-diagnostics-export-status'),'현재 보관 중인 전체 기록을 텍스트 파일로 준비하고 있습니다…');
         // Snapshot references only on explicit export. Records contain bounded plain data and strings.
         const groups=[['실행 로그','log',logs.map(e=>({...e})).reverse()],['API 원본','api',apis.map(e=>({...e})).reverse()],['긴 작업·긴 프레임','task',[...tasks].reverse()],['성능 표본','sample',[...samples]]];
-        const metadata={exportedAt:new Date().toISOString(),sessionStartedAt,file:safeURL(location.href),version:$('app-version-text')?.dataset.version||'',build:$('app-build-number')?.dataset.build||'',limits:{apiRecords:MAX_APIS,apiBodyBytes:MAX_BODY,logRecords:MAX_LOGS,logBodyCharacters:MAX_LOG_BODY,taskRecords:MAX_TASKS,sampleRecords:MAX_SAMPLES},totals:{...totals},retained:{api:apis.length,log:logs.length,task:tasks.length,sample:samples.length},evicted:{api:Math.max(0,totals.api-apis.length),log:Math.max(0,totals.log-logs.length),task:Math.max(0,totals.task-tasks.length),sample:Math.max(0,totals.sample-samples.length)},pendingAPIBodies:pending.size,transit:window.ADKTransit?.snapshot?.()||null};
+        const metadata={exportedAt:new Date().toISOString(),sessionStartedAt,file:safeURL(location.href),version:$('app-version-text')?.dataset.version||'',build:$('app-build-number')?.dataset.build||'',limits:{apiRecords:MAX_APIS,apiBodyBytes:MAX_BODY,logRecords:MAX_LOGS,logBodyCharacters:MAX_LOG_BODY,taskRecords:MAX_TASKS,sampleRecords:MAX_SAMPLES},totals:{...totals},retained:{api:apis.length,log:logs.length,task:tasks.length,sample:samples.length},evicted:{api:Math.max(0,totals.api-apis.length),log:Math.max(0,totals.log-logs.length),task:Math.max(0,totals.task-tasks.length),sample:Math.max(0,totals.sample-samples.length)},pendingAPIBodies:pending.size,performance:performanceSnapshot(),transit:window.ADKTransit?.snapshot?.()||null};
         const parts=['\uFEFFADK Dash 개발자 진단 기록\r\n현재 보관 중인 수집 데이터 전체입니다. 수집 이전·보관 한도를 넘긴 기록은 포함되지 않습니다.\r\nAPI 응답 본문과 로그가 제한되거나 아직 읽는 중이면 각 항목 및 메타데이터에 표시됩니다.\r\nURL의 인증 관련 쿼리는 숨깁니다. 원본 본문과 로그에는 수집된 내용이 포함됩니다.\r\n긴 작업과 긴 프레임은 같은 지연을 각각 기록할 수 있습니다. 직전 입력은 원인 확정 정보가 아닙니다.\r\n\r\n',JSON.stringify(metadata,null,2),'\r\n'];
         try{
             let count=0;
@@ -335,11 +382,16 @@
         const text=metricsText();
         if(panelVisible()){setText($('dev-runtime-metrics'),text);if(dirty)renderRecords();dirty=false;}
         if(overlayEnabled)setText($('developer-performance-output'),text);
+        for(const id of ['dev-performance-benchmark','developer-performance-benchmark'])setText($(id),benchmark?'측정 중단':'15초 측정');
+        const snapshot=JSON.stringify(performanceSnapshot());for(const id of ['dev-runtime-metrics','developer-performance-output']){const node=$(id);if(node&&node.dataset.snapshot!==snapshot)node.dataset.snapshot=snapshot;}
     }
     function tick(){
         if(sampling){
             const now=performance.now(),elapsed=Math.max(1,now-sampleStart);
-            lastSample={fps:Math.round(frames*1000/elapsed),gap:+maxFrameGap.toFixed(1),weatherFPS:Math.round(weatherFrames*1000/elapsed),cost:weatherFrames?+(weatherCost/weatherFrames).toFixed(2):0,max:+weatherMax.toFixed(2)};
+            const previous=lastSample;
+            lastSample={fps:Math.round(frames*1000/elapsed),gap:+maxFrameGap.toFixed(1),weatherFPS:Math.round(weatherFrames*1000/elapsed),cost:weatherFrames?+(weatherCost/weatherFrames).toFixed(2):0,max:+weatherMax.toFixed(2),frames:frameStatistics(frameWindow,now),resources:resourceSnapshot()};
+            lastSample.mapsGenerated=previous?.resources.glass&&lastSample.resources.glass?Math.max(0,lastSample.resources.glass.mapsBuilt-previous.resources.glass.mapsBuilt):0;lastSample.glassPaints=previous?.resources.glass&&lastSample.resources.glass?Math.max(0,lastSample.resources.glass.passes-previous.resources.glass.passes):0;
+            if(benchmark&&now>=benchmark.deadline){benchmarkResult={status:'완료',elapsedMs:timingNumber(now-benchmark.startedAt),frames:frameStatistics(frameWindow,now,benchmark.startedAt),longTasks:longTasks-benchmark.longTasks,longTaskMs:timingNumber(longTaskMs-benchmark.longTaskMs),longFrames:longFrames-benchmark.longFrames,resources:lastSample.resources};benchmark=null;}
             samples.push({time:new Date().toISOString(),...lastSample,longTasks,longTaskMs:timingNumber(longTaskMs),longFrames,heapBytes:Number.isFinite(performance.memory?.usedJSHeapSize)?performance.memory.usedJSHeapSize:null});if(samples.length>MAX_SAMPLES)samples.shift();totals.sample++;
             sampleStart=now;frames=0;maxFrameGap=0;weatherFrames=0;weatherCost=0;weatherMax=0;
         }
@@ -350,7 +402,7 @@
         sampling=enabled;
         if(enabled&&frame===null){sampleStart=performance.now();frames=0;lastFrame=0;maxFrameGap=0;weatherFrames=0;weatherCost=0;weatherMax=0;frame=requestAnimationFrame(measureFrame);
             window.dispatchEvent(new CustomEvent('standby-diagnostics-performance-change',{detail:{sample:weatherFrameSample}}));
-        }else if(!enabled){if(frame!==null)cancelAnimationFrame(frame);frame=null;window.dispatchEvent(new CustomEvent('standby-diagnostics-performance-change',{detail:{sample:null}}));}
+        }else if(!enabled){stopBenchmark(document.hidden?'화면 숨김으로 중단':'표시 종료로 중단');lastFrame=0;if(frame!==null)cancelAnimationFrame(frame);frame=null;window.dispatchEvent(new CustomEvent('standby-diagnostics-performance-change',{detail:{sample:null}}));}
         syncPerformanceObservers();
         const needsUI=permitted()&&!document.hidden&&(performanceEnabled||apiEnabled||logsEnabled||longTasksEnabled)&&(panelVisible()||overlayEnabled);
         if(needsUI&&timer===null)timer=setInterval(tick,1000);else if(!needsUI&&timer!==null){clearInterval(timer);timer=null;}
@@ -361,7 +413,7 @@
     function clearRecords(){
         cancelExport();releaseDownloads();cancelBodies();apis.length=0;logs.length=0;tasks.length=0;samples.length=0;workSamples.length=0;recordNodes.clear();recordViewKind='';
         for(const key of Object.keys(totals))totals[key]=0;
-        lastSample=null;longTasks=0;longTaskMs=0;longFrames=0;lastInput=null;sessionStartedAt=new Date().toISOString();dirty=true;
+        resetPerformance();longTasks=0;longTaskMs=0;longFrames=0;lastInput=null;sessionStartedAt=new Date().toISOString();dirty=true;
         $('dev-diagnostics-records').replaceChildren();
         setText($('dev-diagnostics-export-status'),'현재 보관 중인 API 원본·로그·긴 작업·성능 표본 전체를 UTF-8 텍스트로 저장합니다. 한도로 생략된 데이터는 파일에 표시됩니다.');
     }
@@ -393,6 +445,8 @@
         }
         bind('dev-diagnostics-follow','change',event=>{followRecords=event.target.checked;if(followRecords){const list=$('dev-diagnostics-records');list.scrollTop=list.scrollHeight;}});
         $('dev-diagnostics-records').addEventListener('scroll',()=>{const list=$('dev-diagnostics-records');if(followRecords&&list.scrollHeight-list.clientHeight-list.scrollTop>24){followRecords=false;$('dev-diagnostics-follow').checked=false;}},{signal,passive:true});
+        for(const id of ['dev-performance-benchmark','developer-performance-benchmark'])bind(id,'click',()=>benchmark?stopBenchmark():startBenchmark());
+        for(const id of ['dev-performance-reset','developer-performance-reset'])bind(id,'click',()=>{resetPerformance();render();});
         bind('dev-diagnostics-export','click',()=>void exportRecords());
         bind('dev-diagnostics-clear','click',()=>{clearRecords();render();});
         window.addEventListener('error',event=>{if(!logsEnabled)return;const snapshot=snapshotLog({message:event.message,file:safeURL(event.filename),line:event.lineno,column:event.colno,error:event.error});record('error',event.message,snapshot.body,snapshot.truncated);},{signal});
@@ -400,10 +454,11 @@
         for(const type of ['online','offline','standby-settings-visibility-change','standby-safe-margins-change','school-profile-updated'])window.addEventListener(type,event=>{if(!logsEnabled)return;const snapshot=snapshotLog({type,detail:event.detail,...(type==='standby-settings-visibility-change'?{settings:settingsState()}:{} )});record('app',type,snapshot.body,snapshot.truncated);},{signal});
         for(const type of ['pointerdown','keydown'])document.addEventListener(type,noteInteraction,{signal,capture:true,passive:true});
         document.addEventListener('visibilitychange',syncSampling,{signal});
+        for(const type of ['standby-runtime-stop','pagehide'])window.addEventListener(type,deactivate,{signal});
         viewObserver=new MutationObserver(syncSampling);for(const id of ['settings-modal','developer-options-view','dev-panel-diagnostics']){const node=$(id);if(node)viewObserver.observe(node,{attributes:true,attributeFilter:['class','hidden']});}
         apiEnabled=$('dev-api-recording').checked;logsEnabled=$('dev-log-recording').checked;longTasksEnabled=$('dev-longtask-recording').checked;performanceEnabled=$('dev-performance-enabled').checked;overlayEnabled=$('dev-performance-overlay').checked;
         selectRecordTab(recordKind);
         dirty=true;syncHooks();syncSampling();
     }
-    window.ADKDiagnostics={activate,deactivate,reset,record,get workSample(){return permitted()&&longTasksEnabled&&!document.hidden?recordWork:null;},get state(){return {active,apiEnabled,logsEnabled,longTasksEnabled,performanceEnabled,overlayEnabled,apiCount:apis.length,logCount:logs.length,taskCount:tasks.length,sampleCount:samples.length,pendingBodies:pending.size,timer:timer!==null,frame:frame!==null,observer:!!viewObserver,longTaskObserver:!!longTaskObserver,longFrameObserver:!!longFrameObserver,exporting,downloadURLs:downloadURLs.size,recordNodes:recordNodes.size,followRecords,dragging:!!overlayDrag,positionPending:overlayPositionFrame!==null};}};
+    window.ADKDiagnostics={activate,deactivate,reset,record,snapshot:performanceSnapshot,get workSample(){return permitted()&&longTasksEnabled&&!document.hidden?recordWork:null;},get state(){return {active,apiEnabled,logsEnabled,longTasksEnabled,performanceEnabled,overlayEnabled,sampling,benchmarking:!!benchmark,frameSamples:frameWindow?.size||0,apiCount:apis.length,logCount:logs.length,taskCount:tasks.length,sampleCount:samples.length,pendingBodies:pending.size,timer:timer!==null,frame:frame!==null,observer:!!viewObserver,longTaskObserver:!!longTaskObserver,longFrameObserver:!!longFrameObserver,exporting,downloadURLs:downloadURLs.size,recordNodes:recordNodes.size,followRecords,dragging:!!overlayDrag,positionPending:overlayPositionFrame!==null};}};
 })();

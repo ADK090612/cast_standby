@@ -410,7 +410,7 @@
         .sidebar-item[data-view="pip"], .sidebar-item[data-view="play"], #pip-view, #play-view, #pip-container, #music-view, #yt-player-container { display: none !important; }
                 /* Match ADK Dash beta background and borderless icon/card treatment. */
         #default-animated-bg { background: #000000; }
-        .glow-circle { filter: blur(80px); opacity: 0; animation: floatGlow 15s infinite alternate ease-in-out; }
+        .glow-circle { filter: blur(80px); opacity: 0; animation: none; }
         .glow-green { width:50vw; height:50vw; background:radial-gradient(circle, rgba(0,255,128,.4) 0%, transparent 70%); top:20%; left:10%; animation-duration:18s; animation-delay:0s; }
         .glow-blue { width:60vw; height:60vw; background:radial-gradient(circle, rgba(0,128,255,.4) 0%, transparent 70%); bottom:10%; right:10%; animation-duration:22s; animation-delay:-7s; }
         .glow-red { width:45vw; height:45vw; background:radial-gradient(circle, rgba(255,45,75,.35) 0%, transparent 70%); top:35%; right:18%; animation-duration:20s; animation-delay:-11s; }
@@ -871,6 +871,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         body.broadcast-menu-open .screen > div { translate:0 -clamp(4rem,13vh,8rem); }
         body.broadcast-menu-open #dynamic-bottom-bar { z-index:2147483000!important; }
         body.broadcast-menu-open #broadcast-menu { z-index:2147483001!important; }
+        body.home-motion-paused :is(#weather-scene,#default-animated-bg,#dynamic-bottom-bar,#info-card-layer),body.home-motion-paused :is(#weather-scene,#default-animated-bg,#dynamic-bottom-bar,#info-card-layer) *,body.home-motion-paused #weather-aurora::before,body.home-motion-paused #weather-aurora::after{animation-play-state:paused!important}
         body.settings-open #broadcast-menu { display:none!important; }
         body.settings-open #dynamic-bottom-bar { z-index:20!important; }
         .broadcast-settings-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem; }
@@ -1036,7 +1037,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         <div class="weather-diagnostics-heading"><strong>구름·강수 진단</strong><button type="button" id="weather-diagnostics-close" aria-label="구름 진단 닫기">×</button></div>
         <pre id="weather-render-diagnostics-output" class="weather-diagnostics-data"></pre>
     </aside>
-    <aside id="developer-performance-overlay" hidden popover="manual" aria-label="개발자 성능 표시"><div class="developer-performance-heading"><strong>실시간 성능</strong><button type="button" id="developer-performance-drag" class="drag-pill" aria-label="로깅 창 이동" title="드래그해 로깅 창 이동 · 방향키로 이동 · Home으로 기본 위치"></button><button type="button" id="developer-performance-close" aria-label="성능 표시 닫기">×</button></div><pre id="developer-performance-output"></pre></aside>
+    <aside id="developer-performance-overlay" hidden popover="manual" aria-label="개발자 성능 표시"><div class="developer-performance-heading"><strong>실시간 성능</strong><button type="button" id="developer-performance-drag" class="drag-pill" aria-label="로깅 창 이동" title="드래그해 로깅 창 이동 · 방향키로 이동 · Home으로 기본 위치"></button><button type="button" id="developer-performance-close" aria-label="성능 표시 닫기">×</button></div><pre id="developer-performance-output"></pre><div class="developer-performance-actions"><button type="button" id="developer-performance-benchmark" class="glass-button">15초 측정</button><button type="button" id="developer-performance-reset" class="glass-button">측정 초기화</button></div></aside>
     <!-- weather-diagnostics-overlay-end -->
 
     <div id="default-animated-bg">
@@ -1326,7 +1327,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
                                 <!-- release-v3.0.6-start -->
-<div><h5 class="font-bold text-blue-300 text-lg">v3.0.6</h5><p class="text-xs text-gray-400 mt-1">2026.12.12 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.6-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>모눈·움직이는 도형 프리뷰와 투명도·왜곡·색수차 개별 조절.</li><li>유리의 대각선 경계·음영 전환과 테마 색상·제목 잘림 수정.</li><li>업데이트 문구·타이머·로더 정렬과 강제 시험 기본 10분 적용.</li><li>일정 pill 묶음의 순차 강조·사라짐·등장 전환 개선.</li></ul></div>
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.6</h5><p class="text-xs text-gray-400 mt-1">2026.12.12 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.6-2</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>홈 성능 창에 프레임 중앙값·p95·p99·자원 상태와 15초 측정 추가.</li><li>닫힌 화면·미사용 기능의 타이머·배경 연산을 멈추고 방송 예약 갱신 개선.</li><li>리퀴드 글래스 편집 프리뷰·색수차 조절과 굴절·테마·텍스트 표시 개선.</li><li>업데이트 타이머·로더 정렬, 강제 시험 10분 기본값과 일정 pill 전환 정리.</li></ul></div>
 <!-- release-v3.0.6-end -->
 <!-- release-v3.0.5-start -->
 <div><h5 class="font-bold text-blue-300 text-lg">v3.0.5</h5><p class="text-xs text-gray-400 mt-1">2026.12.11 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.5-5</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>중앙 연결 상태·알림 통합과 빠른 설정·알림 목록 연동.</li><li>유리 곡면과 시계 표현 개선, 깜빡임·설정 닫기·알림 잔상 수정.</li><li>내년 말까지 학사일정 조회와 최대 5개씩 전체 일정 순환 적용.</li><li>물결 진행률·오프라인 아치와 개발자 알림 시험·진단 UI 정리.</li></ul></div>
@@ -2106,7 +2107,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
                                     <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.6">3.0.6</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.6-1">Ko-Kr-Daeryun-hs-v.3.0.6-1</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.6-2">Ko-Kr-Daeryun-hs-v.3.0.6-2</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -2154,11 +2155,11 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
                                 <h5 class="font-semibold">API 원본·실행 로그·성능</h5>
 
-                                <div class="developer-record-options text-sm"><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-api-recording"><span class="glass-checkbox-box"></span><span>API 원본 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-log-recording"><span class="glass-checkbox-box"></span><span>실행 로그 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-longtask-recording"><span class="glass-checkbox-box"></span><span>긴 작업 상세 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-performance-enabled"><span class="glass-checkbox-box"></span><span>FPS·성능 측정</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-performance-overlay"><span class="glass-checkbox-box"></span><span>화면에 성능 표시</span></label></div>
+                                <div class="developer-record-options text-sm"><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-api-recording"><span class="glass-checkbox-box"></span><span>API 원본 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-log-recording"><span class="glass-checkbox-box"></span><span>실행 로그 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-longtask-recording"><span class="glass-checkbox-box"></span><span>긴 작업 상세 기록</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-performance-enabled"><span class="glass-checkbox-box"></span><span>FPS·성능 측정</span></label><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-performance-overlay"><span class="glass-checkbox-box"></span><span>홈에 성능 표시</span></label></div>
 
                                 <p class="text-xs text-white/60">기록을 켠 이후 데이터부터 수집합니다. API는 응답당 최대 64KB·최근 20개, 로그는 항목당 최대 16,384자·최근 100개, 긴 작업·긴 프레임은 최근 200개, 성능 표본은 최근 120개를 보관합니다. 표시 갱신은 초당 1회이며 숨긴 화면은 다시 그리지 않습니다.</p>
 
-                                <pre id="dev-runtime-metrics" class="developer-diagnostics-output">성능 측정이 꺼져 있습니다.</pre>
+                                <div class="flex flex-wrap gap-2"><button type="button" id="dev-performance-benchmark" class="glass-button">홈에서 15초 측정</button><button type="button" id="dev-performance-reset" class="glass-button">성능 측정 초기화</button></div><pre id="dev-runtime-metrics" class="developer-diagnostics-output">성능 측정이 꺼져 있습니다.</pre><p class="text-xs text-white/60">프레임 통계는 최근 15초·최대 4,096개 기준입니다. 캔버스 메모리는 픽셀당 4바이트 추정치이며 GPU 사용량이 아닙니다. 측정 초기화는 API·실행 로그를 보존합니다.</p>
 
                                 <div class="developer-record-toolbar"><div role="tablist" aria-label="진단 기록 종류" class="developer-record-tabs"><button type="button" role="tab" id="dev-record-log" data-diagnostics-kind="log" aria-selected="true" aria-controls="dev-diagnostics-records" class="glass-button">실행 로그</button><button type="button" role="tab" id="dev-record-api" data-diagnostics-kind="api" aria-selected="false" aria-controls="dev-diagnostics-records" class="glass-button">API 원본</button><button type="button" role="tab" id="dev-record-task" data-diagnostics-kind="task" aria-selected="false" aria-controls="dev-diagnostics-records" class="glass-button">긴 작업</button></div><label class="glass-checkbox-label"><input type="checkbox" class="glass-checkbox-input" id="dev-diagnostics-follow" checked><span class="glass-checkbox-box"></span><span>새 기록 따라가기</span></label></div>
 
@@ -3660,15 +3661,18 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
         const settingsContainer = document.querySelector('.settings-container');
         const settingsModal = document.getElementById('settings-modal');
-        let homeRuntimePaused=false,homeClockInterval=null;
-        new MutationObserver(() => {
-            const open=!settingsModal.classList.contains('hidden');document.body.classList.toggle('settings-open',open);
-            if(open!==homeRuntimePaused) {
-                homeRuntimePaused=open;window.dispatchEvent(new CustomEvent('standby-settings-visibility-change',{detail:{open}}));
-                if(open){if(homeClockInterval){clearInterval(homeClockInterval);homeClockInterval=null}if(slideTimeout){clearTimeout(slideTimeout);slideTimeout=null}}
-                else{updateTime();if(homeClockInterval===null)homeClockInterval=setInterval(updateTime,1000);startScreenLoop()}
-            }
-        }).observe(settingsModal,{attributes:true,attributeFilter:['class']});
+        let homeRuntimePaused=false,homeClockInterval=null,homeSettingsOpen=false;
+        function syncHomeRuntimeVisibility(){
+            const open=!settingsModal.classList.contains('hidden'),paused=open||document.hidden||window.ADKRuntime?.stopped===true;
+            document.body.classList.toggle('settings-open',open);document.body.classList.toggle('home-motion-paused',paused);
+            if(open!==homeSettingsOpen){homeSettingsOpen=open;window.dispatchEvent(new CustomEvent('standby-settings-visibility-change',{detail:{open}}));}
+            if(paused===homeRuntimePaused)return;homeRuntimePaused=paused;
+            if(paused){if(homeClockInterval!==null){clearInterval(homeClockInterval);homeClockInterval=null;}if(slideTimeout){clearTimeout(slideTimeout);slideTimeout=null;}}
+            else{updateTime();if(homeClockInterval===null)homeClockInterval=setInterval(updateTime,1000);startScreenLoop();}
+        }
+        new MutationObserver(syncHomeRuntimeVisibility).observe(settingsModal,{attributes:true,attributeFilter:['class']});
+        document.addEventListener('visibilitychange',syncHomeRuntimeVisibility);
+        window.addEventListener('standby-runtime-stop',syncHomeRuntimeVisibility);
         const settingsTitle = document.getElementById('settings-title');
         const backSettingsBtn = document.getElementById('back-settings-btn');
         const closeSettingsBtn = document.getElementById('close-settings-btn');
@@ -4150,8 +4154,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         // Upgrade previous lunch defaults once; later user edits keep their selected times.
         function normalizeBellSchedule(raw){const fallback=defaultBellSchedule(),src=raw&&typeof raw==='object'?raw:{},count=Math.max(1,Math.min(12,Number(src.periods?.length)||7));const periods=Array.from({length:count},(_,i)=>{const old=src.periods?.[i]||{},n=i+1,startEvent=normalizePeriodEvent(old.startEvent,n,'start'),endEvent=normalizePeriodEvent(old.endEvent,n,'end');if(startEvent.text===n+'교시 시작합니다.')startEvent.text=makeBellEvent(n,'start').text;if(endEvent.text===n+'교시 종료합니다.')endEvent.text=makeBellEvent(n,'end').text;return {number:n,start:old.start||'',end:old.end||'',startEvent,endEvent}});const grades=[1,2,3].map(g=>{const old=src.grades?.find?.(x=>Number(x.grade)===g)||fallback.grades[g-1],event={...fallback.grades[g-1].event,...(old.event||{})};if(event.text===g+'학년 급식실로 이동합니다.')event.text=fallback.grades[g-1].event.text;event.text=normalizeLunchAnnouncement(event.text);const time=Number(src.lunchTimesVersion)>=1?old.time:g===1&&old.time==='13:00'?'12:40':g===2&&old.time==='12:50'?'12:30':old.time;return {grade:g,time:time||'',event}});return {lunchTimesVersion:1,days:Array.isArray(src.days)?src.days.map(Number).filter(d=>d>=0&&d<=6):fallback.days,periods,lunch:{start:src.lunch?.start||fallback.lunch.start,end:(!src.lunch?.end||src.lunch.end==='00:00')?fallback.lunch.end:src.lunch.end},grades}}
         function loadBroadcastMessages(){try{const a=JSON.parse(localStorage.getItem('dashboardBroadcastMessages')||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x==='object').map(message=>({...message,text:normalizeLunchAnnouncement(message.text)})):[]}catch{return []}}
-        function saveBroadcastMessages(){try{localStorage.setItem('dashboardBroadcastMessages',JSON.stringify(broadcastMessages))}catch(e){console.warn('방송 메시지 저장 실패',e)}}
-        function saveBellSchedule(){try{bellScheduleSets[activeBellScheduleName]=bellSchedule;localStorage.setItem('dashboardBellSchedules',JSON.stringify(bellScheduleSets));localStorage.setItem('dashboardActiveBellSchedule',activeBellScheduleName);localStorage.setItem('dashboardBellSchedule',JSON.stringify(bellSchedule))}catch(e){console.warn('교시·급식 설정 저장 실패',e)}if(typeof window!=='undefined')window.ADKTransit?.settingsChanged?.()}
+        let broadcastScheduleTimer=null,broadcastScheduleReady=false;
+        function saveBroadcastMessages(){try{localStorage.setItem('dashboardBroadcastMessages',JSON.stringify(broadcastMessages))}catch(e){console.warn('방송 메시지 저장 실패',e)}scheduleNextBroadcastScan()}
+        function saveBellSchedule(){try{bellScheduleSets[activeBellScheduleName]=bellSchedule;localStorage.setItem('dashboardBellSchedules',JSON.stringify(bellScheduleSets));localStorage.setItem('dashboardActiveBellSchedule',activeBellScheduleName);localStorage.setItem('dashboardBellSchedule',JSON.stringify(bellSchedule))}catch(e){console.warn('교시·급식 설정 저장 실패',e)}if(typeof window!=='undefined')window.ADKTransit?.settingsChanged?.();scheduleNextBroadcastScan()}
         function renderBellScheduleChoices(){const select=document.getElementById('bell-schedule-select');if(!select)return;select.innerHTML=Object.keys(bellScheduleSets).map(name=>'<option value="'+broadcastEscape(name)+'" '+(name===activeBellScheduleName?'selected':'')+'>'+broadcastEscape(name)+'</option>').join('')}
         function switchBellSchedule(name){if(!bellScheduleSets[name])return;captureBellSchedule();activeBellScheduleName=name;bellSchedule=normalizeBellSchedule(bellScheduleSets[name]);localStorage.setItem('dashboardActiveBellSchedule',name);renderBellScheduleChoices();renderBellSettings();saveBellSchedule();renderBroadcastTimeline()}
         async function addBellSchedule(duplicate=true){captureBellSchedule();const proposed=await ADKDialog.prompt('새 시정 이름을 입력하세요.',duplicate?'단축 시정':'새 시정');if(!proposed)return;const name=proposed.trim();if(!name)return;if(bellScheduleSets[name]){ADKDialog.notify('같은 이름의 시정이 이미 있습니다.');return}bellScheduleSets[name]=normalizeBellSchedule(duplicate?JSON.parse(JSON.stringify(bellSchedule)):defaultBellSchedule());activeBellScheduleName=name;bellSchedule=bellScheduleSets[name];renderBellScheduleChoices();renderBellSettings();saveBellSchedule();renderBroadcastTimeline()}
@@ -4319,6 +4324,20 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(broadcastTimer){clearTimeout(broadcastTimer);broadcastTimer=0}if(broadcastSpeechTimer){clearTimeout(broadcastSpeechTimer);broadcastSpeechTimer=0}broadcastActiveMessage=null;stopBroadcastSpeech();stopBroadcastSound();if(broadcastMarqueeAnimation){broadcastMarqueeAnimation.cancel();broadcastMarqueeAnimation=null}if(broadcastEntryAnimation){broadcastEntryAnimation.cancel();broadcastEntryAnimation=null}if(next&&broadcastQueue.length){const item=broadcastQueue.shift();showBroadcastMessage(item.message,item.soundProfile);return}
             const bar=document.getElementById('dynamic-bottom-bar'),view=document.getElementById('broadcast-view');view?.classList.add('hidden');if(view){view.classList.remove('flex');view.hidden=true}if(!bar)return;const from=bar.getBoundingClientRect().width;bar.style.width=from+'px';bar.classList.remove('broadcast-active');document.body.classList.remove('broadcast-active');bar.style.width='max-content';const to=bar.getBoundingClientRect().width;bar.style.width=from+'px';requestAnimationFrame(()=>bar.style.width=to+'px');window.setTimeout(()=>{if(!broadcastActiveMessage)bar.style.width=''},700);updateMusicBarVisibility()
         }
+        function scheduleNextBroadcastScan(){
+            if(broadcastScheduleTimer!==null)window.clearTimeout(broadcastScheduleTimer);broadcastScheduleTimer=null;
+            if(!broadcastScheduleReady||window.ADKRuntime?.stopped)return;
+            const now=new Date(),ms=now.getTime();let next=Infinity;
+            for(const message of broadcastMessages)if(message.mode==='scheduled'&&!message.sent&&Number.isFinite(Number(message.scheduledAt)))next=Math.min(next,Math.max(ms+1,Number(message.scheduledAt)));
+            if(bellSchedule?.days?.length){
+                const times=[];
+                for(const period of bellSchedule.periods)for(const [edge,key]of [['start','startEvent'],['end','endEvent']])if(period[key]?.enabled&&bellTimeValue(period[edge]))times.push(period[edge]);
+                const lunch=bellSchedule.lunch;
+                for(const grade of bellSchedule.grades)if(grade.event?.enabled&&bellTimeValue(grade.time)&&bellTimeValue(lunch.start)&&bellTimeValue(lunch.end)&&lunch.start<lunch.end&&grade.time>=lunch.start&&grade.time<lunch.end)times.push(grade.time);
+                for(let day=0;day<=7;day++){const date=new Date(now);date.setDate(date.getDate()+day);if(!bellSchedule.days.includes(date.getDay()))continue;for(const time of times){const at=eventForTime(date,time);if(at>ms)next=Math.min(next,at);}}
+            }
+            if(Number.isFinite(next))broadcastScheduleTimer=window.setTimeout(()=>{broadcastScheduleTimer=null;scanBroadcastSchedules();scheduleNextBroadcastScan();},Math.max(1,Math.min(2147483647,next-ms)));
+        }
         function eventForTime(now,time){if(!bellTimeValue(time))return NaN;const a=time.split(':').map(Number),d=new Date(now);d.setHours(a[0],a[1],0,0);return d.getTime()}
         function scanBroadcastSchedules(){
             const now=new Date(),ms=now.getTime(),date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');let fired={date,events:[]},previousFired='';try{previousFired=localStorage.getItem('dashboardBellFiredEvents')||'';const old=JSON.parse(previousFired||'null');if(old?.date===date&&Array.isArray(old.events))fired=old}catch{}
@@ -4375,10 +4394,14 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const soundEnabled=document.getElementById('broadcast-sound-enabled'),soundType=document.getElementById('broadcast-sound-type'),soundVolume=document.getElementById('broadcast-sound-volume'),soundLabel=document.getElementById('broadcast-sound-volume-label');
             soundEnabled.checked=localStorage.getItem('dashboardBroadcastSoundEnabled')!=='false';soundType.value=localStorage.getItem('dashboardBroadcastSoundType')||'bell';soundVolume.value=localStorage.getItem('dashboardBroadcastSoundVolume')||'100';soundLabel.textContent=soundVolume.value+'%';
             soundEnabled.addEventListener('change',()=>localStorage.setItem('dashboardBroadcastSoundEnabled',String(soundEnabled.checked)));soundType.addEventListener('change',()=>localStorage.setItem('dashboardBroadcastSoundType',soundType.value));soundVolume.addEventListener('input',()=>{soundLabel.textContent=soundVolume.value+'%';localStorage.setItem('dashboardBroadcastSoundVolume',soundVolume.value)});
-            document.addEventListener('pointerdown',()=>{const AudioCtor=window.AudioContext||window.webkitAudioContext;if(AudioCtor&&!broadcastAudioContext)broadcastAudioContext=new AudioCtor();if(broadcastAudioContext?.state==='suspended')broadcastAudioContext.resume().catch(()=>{})},{once:true});
+            const prepareBroadcastAudio=()=>{if(localStorage.getItem('dashboardBroadcastSoundEnabled')==='false')return;const AudioCtor=window.AudioContext||window.webkitAudioContext;if(AudioCtor&&!broadcastAudioContext)broadcastAudioContext=new AudioCtor();if(broadcastAudioContext?.state==='suspended')broadcastAudioContext.resume().catch(()=>{})};document.addEventListener('pointerdown',prepareBroadcastAudio,{once:true});soundEnabled.addEventListener('change',prepareBroadcastAudio);
             document.getElementById('broadcast-sound-preview-btn').addEventListener('click',()=>playBroadcastCue(true));
             window.addEventListener('resize',()=>{if(broadcastActiveMessage){bar.style.width=Math.min(window.innerWidth-24,900,Math.max(280,window.innerWidth*.88))+'px';updateBroadcastMarquee()}});
-            setBroadcastFormMode();updateBroadcastPreview();scanBroadcastSchedules();window.setInterval(scanBroadcastSchedules,1000)
+            setBroadcastFormMode();updateBroadcastPreview();broadcastScheduleReady=true;scanBroadcastSchedules();scheduleNextBroadcastScan();
+            const resumeSchedules=()=>{if(window.ADKRuntime?.stopped)return;scanBroadcastSchedules();scheduleNextBroadcastScan();};
+            window.addEventListener('pageshow',resumeSchedules);window.addEventListener('focus',resumeSchedules);
+            document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeSchedules();});
+            window.addEventListener('standby-runtime-stop',()=>{broadcastScheduleReady=false;if(broadcastScheduleTimer!==null)window.clearTimeout(broadcastScheduleTimer);broadcastScheduleTimer=null;});
         }
 
         function schoolLogoColor(value,fallback=[0,0,0,0]) {
@@ -4975,7 +4998,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         }
         function startScreenLoop() {
             if (slideTimeout) clearTimeout(slideTimeout);
-            if (!settingsModal.classList.contains('hidden')) { slideTimeout=null; return; }
+            if (document.hidden||window.ADKRuntime?.stopped||!settingsModal.classList.contains('hidden')) { slideTimeout=null; return; }
             if (isSimpleDesignMode()) { slideTimeout=null; return; }
             const activeScreens = screenDurations.reduce((indices, duration, index) => { if (duration > 0) indices.push(index); return indices; }, []);
             if (activeScreens.length <= 1) {
@@ -6732,7 +6755,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             initBroadcastFeature();
             initDisasterAlerts();
             updateTime();
-            if(homeClockInterval===null)homeClockInterval=setInterval(updateTime,1000);
+            syncHomeRuntimeVisibility();if(!homeRuntimePaused&&homeClockInterval===null)homeClockInterval=setInterval(updateTime,1000);
             loadSettings(); // 이 내부에서 설정 로딩 및 renderPipMedia() 호출
             const schedulePillsToggle = document.getElementById('schedule-pills-toggle');
             let schedulePillsEnabled = true;
@@ -9813,9 +9836,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     if(document.hidden||document.body.classList.contains('settings-open')||document.documentElement.dataset.theme!=='weather')return;
     // Recover if the loop flag survived but its scheduled frame was lost during browser throttling.
     if(weatherFrameRunning && (weatherFrameRequestId!==null || weatherFrameTimerId)) return;
-    weatherFrameRunning=true; weatherFrameGeneration++; lastFrame=0; weatherFrameStartedAt=performance.now(); nextFrameAt=0; scheduleWeatherFrame(weatherFrameGeneration);
+    weatherFrameRunning=true; weatherFrameGeneration++; lastFrame=0; weatherFrameStartedAt=performance.now(); nextFrameAt=0; scheduleWeatherFrame(weatherFrameGeneration);startWeatherFrameWatchdog();
   }
   function stopWeatherFrameLoop() {
+    if(weatherFrameWatchdogId){window.clearInterval(weatherFrameWatchdogId);weatherFrameWatchdogId=0;}
     resetLightning();
     grassTransition.lastAt=0;
     skyAppearance.lastAt=0;skyAppearance.lastUpdate=0;cloudCoverageAppearance.lastAt=0;cloudFront.lastDrawAt=0;moonAppearance.lastAt=0;
@@ -9824,7 +9848,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     if(weatherFrameTimerId) { window.clearTimeout(weatherFrameTimerId); weatherFrameTimerId=0; }
   }
   function startWeatherFrameWatchdog() {
-    if(weatherFrameWatchdogId||document.documentElement.dataset.theme!=='weather') return;
+    if(weatherFrameWatchdogId||!weatherFrameRunning||document.hidden||document.body.classList.contains('settings-open')||document.documentElement.dataset.theme!=='weather') return;
     weatherFrameWatchdogId=window.setInterval(()=>{
       if(document.hidden||document.body.classList.contains('settings-open')||document.documentElement.dataset.theme!=='weather')return;
       const now=performance.now(), lastActivity=lastFrame||weatherFrameStartedAt;
@@ -10737,7 +10761,7 @@ body.bg-darken #settings-modal::before,body.bg-darken #settings-modal .glass-sec
 #developer-performance-drag{width:76px;height:24px;min-height:24px;touch-action:none}
 #developer-performance-drag::before{width:44px;height:6px}
 #developer-performance-drag.is-dragging{cursor:grabbing}
-#developer-performance-overlay.is-dragging{user-select:none;-webkit-user-select:none}
+#developer-performance-overlay .developer-performance-actions{display:flex;gap:8px;padding-top:8px}#developer-performance-overlay .developer-performance-actions .glass-button{padding:6px 10px;font-size:12px;min-height:30px}#developer-performance-overlay.is-dragging{user-select:none;-webkit-user-select:none}
 #developer-performance-close{justify-self:end;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--settings-card-2);color:inherit;font:22px/1 system-ui;cursor:pointer}
 #developer-performance-output{margin:8px 0 0;font:11px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 :root[data-theme="light"] #settings-modal [data-view="offline"] .settings-tab-icon{background:#3978e8!important}
@@ -11009,7 +11033,7 @@ body.settings-open #notification-toggle::after,body.settings-open #quick-setting
         };
         for(const type of ['pointerup','pointercancel'])window.addEventListener(type,stop);
         window.addEventListener('blur',()=>{if(quickSettingsDrag)stop({pointerId:quickSettingsDrag.id,type:'pointercancel'});});
-        document.addEventListener('mousemove',event=>{quickSettingsPointer={x:event.clientX,y:event.clientY};if(!quickSettingsVisibilityFrame)quickSettingsVisibilityFrame=requestAnimationFrame(()=>{quickSettingsVisibilityFrame=0;updateQuickSettingsVisibility();});},{passive:true});
+        document.addEventListener('mousemove',event=>{if(document.hidden||document.body.classList.contains('settings-open'))return;quickSettingsPointer={x:event.clientX,y:event.clientY};if(!quickSettingsVisibilityFrame)quickSettingsVisibilityFrame=requestAnimationFrame(()=>{quickSettingsVisibilityFrame=0;updateQuickSettingsVisibility();});},{passive:true});
         document.addEventListener('click',event=>{
             if(quickSettingsSuppressClick){quickSettingsSuppressClick=false;return;}
             if(quickSettingsOpen&&!panel.contains(event.target)&&!handle.contains(event.target)&&!event.target.closest('#service-status')&&!(notificationListIsOpen()&&document.getElementById('custom-notification-container').contains(event.target)))closeQuickSettings();
