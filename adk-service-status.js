@@ -98,6 +98,8 @@
         const dot=document.createElement('span');dot.className='service-alert-dot';dot.setAttribute('aria-hidden','true');button.appendChild(dot);
         const banner=document.getElementById('update-notification');
         if(banner){banner.classList.add('service-surface','service-update-banner');node.appendChild(banner);}
+        const header=document.getElementById('update-notification-header');
+        if(header){header.classList.add('service-update-status');node.appendChild(header);}
         const progress=document.getElementById('update-notification-progress'),remaining=document.getElementById('update-notification-remaining');
         if(progress){progress.setAttribute('aria-hidden','true');progress.setAttribute('aria-live','off');node.appendChild(progress);}
         if(remaining){remaining.setAttribute('role','timer');remaining.setAttribute('aria-live','off');remaining.setAttribute('aria-label','강제 업데이트까지 남은 시간');node.appendChild(remaining);button.setAttribute('aria-describedby',remaining.id);}
@@ -106,7 +108,7 @@
         button.addEventListener('click',()=>{if(typeof window.activateServiceStatus==='function')window.activateServiceStatus();else document.getElementById('notification-toggle')?.click();},{signal:controller.signal});
         render();
     }
-    function stop(){stopProgressWaves();progressObserver?.disconnect();progressObserver=null;const banner=node?.querySelector('#update-notification'),progress=node?.querySelector('#update-notification-progress'),remaining=node?.querySelector('#update-notification-remaining');if(remaining)progress?.querySelector('#update-notification-time')?.appendChild(remaining);if(progress&&banner?.firstElementChild)banner.firstElementChild.insertBefore(progress,banner.firstElementChild.lastElementChild);stopped=true;if(timer!==null)clearTimeout(timer);timer=null;controller.abort();for(const id of ['custom-notification-pill','update-notification']){const surface=node?.querySelector('#'+id);if(surface)document.body.appendChild(surface);}node?.remove();node=null;channels.clear();}
+    function stop(){stopProgressWaves();progressObserver?.disconnect();progressObserver=null;const banner=node?.querySelector('#update-notification'),progress=node?.querySelector('#update-notification-progress'),remaining=node?.querySelector('#update-notification-remaining');const header=node?.querySelector('#update-notification-header');if(header&&banner?.firstElementChild)banner.firstElementChild.prepend(header);if(remaining)progress?.querySelector('#update-notification-time')?.appendChild(remaining);if(progress&&banner?.firstElementChild)banner.firstElementChild.insertBefore(progress,banner.firstElementChild.lastElementChild);stopped=true;if(timer!==null)clearTimeout(timer);timer=null;controller.abort();for(const id of ['custom-notification-pill','update-notification']){const surface=node?.querySelector('#'+id);if(surface)document.body.appendChild(surface);}node?.remove();node=null;channels.clear();}
     const listen=(type,fn)=>window.addEventListener(type,fn,{signal:controller.signal});
     for(const type of ['online','offline'])listen(type,()=>{simulation=null;if(type==='offline')for(const value of channels.values()){value.ok=false;value.until=0;}render();});
     const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;

@@ -3,7 +3,7 @@
     const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
     function preferences(value={}) {
         const percent=(v,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.round(clamp(v,0,100)):fallback;
-        return {enabled:value?.enabled!==false,transparency:percent(value?.transparency,62),distortion:percent(value?.distortion,38),clock:value?.clock!==false};
+        return {enabled:value?.enabled!==false,transparency:percent(value?.transparency,62),distortion:percent(value?.distortion,38),dispersion:percent(value?.dispersion,50),clock:value?.clock!==false};
     }
     function material(p,kind='pill',reduced=false) {
         p=preferences(p);const card=kind==='card',clock=kind==='clock';
@@ -47,7 +47,9 @@
             const sy=(y+.5)/h*(gy-1),iy=Math.floor(sy),t=sy-iy,r0=Math.max(0,iy-1)*halfW,r1=iy*halfW,r2=Math.min(gy-1,iy+1)*halfW,r3=Math.min(gy-1,iy+2)*halfW,py=(y+.5)/h*height-b;
             for(let x=0;x<halfW;x++){
                 const px=(x+.5)/w*width-a,d=distance(px,py);if(d<=0)continue;
-                const p=Math.max(0,cubic(rows[r0+x],rows[r1+x],rows[r2+x],rows[r3+x],t)),limit=Math.max(.0001,d*(2*R-d)),value=limit*(1-Math.exp(-p/limit)),otherX=w-1-x,otherY=h-1-y;
+                // Limit only the contact collar. A nearest-edge limiter throughout
+                // the interior creates diagonal creases at the distance-field medial axes.
+                const p=Math.max(0,cubic(rows[r0+x],rows[r1+x],rows[r2+x],rows[r3+x],t)),contactT=clamp(d/Math.max(1.5,width/w,height/h),0,1),boundary=contactT*contactT*contactT*(contactT*(contactT*6-15)+10),value=p*boundary,otherX=w-1-x,otherY=h-1-y;
                 field[y*w+x]=field[y*w+otherX]=field[otherY*w+x]=field[otherY*w+otherX]=value;peak=Math.max(peak,value);
                 const edgeT=clamp(d/Math.max(4,Math.min(26,R*.32)),0,1),fade=edgeT*edgeT*edgeT*(edgeT*(edgeT*6-15)+10);edgeFade[y*w+x]=edgeFade[y*w+otherX]=edgeFade[otherY*w+x]=edgeFade[otherY*w+otherX]=fade;
             }

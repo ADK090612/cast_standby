@@ -512,7 +512,7 @@
         .glass-checkbox-input:checked + .glass-checkbox-box { border-color:rgba(167,243,208,.8); background:linear-gradient(135deg,rgba(52,211,153,.72),rgba(59,130,246,.72)); box-shadow:0 0 0 2px rgba(59,130,246,.12),inset 0 1px 2px rgba(255,255,255,.38),0 2px 8px rgba(0,0,0,.12); }
         .glass-checkbox-input:checked + .glass-checkbox-box::after { opacity:1; transform:scale(1); }
         .glass-checkbox-input:active + .glass-checkbox-box { transform:scale(.9); }
-        .glass-checkbox-input:focus-visible + .glass-checkbox-box { outline:2px solid rgba(110,231,183,.75) !important; outline-offset:3px; }
+        .glass-checkbox-input:focus-visible + .glass-checkbox-box { outline:2px solid var(--settings-accent,#70c4df) !important; outline-offset:3px; }
         :root[data-theme="light"] .glass-checkbox-label { color:#263247 !important; }
         :root[data-theme="light"] .glass-checkbox-box { border-color:rgba(45,60,82,.32); background:rgba(255,255,255,.68); box-shadow:inset 0 1px 2px rgba(255,255,255,.82),0 2px 6px rgba(28,39,57,.1); }
         :root[data-theme="light"] .glass-checkbox-input:checked + .glass-checkbox-box { border-color:rgba(111,124,143,.62); background:linear-gradient(135deg,rgba(255,255,255,.94),rgba(166,177,193,.78)); box-shadow:inset 0 1px 2px rgba(255,255,255,.88),0 2px 7px rgba(28,39,57,.16); }
@@ -1000,8 +1000,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     <div id="update-notification" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden bg-blue-600/80 backdrop-blur-md border border-blue-400 text-white rounded-[24px] shadow-lg transition-all duration-300 overflow-hidden group hover:bg-blue-600/95 max-h-[44px] hover:max-h-[100px] w-[230px] max-w-[calc(100vw-2rem)] hover:w-[300px]">
         <div class="flex flex-col w-full h-full p-2">
             <div class="flex items-center justify-center gap-2 cursor-pointer w-full h-[28px] shrink-0 px-2 whitespace-nowrap" id="update-notification-header" role="status" aria-live="polite">
-                <span class="font-semibold text-sm whitespace-nowrap">업데이트 준비 중...</span>
-                <span class="region-loader-dots update-notification-loader" aria-hidden="true"><span class="region-loader-dot"></span><span class="region-loader-dot"></span><span class="region-loader-dot"></span><span class="region-loader-dot"></span></span>
+                <span class="font-semibold text-sm whitespace-nowrap">업데이트 준비 중</span>
+                <span class="service-loader-slot" aria-hidden="true"><span class="region-loader-dots update-notification-loader" aria-hidden="true"><span class="region-loader-dot"></span><span class="region-loader-dot"></span><span class="region-loader-dot"></span><span class="region-loader-dot"></span></span></span>
             </div>
             <div id="update-notification-progress" class="operation-progress hidden shrink-0" role="status" aria-live="polite"><div id="update-notification-time" class="operation-progress-time"><span>강제 업데이트까지 남은 시간</span><span id="update-notification-remaining" class="operation-progress-value">10:00</span></div><div id="update-notification-track" class="operation-progress-track"><span id="update-notification-fill" class="operation-progress-fill"></span></div></div>
             <div class="flex justify-center gap-2 mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 delay-100 w-full">
@@ -1281,7 +1281,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">3.0.5</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">3.0.6</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1325,20 +1325,23 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
-                                <!-- release-v3.0.5-start -->
-<div><h5 class="font-bold text-blue-300 text-lg">v3.0.5</h5><p class="text-xs text-gray-400 mt-1">2026.12.11 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.5-5</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>학사일정 조회를 내년 말까지 확대하고 모든 API 페이지·중복 학년 자료를 병합, 화면에 맞는 최대 5개 일정의 강한 단계별 축소와 전체 일정 순환 적용</li><li>알림을 펼친 뒤 중앙 Wi-Fi pill 아래에 남던 검은 사각형과 아이콘 중심 이동 수정, 닫힌 표면의 불필요한 영역 클리핑</li><li>강한 배경 왜곡에서도 가장자리가 원래 배경과 이어지도록 굴절을 연속화하고 법선 텍스처의 계단 현상 완화</li><li>강제 업데이트 남은 시간을 아이콘과 세로 중앙·박스 왼쪽 정렬로 이동, 하단 진행률을 부드러운 무작위 흰 물결로 표시</li><li>개발자 옵션에 일반·연속·접힘 중 알림·미확인 알림 시험과 시험 알림만 정리하는 기능 추가</li><li>오프라인 연결 표시의 아치도 다른 부분과 같은 어두운 회색으로 전환, 저장 자료 준비율은 보존</li><li>설정 알림의 배경 굴절·색수차가 빠지던 중지 조건과 클리핑 샘플링 문제 수정, 세 테마에서 실제 팝업 표면만 계산</li><li>표면장력·접촉각을 참고한 연속 물방울 단면으로 유리 전체의 두께·법선·굴절·반사광 정밀화, 시계 글자의 유한 접촉각 아치 적용 및 크기별 캐시 재사용</li><li>시·분·초·년월일 변경 시 광학 이미지 디코딩과 별도 필터 준비를 마친 뒤 함께 교체해 시계 깜빡임 수정</li><li>정보 탭에서 닫힌 설정 창이 남는 문제와 좁은 화면의 투명 클릭 영역 충돌 수정, 모든 탭의 왼쪽 목록 크기 고정</li><li>일정 pill과 높이를 맞춘 상단 중앙 연결 표시: Wi-Fi·정상 수신 API 수·유효 데이터 준비율, 설정 전용 원형 배경과 새 알림 확장·읽음 연동</li><li>일반 알림·업데이트 배너를 중앙의 단일 유리 영역으로 통합, pill 중심의 확산형 음영과 투명한 하단 보라색 굴절 적용, 외곽선·중복 미리보기·알림 목록 겹침 제거</li><li>중앙 아이콘의 주황불 클릭 시 가장 최근의 미확인 알림을 직접 전개하고 해당 알림만 읽음 처리, 평소 클릭 시 빠른 설정과 알림 목록 동시 표시</li><li>중앙 표면을 유지해 pill 확장·축소 중 전환이 끊기던 문제 수정, 좁은 화면의 클릭 가로채기와 동시 패널 겹침 방지</li><li>개발자 옵션을 진단·날씨와 시계·콘텐츠·업데이트와 복구로 정리, 중복 미리보기 통합과 시계 전환·연결 상태 시험 추가</li><li>메인 대기질·교통의 저장 자료 안내 문구 제거, 설정과 탭 아이콘을 일관된 Lucide SVG로 통일</li><li>진단 수집과 시뮬레이션 복원을 분리하고 설정 입력·표시 상태 기록 보강, 숨긴 진단 패널의 불필요한 갱신 중지</li></ul></div>
+                                <!-- release-v3.0.6-start -->
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.6</h5><p class="text-xs text-gray-400 mt-1">2026.12.12 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.6-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>모눈·움직이는 도형 프리뷰와 투명도·왜곡·색수차 개별 조절.</li><li>유리의 대각선 경계·음영 전환과 테마 색상·제목 잘림 수정.</li><li>업데이트 문구·타이머·로더 정렬과 강제 시험 기본 10분 적용.</li><li>일정 pill 묶음의 순차 강조·사라짐·등장 전환 개선.</li></ul></div>
+<!-- release-v3.0.6-end -->
+<!-- release-v3.0.5-start -->
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.5</h5><p class="text-xs text-gray-400 mt-1">2026.12.11 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.5-5</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>중앙 연결 상태·알림 통합과 빠른 설정·알림 목록 연동.</li><li>유리 곡면과 시계 표현 개선, 깜빡임·설정 닫기·알림 잔상 수정.</li><li>내년 말까지 학사일정 조회와 최대 5개씩 전체 일정 순환 적용.</li><li>물결 진행률·오프라인 아치와 개발자 알림 시험·진단 UI 정리.</li></ul></div>
 <!-- release-v3.0.5-end -->
 <!-- release-v3.0.4-start -->
-<div><h5 class="font-bold text-blue-300 text-lg">v3.0.4</h5><p class="text-xs text-gray-400 mt-1">2026.12.07 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.4-4</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>초 표시 시계의 입체 형상·광학 PNG 생성을 별도 작업 스레드로 분리, 최신 결과만 적용하고 비활성 자원 회수</li><li>시계 숨김 속성·정보 카드의 중복 갱신 제거, 유리 크기 측정 일괄 처리와 ResizeObserver 재등록 반복 수정, 긴 작업의 앱 구간 계측 추가</li><li>물방울 접촉 폭·속도에 따른 물길 폭과 잔류량 반영, 경로별 연속 형상으로 격자 공유의 사선·사다리 무늬와 폭 이음새 수정</li><li>물방울이 남긴 물막의 폭과 농도가 서서히 줄어드는 물길 표현, 합체·화면 이탈 뒤 잔여 물길 유지 및 이동 중 물막으로의 부피 전달 반영</li><li>내리는 빗줄기 길이·두께 2배 확대, 눈 입자 원형 단순화와 이미지 캐시 축소, 유리창 물방울의 대비·굴절 강화</li><li>비가 올 때 콘텐츠 뒤 유리창에 물방울이 맺히고 합쳐져 천천히 흐르는 효과 추가</li><li>작은 CSS/SVG 합체 마스크와 부피·운동량 보존 처리, 기존 리퀴드 글래스의 실시간 굴절 필터 공유</li><li>개발자 옵션에 작은 빗방울·합체·물길·야간 반사·안개·건조한 추위·강풍 속 눈·대표 구름 형태별 API 프리셋 추가</li><li>공간 격자·충돌 예산·입자·렌즈·캐시 상한, 정지 방울의 불필요한 전환과 반복 화면 측정 제거, 비활성 자원 회수</li></ul></div>
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.4</h5><p class="text-xs text-gray-400 mt-1">2026.12.07 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.4-4</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>시계 광학 계산을 작업 스레드로 분리하고 중복 갱신·긴 작업 개선.</li><li>유리창 빗방울의 합체·물길·잔류 물막과 굴절·대비 정밀화.</li><li>빗줄기 확대, 원형 눈 입자와 상황별 날씨 시험 프리셋 추가.</li><li>입자·충돌·캐시 상한 적용과 반복 측정 생략·비활성 자원 회수.</li></ul></div>
                                 <!-- release-v3.0.4-end -->
                                 <!-- release-v3.0.3-start -->
-<div><h5 class="font-bold text-blue-300 text-lg">v3.0.3</h5><p class="text-xs text-gray-400 mt-1">2026.12.06 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.3-3</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>밝은 안개 배경에서 시간·년월일 유리 틴트가 함께 짙은 회색으로 전환되고 일반·야간 배경에서 흰색으로 복귀, 보조 시계의 날짜까지 연동</li><li>시정에 따른 거리별 빛 감쇠로 먼 지형·구름의 대비가 먼저 낮아지는 안개·흐림 표현 적용</li><li>기온·이슬점 차이·습도·바람과 비·눈 강도에 따른 보조 계산 개선, API 시정 우선 및 강수 감쇠 중복 방지</li><li>개발자 옵션에 시정값 사용/보조 계산 전환 추가, 진단에 시정 출처·이슬점 차이·광학 감쇠 표시</li><li>기존 캔버스·안개 텍스처와 루프 재사용, 광학 그라데이션 캐시·정적 그리기 생략·비활성 자원 회수</li></ul></div>
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.3</h5><p class="text-xs text-gray-400 mt-1">2026.12.06 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.3-3</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>밝은 안개에서 시계·날짜 틴트를 짙게 바꾸고 평소 흰색으로 복귀.</li><li>실제 시정을 우선 반영한 거리별 안개·흐림과 광학 감쇠 개선.</li><li>기온·이슬점·습도·바람·강수 보조 계산과 개발자 진단 추가.</li><li>안개 텍스처·그라데이션 재사용과 비활성 자원 회수로 부하 감소.</li></ul></div>
                                 <!-- release-v3.0.3-end -->
                                 <!-- release-v3.0.2-start -->
-<div><h5 class="font-bold text-blue-300 text-lg">v3.0.2</h5><p class="text-xs text-gray-400 mt-1">2026.12.06 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.2-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>공식 구름 사진·분류를 참고해 10종 기본 구름과 웅대적운 형태 추가, 층별·날씨별 표현 다양화</li><li>강수·습도·시정·기온과 이슬점에 따른 지평선 안개, 자연스러운 등장·걷힘과 하늘 색 전환 적용</li><li>개발자 옵션에 층별 구름 형태·안개 자동/끄기/수동·농도·전환 시간·시정·이슬점과 안개/흐림 프리셋 추가</li><li>기존 날씨 API 요청·구름 워커 재사용, 안개 텍스처·해상도 상한과 저빈도 갱신, 비활성 시 자원 회수</li></ul></div>
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.2</h5><p class="text-xs text-gray-400 mt-1">2026.12.06 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.2-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>공식 구름 분류를 참고해 기본 10종과 웅대적운 형태 추가.</li><li>강수·시정·습도·기온에 맞춘 안개와 자연스러운 등장·걷힘 적용.</li><li>개발자 옵션에 구름 형태·안개 농도·전환·시정 시험 추가.</li><li>날씨 요청·구름 워커 재사용과 텍스처·해상도 상한으로 부하 관리.</li></ul></div>
                                 <!-- release-v3.0.2-end -->
                                 <!-- release-v3.0.1-start -->
-<div><h5 class="font-bold text-blue-300 text-lg">v3.0.1</h5><p class="text-xs text-gray-400 mt-1">2026.12.05 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.1-4</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>강제 업데이트 알림을 일정 알림 pill보다 위에 표시하도록 레이어 순서 수정</li><li>시계·날짜·초 글자의 둥근 입체 굴절·RGB 색수차·볼륨 반사광 강화, 일정·교시 알림 pill의 광학 강도 유지</li><li>시계 투명도를 낮춰도 배경 굴절·색수차·반사광 강도가 유지되도록 처리 분리</li><li>만촌동 기상청 레이더 강수 강도 연동: 기존 날씨 API·수동 설정·시뮬레이션 우선순위를 유지하고 결측·만료 시 기존 자료로 복귀</li><li>표현을 유지하면서 동일 스타일·필터 속성 갱신과 광원 중복 계산 생략, 광학 캐시·레이더 워커·10분 갱신으로 반복 연산 억제</li></ul></div>
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.1</h5><p class="text-xs text-gray-400 mt-1">2026.12.05 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.1-4</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>강제 업데이트 알림을 일정 pill보다 위에 표시.</li><li>시계·날짜·초의 입체 굴절·색수차를 강화하고 투명도와 분리.</li><li>만촌동 기상청 레이더 강수 강도를 기존 날씨·수동 설정과 연동.</li><li>광학 캐시·레이더 워커 재사용과 중복 갱신·광원 계산 감소.</li></ul></div>
                                 <!-- release-v3.0.1-end -->
                                 <!-- release-v3.0.0-start -->
 <div><h5 class="font-bold text-blue-300 text-lg">v3.0.0</h5><p class="text-xs text-gray-400 mt-1">2026.12.04 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.0-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>일정·로고 pill과 메인 박스에 투명한 곡면 굴절과 광원 색을 따르는 반사 표현 개선</li><li>시계의 은은한 흰 유리 질감 유지, 일정 pill 아래 비·눈 입자도 실시간 굴절</li><li>로고·교시 알림 확장 중 실시간 배경 유지 및 형상 캐시 재사용으로 반복 연산 감소</li><li>급식·교통 박스 내부 스크롤과 일정 pill 주변의 사각형 그림자 제거</li></ul></div>
@@ -1664,7 +1667,28 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
                         <div id="display-view" class="settings-view hidden space-y-4">
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">화면 영역</h4>
-<section id="liquid-glass-settings" class="glass-section p-4 space-y-4"><h5 class="font-semibold">날씨 화면 · 리퀴드 글래스</h5><label class="glass-checkbox-label"><input id="liquid-glass-enabled" type="checkbox" class="glass-checkbox-input" checked><span class="glass-checkbox-box"></span><span>리퀴드 글래스 사용</span></label><label class="block space-y-2 text-sm"><span class="flex justify-between"><span>투명도</span><output id="liquid-glass-transparency-value" for="liquid-glass-transparency">62%</output></span><input id="liquid-glass-transparency" type="range" min="0" max="100" step="1" value="62" class="glass-input w-full"></label><label class="block space-y-2 text-sm"><span class="flex justify-between"><span>배경 왜곡</span><output id="liquid-glass-distortion-value" for="liquid-glass-distortion">38%</output></span><input id="liquid-glass-distortion" type="range" min="0" max="100" step="1" value="38" class="glass-input w-full"></label><label class="glass-checkbox-label"><input id="liquid-glass-clock" type="checkbox" class="glass-checkbox-input" checked><span class="glass-checkbox-box"></span><span>시계·날짜에도 적용</span></label><button id="liquid-glass-reset" type="button" class="glass-button">기본값으로 복원</button></section>
+<section id="liquid-glass-settings" class="glass-section p-4 space-y-4" aria-labelledby="liquid-glass-settings-title">
+    <div class="liquid-glass-setting-header"><h5 id="liquid-glass-settings-title" class="font-semibold">리퀴드 글래스</h5><label class="glass-checkbox-label"><input id="liquid-glass-enabled" type="checkbox" class="glass-checkbox-input" checked><span class="glass-checkbox-box"></span><span>사용</span></label></div>
+    <div class="liquid-glass-editor">
+        <div class="liquid-glass-preview-stage" role="img" aria-label="리퀴드 글래스 미리보기">
+            <svg class="liquid-glass-preview-lines" viewBox="0 0 320 280" preserveAspectRatio="none" fill="none" aria-hidden="true">
+                <path class="liquid-glass-preview-shape preview-line" d="M-20 212 340 68"/>
+                <circle class="liquid-glass-preview-shape preview-circle" cx="232" cy="140" r="28"/>
+                <rect class="liquid-glass-preview-shape preview-square" x="62" y="38" width="44" height="44" rx="11"/>
+                <path class="liquid-glass-preview-shape preview-triangle" d="m75 178 25 43H50Z"/>
+                <path class="liquid-glass-preview-shape preview-hexagon" d="m254 204 22 13v26l-22 13-22-13v-26Z"/>
+            </svg>
+            <div id="liquid-glass-preview" aria-hidden="true"></div>
+        </div>
+        <div class="liquid-glass-controls">
+            <label class="block space-y-2 text-sm"><span class="flex justify-between"><span>투명도</span><output id="liquid-glass-transparency-value" for="liquid-glass-transparency">62%</output></span><input id="liquid-glass-transparency" type="range" min="0" max="100" step="1" value="62" class="glass-input w-full"></label>
+            <label class="block space-y-2 text-sm"><span class="flex justify-between"><span>배경 왜곡</span><output id="liquid-glass-distortion-value" for="liquid-glass-distortion">38%</output></span><input id="liquid-glass-distortion" type="range" min="0" max="100" step="1" value="38" class="glass-input w-full"></label>
+            <label class="block space-y-2 text-sm"><span class="flex justify-between"><span>색수차</span><output id="liquid-glass-dispersion-value" for="liquid-glass-dispersion">50%</output></span><input id="liquid-glass-dispersion" type="range" min="0" max="100" step="1" value="50" class="glass-input w-full"></label>
+            <label class="glass-checkbox-label"><input id="liquid-glass-clock" type="checkbox" class="glass-checkbox-input" checked><span class="glass-checkbox-box"></span><span>시계·날짜에도 적용</span></label>
+            <button id="liquid-glass-reset" type="button" class="glass-button">기본값으로 복원</button>
+        </div>
+    </div>
+</section>
 <section id="transit-display-settings" class="weather-settings-panel glass-section p-4 space-y-3"><h5 class="font-semibold">급식·대중교통 표시</h5><label class="block space-y-1 text-sm">표시 방식<select id="transit-display-mode" class="glass-input w-full"><option value="switch">시간에 따라 전환</option><option value="both">급식·대중교통 함께 표시</option><option value="meal">급식만 고정 표시</option><option value="transit">대중교통만 고정 표시</option></select></label><div id="transit-switch-options" class="space-y-3"><label class="block space-y-1 text-sm">전환 시각<select id="transit-switch-clock" class="glass-input w-full"><option value="lunchEnd">급식 종료 시간 연동</option><option value="custom">직접 지정</option></select></label><label id="transit-custom-time" class="block space-y-1 text-sm" hidden>전환할 시간<input id="transit-switch-time" type="time" value="13:15" class="glass-input w-full"></label></div></section>
 
                             
@@ -2076,13 +2100,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.5</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.6</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.5">3.0.5</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.5-5">Ko-Kr-Daeryun-hs-v.3.0.5-5</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.6">3.0.6</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.6-1">Ko-Kr-Daeryun-hs-v.3.0.6-1</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -2324,7 +2348,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
                                 <h5 class="font-semibold">업데이트·강제 적용 시뮬레이션</h5>
 
-                                <div class="flex flex-wrap gap-3"><label class="flex-1 text-sm space-y-1">가상 최신 버전<input id="dev-update-version" class="glass-input w-full" value="99.0.0"></label><label class="flex-1 text-sm space-y-1">가상 빌드 번호<input id="dev-update-build" class="glass-input w-full" placeholder="비우면 버전만 비교"></label><label class="text-sm space-y-1">강제 적용 대기<select id="dev-update-delay" class="glass-input w-full"><option value="10">10초</option><option value="60">1분</option><option value="600">10분</option></select></label></div>
+                                <div class="flex flex-wrap gap-3"><label class="flex-1 text-sm space-y-1">가상 최신 버전<input id="dev-update-version" class="glass-input w-full" value="99.0.0"></label><label class="flex-1 text-sm space-y-1">가상 빌드 번호<input id="dev-update-build" class="glass-input w-full" placeholder="비우면 버전만 비교"></label><label class="text-sm space-y-1">강제 적용 대기<select id="dev-update-delay" class="glass-input w-full"><option value="10">10초</option><option value="60">1분</option><option value="600" selected>10분</option></select></label></div>
 
                                 <label class="block text-sm space-y-1">주요 변경점 · 한 줄에 하나, 최대 4개<textarea id="dev-update-highlights" class="glass-input w-full" rows="3">업데이트 버튼 통합
 
@@ -3508,7 +3532,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     const automatic=simulation?simulation.force:isAutoUpdateEnabled();
                     if (automatic){if(simulation)scheduleAutoUpdate(remoteVersion,remoteBuild,{simulation:true,delayMs:simulation.delayMs});else scheduleAutoUpdate(remoteVersion,remoteBuild);}
                     const headerText = updateNotificationHeader?.querySelector('.font-semibold');
-                    if (headerText) headerText.textContent = '업데이트 준비 중...';
+                    if (headerText) headerText.textContent = '업데이트 준비 중';
                     if (updateNotificationHeader) updateNotificationHeader.title = simulation?`시험: ${remoteLabel}${automatic?' · 강제 적용 카운트다운':''}`:automatic ? `${remoteLabel} 업데이트가 있습니다. 10분 뒤 자동 새로고침됩니다.` : `${remoteLabel} 업데이트가 있습니다.`;
                     const updateStatus = document.getElementById('update-status-text');
                     if (updateStatus && automatic) updateStatus.textContent = simulation?`시험: ${remoteLabel} · ${Math.round(simulation.delayMs/1000)}초 뒤 강제 적용 흐름을 실행합니다.`:`새로운 업데이트(${remoteLabel})가 있습니다. 설치하지 않으면 10분 뒤 자동으로 새로고침됩니다.`;
@@ -3728,7 +3752,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         let apiSchedules = []; 
         let simpleSchedulePillsDay = '';
         const SCHEDULE_PILL_PEAK=1.08,SCHEDULE_PILL_TRANSITION=2160,SCHEDULE_PILL_HOLD=5000,SCHEDULE_PILL_SLOT=SCHEDULE_PILL_TRANSITION*2+SCHEDULE_PILL_HOLD,SCHEDULE_PILL_GAP=6,SCHEDULE_PILL_SPACE=6;
-        const schedulePillMotion={allItems:[],windowStart:0,entries:[],animations:[],driver:null,index:0,offset:0,total:0,viewport:0,track:null,query:null,layoutFrame:0,installed:false,stopped:false};
+        const schedulePillMotion={allItems:[],windowStart:0,fadingIn:false,entries:[],animations:[],driver:null,index:0,offset:0,total:0,viewport:0,track:null,query:null,layoutFrame:0,installed:false,stopped:false};
         const currentScreenElements = [weatherScreen, mealScreen, scheduleScreen, customTextScreen];
 
         const OPENWEATHER_API_KEY = 'af8f2f48035d25a72c21fb5c4a576d5b';
@@ -5049,6 +5073,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             backSettingsBtn.classList.toggle('hidden', !showBackButton);
             targetView.classList.remove('hidden');
             targetView.querySelectorAll('input[type="range"]').forEach(updateRangeSliderFill);
+            window.ADKLiquidGlass?.refresh();
 
             document.querySelectorAll('[data-view]').forEach(item => {
                 const v = item.dataset.view;
@@ -5578,7 +5603,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const state=schedulePillMotion;state.driver=null;
             for(const animation of state.animations){animation.onfinish=null;animation.cancel();}
             state.animations=[];
-            for(const {element} of state.entries)element.classList.remove('is-emphasized');
+            for(const {element} of state.entries){element.classList.remove('is-emphasized');element.classList.remove('is-entering');}
         }
         function canEmphasizeSchedulePills() {
             const state=schedulePillMotion,container=document.getElementById('simple-schedule-pills');
@@ -5590,8 +5615,23 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             else if(right>offset+viewport-SCHEDULE_PILL_GAP)offset=right-viewport+SCHEDULE_PILL_GAP;
             return Math.max(0,Math.min(offset,Math.max(0,total-viewport)));
         }
+        function fadeSimpleSchedulePillWindow(enter) {
+            const state=schedulePillMotion,next=(state.windowStart+state.entries.length)%state.allItems.length,start=document.timeline?.currentTime;
+            state.animations=state.entries.map(({element},index)=>{
+                // Fade the lenses themselves, keeping the backdrop outside a parent opacity layer.
+                const animation=element.animate([{opacity:enter?0:.88},{opacity:enter?.88:0}],{duration:enter?280:200,delay:index*24,easing:enter?'ease-out':'ease-in',fill:'both'});
+                if(Number.isFinite(start))animation.startTime=start;return animation;
+            });
+            const driver=state.animations[state.animations.length-1];state.driver=driver;
+            driver.onfinish=()=>{
+                if(state.driver!==driver)return;stopSimpleSchedulePillEmphasis();
+                if(enter)startSimpleSchedulePillEmphasis();
+                else{state.windowStart=next;renderSimpleSchedulePillWindow(true);}
+            };
+        }
         function startSimpleSchedulePillEmphasis() {
             const state=schedulePillMotion;if(!canEmphasizeSchedulePills()||state.driver)return;
+            if(state.fadingIn){state.fadingIn=false;fadeSimpleSchedulePillWindow(true);return;}
             const item=state.entries[state.index],base=fitSchedulePillOffset(state.offset,item.left,item.left+item.width,state.total,state.viewport);
             if(Math.abs(base-state.offset)>.5){
                 const slide=state.track.animate([{transform:'translateX('+(-state.offset)+'px)'},{transform:'translateX('+(-base)+'px)'}],{duration:560,easing:'ease-in-out'});
@@ -5621,7 +5661,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             driver.onfinish=()=>{
                 if(state.driver!==driver)return;
                 stopSimpleSchedulePillEmphasis();state.track.style.transform='translateX('+(-base)+'px)';state.offset=base;
-                if(state.index+1===state.entries.length&&(state.windowStart>0||state.allItems.length>state.entries.length)){state.windowStart=(state.windowStart+state.entries.length)%state.allItems.length;renderSimpleSchedulePillWindow();}
+                if(state.index+1===state.entries.length&&(state.windowStart>0||state.allItems.length>state.entries.length)){fadeSimpleSchedulePillWindow(false);}
                 else{state.index=(state.index+1)%state.entries.length;startSimpleSchedulePillEmphasis();}
             };
         }
@@ -5678,13 +5718,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             for(const item of upcoming){if(marked&&item.schedule.date===marked.schedule.date&&item.schedule.event===marked.schedule.event)continue;items.push({...item,isDday:false});}
             state.allItems=items;state.windowStart=0;renderSimpleSchedulePillWindow();
         }
-        function renderSimpleSchedulePillWindow() {
+        function renderSimpleSchedulePillWindow(fadeIn = false) {
             const state=schedulePillMotion,container=document.getElementById('simple-schedule-pills');if(!container)return;
-            const visibleItems=state.query?.matches?state.allItems:state.allItems.slice(state.windowStart,state.windowStart+5);stopSimpleSchedulePillEmphasis();container.replaceChildren();container.classList.toggle('has-schedules',visibleItems.length>0);
+            const visibleItems=state.query?.matches?state.allItems:state.allItems.slice(state.windowStart,state.windowStart+5);stopSimpleSchedulePillEmphasis();state.fadingIn=fadeIn;container.replaceChildren();container.classList.toggle('has-schedules',visibleItems.length>0);
             state.entries=[];state.index=0;state.offset=0;state.track=null;if(!visibleItems.length)return;
             const track=document.createElement('div');track.className='simple-schedule-track';track.setAttribute('role','presentation');container.appendChild(track);state.track=track;
             state.entries=visibleItems.map((item,index)=>{
-                const pill=document.createElement('span');pill.className='simple-schedule-pill'+(item.isDday?' is-dday':'');pill.setAttribute('role','listitem');pill.setAttribute('aria-setsize',String(state.allItems.length));pill.setAttribute('aria-posinset',String(state.windowStart+index+1));
+                const pill=document.createElement('span');pill.className='simple-schedule-pill'+(item.isDday?' is-dday':'');if(fadeIn)pill.classList.add('is-entering');pill.setAttribute('role','listitem');pill.setAttribute('aria-setsize',String(state.allItems.length));pill.setAttribute('aria-posinset',String(state.windowStart+index+1));
                 const scale=Math.max(.3,Math.pow(.76,index));pill.style.setProperty('--pill-scale',String(scale));
                 const date=new Date(String(item.schedule.date).replace(/\./g,'/')),calendar=Number.isNaN(date.getTime())?item.schedule.date:String(date.getMonth()+1).padStart(2,'0')+'/'+String(date.getDate()).padStart(2,'0');
                 const countdown=item.diff>0?'D-'+item.diff:item.diff===0?'D-Day':'D+'+Math.abs(item.diff);
@@ -10153,8 +10193,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 /* The weekday chips keep their pill shape; selection is a circle with a dot, never a tick. */
 .broadcast-day-label{gap:8px!important;padding:7px 12px!important;border:0!important;border-radius:999px!important;background:var(--settings-card-2,rgba(255,255,255,.08))!important;color:var(--settings-text,#fff)!important}
 .broadcast-day-label input[type="checkbox"]{appearance:none!important;-webkit-appearance:none!important;position:relative;width:22px!important;height:22px!important;min-width:22px!important;min-height:22px!important;margin:0!important;border:2px solid var(--settings-muted,rgba(255,255,255,.34))!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;cursor:pointer}
-.broadcast-day-label input[type="checkbox"]:checked{border:2px solid #91c8df!important;background:transparent!important;box-shadow:0 0 0 1px rgba(145,200,223,.12)!important}
-.broadcast-day-label input[type="checkbox"]:checked:after{content:"";position:absolute;inset:5px;border-radius:50%;background:#91c8df}
+.broadcast-day-label input[type="checkbox"]:checked{border:2px solid var(--settings-accent,#70c4df)!important;background:transparent!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--settings-accent,#70c4df) 12%,transparent)!important}
+.broadcast-day-label input[type="checkbox"]:checked:after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--settings-accent,#70c4df)}
 .broadcast-day-label input[type="checkbox"]:focus-visible{outline:2px solid var(--settings-accent);outline-offset:3px}
 @media(max-width:640px){.notification-list.open{top:calc(var(--safe-top) + 58px)!important;width:max-content!important;max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 20px)!important}.notification-card{min-width:min(250px,calc(100vw - 40px));padding:11px 16px!important}}
 :root{--settings-danger-bg:rgba(127,29,29,.22);--settings-danger-border:rgba(248,113,113,.58);--settings-danger-text:#fecaca;--settings-danger-muted:#fca5a5}
@@ -10189,11 +10229,11 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 #update-view .update-release-menu-item{margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
 #update-view .update-release-menu-item #view-release-notes-btn{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;min-height:48px;border-radius:999px!important;background:var(--settings-card-2)!important;color:var(--settings-text)!important}
 /* Every checked box uses a round outer ring and a filled center instead of a checkmark. */
-#settings-modal .glass-checkbox-input:checked+.glass-checkbox-box{border:2px solid #91c8df!important;border-radius:50%!important;background:transparent!important;box-shadow:0 0 0 1px rgba(145,200,223,.12)!important}
-#settings-modal .glass-checkbox-input:checked+.glass-checkbox-box:after{width:12px;height:12px;inset:auto;opacity:1;transform:none;border-radius:50%;background:#91c8df!important;background-image:none!important}
-#settings-modal input[type="checkbox"]:not(.glass-checkbox-input):checked{border:2px solid #91c8df!important;border-radius:50%!important;background-color:transparent!important;background-image:radial-gradient(circle,#91c8df 0 5px,transparent 5.5px)!important;background-size:100% 100%!important;box-shadow:0 0 0 1px rgba(145,200,223,.12)!important}
+#settings-modal .glass-checkbox-input:checked+.glass-checkbox-box{border:2px solid var(--settings-accent,#70c4df)!important;border-radius:50%!important;background:transparent!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--settings-accent,#70c4df) 12%,transparent)!important}
+#settings-modal .glass-checkbox-input:checked+.glass-checkbox-box:after{width:12px;height:12px;inset:auto;opacity:1;transform:none;border-radius:50%;background:var(--settings-accent,#70c4df)!important;background-image:none!important}
+#settings-modal input[type="checkbox"]:not(.glass-checkbox-input):checked{border:2px solid var(--settings-accent,#70c4df)!important;border-radius:50%!important;background-color:transparent!important;background-image:radial-gradient(circle,var(--settings-accent,#70c4df) 0 5px,transparent 5.5px)!important;background-size:100% 100%!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--settings-accent,#70c4df) 12%,transparent)!important}
 input[type="checkbox"]:not(.glass-checkbox-input){appearance:none;-webkit-appearance:none;width:22px;height:22px;min-width:22px;min-height:22px;margin:0;vertical-align:middle;border:2px solid var(--settings-muted,rgba(255,255,255,.34));border-radius:50%;background:transparent;box-shadow:none;cursor:pointer;transition:background .16s,border-color .16s,box-shadow .16s}
-input[type="checkbox"]:not(.glass-checkbox-input):checked{border:2px solid #91c8df!important;border-radius:50%!important;background-color:transparent!important;background-image:radial-gradient(circle,#91c8df 0 5px,transparent 5.5px)!important;background-size:100% 100%!important;box-shadow:0 0 0 1px rgba(145,200,223,.12)!important}
+input[type="checkbox"]:not(.glass-checkbox-input):checked{border:2px solid var(--settings-accent,#70c4df)!important;border-radius:50%!important;background-color:transparent!important;background-image:radial-gradient(circle,var(--settings-accent,#70c4df) 0 5px,transparent 5.5px)!important;background-size:100% 100%!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--settings-accent,#70c4df) 12%,transparent)!important}
 input[type="checkbox"]:not(.glass-checkbox-input):focus-visible{outline:2px solid var(--settings-accent);outline-offset:3px}
 #info-view:not(.hidden){display:flex;flex-direction:column;gap:16px;overflow-y:auto}
 #settings-modal #info-view{height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;flex:0 0 auto}
@@ -10507,8 +10547,8 @@ body.clock-layout-editing .info-card{pointer-events:auto;cursor:move;touch-actio
 #clock-layout-editor .settings-color-control output{min-width:0;color:var(--settings-text);font:12px/1.3 ui-monospace,monospace}
 #clock-layout-editor .glass-checkbox-label{color:var(--settings-text)!important;font-size:14px;line-height:1.45}
 #clock-layout-editor .glass-checkbox-box{flex:0 0 22px;width:22px;height:22px;border:1px solid var(--settings-muted)!important;border-radius:50%;background:var(--settings-track);box-shadow:none;backdrop-filter:none}
-#clock-layout-editor .glass-checkbox-input:checked+.glass-checkbox-box{border:2px solid #91c8df!important;background:transparent!important;box-shadow:0 0 0 1px rgba(145,200,223,.12)!important}
-#clock-layout-editor .glass-checkbox-input:checked+.glass-checkbox-box::after{width:12px;height:12px;opacity:1;transform:none;border-radius:50%;background:#91c8df!important;background-image:none!important}
+#clock-layout-editor .glass-checkbox-input:checked+.glass-checkbox-box{border:2px solid var(--settings-accent,#70c4df)!important;background:transparent!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--settings-accent,#70c4df) 12%,transparent)!important}
+#clock-layout-editor .glass-checkbox-input:checked+.glass-checkbox-box::after{width:12px;height:12px;opacity:1;transform:none;border-radius:50%;background:var(--settings-accent,#70c4df)!important;background-image:none!important}
 body.clock-layout-editing #simple-weather-clock,body.clock-layout-editing #weather-modern-clock{pointer-events:auto;cursor:move;touch-action:none}
 .drag-pill{display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:999px;color:var(--settings-text,#f5f8f9);background:var(--settings-card-2,#202c32);box-shadow:0 3px 12px #0003;cursor:grab;user-select:none;-webkit-user-select:none}
 .drag-pill::before{content:'';display:block;border-radius:999px;background:currentColor;opacity:.65;pointer-events:none}

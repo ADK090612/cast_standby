@@ -84,8 +84,8 @@ test('fitting keeps every current pill and its maximum emphasis inside the avail
 });
 
 test('the last displayed item advances the logical window instead of losing all later schedules',()=>{
-  const h=motion(3,1000);h.state.allItems=Array.from({length:20},()=>({}));const windows=[];h.c.renderSimpleSchedulePillWindow=()=>windows.push(h.state.windowStart);h.c.syncSimpleSchedulePillMotion();h.finish();h.finish();h.finish();assert.deepEqual(windows,[3]);
-  const tail=motion(1,1000);tail.state.allItems=Array.from({length:20},()=>({}));tail.state.windowStart=19;tail.c.renderSimpleSchedulePillWindow=()=>windows.push(tail.state.windowStart);tail.c.syncSimpleSchedulePillMotion();tail.finish();assert.deepEqual(windows,[3,0]);
+  const h=motion(3,1000);h.state.allItems=Array.from({length:20},()=>({}));const windows=[];h.c.renderSimpleSchedulePillWindow=()=>windows.push(h.state.windowStart);h.c.syncSimpleSchedulePillMotion();h.finish();h.finish();h.finish();assert.deepEqual(windows,[]);assert.equal(h.state.driver.options.duration,200);h.finish();assert.deepEqual(windows,[3]);
+  const tail=motion(1,1000);tail.state.allItems=Array.from({length:20},()=>({}));tail.state.windowStart=19;tail.c.renderSimpleSchedulePillWindow=()=>windows.push(tail.state.windowStart);tail.c.syncSimpleSchedulePillMotion();tail.finish();tail.finish();assert.deepEqual(windows,[3,0]);
 });
 
 test('each pill grows at half speed, holds the same peak for five seconds and shrinks at half speed',()=>{
@@ -125,4 +125,15 @@ test('calendar and remaining days crossfade on the same timeline as growth, hold
   h.c.homeRuntimePaused=true;h.c.syncSimpleSchedulePillMotion();assert.equal(calendar.playState,'paused');assert.equal(countdown.playState,'paused');
   h.c.homeRuntimePaused=false;h.c.syncSimpleSchedulePillMotion();assert.equal(calendar.playState,'running');
   h.c.stopSimpleSchedulePillEmphasis();assert.equal(calendar.playState,'idle');assert.equal(countdown.playState,'idle');
+});
+
+test('window exit fades individual lenses in order and waits before replacing any schedule',()=>{
+ const h=motion(5,2000);h.state.allItems=Array.from({length:17},()=>({}));let rendered=0,enter=false;h.c.renderSimpleSchedulePillWindow=value=>{rendered++;enter=value;};h.c.fadeSimpleSchedulePillWindow(false);
+ assert.equal(rendered,0);assert.equal(h.state.animations.length,5);assert.deepEqual(Array.from(h.state.animations,a=>a.options.delay),[0,24,48,72,96]);assert.ok(h.state.animations.every(a=>a.frames[0].opacity===.88&&a.frames[1].opacity===0));
+ h.c.homeRuntimePaused=true;h.c.syncSimpleSchedulePillMotion();assert.ok(h.state.animations.every(a=>a.playState==='paused'));h.c.homeRuntimePaused=false;h.c.syncSimpleSchedulePillMotion();h.finish();assert.equal(rendered,1);assert.equal(enter,true);assert.equal(h.state.windowStart,5);
+});
+
+test('window entrance completes before emphasis and cancelled fades cannot advance the next window',()=>{
+ const h=motion(5,2000);h.state.allItems=Array.from({length:17},()=>({}));h.state.fadingIn=true;for(const e of h.state.entries)e.element.classList.add('is-entering');h.c.startSimpleSchedulePillEmphasis();assert.equal(h.state.driver.options.duration,280);assert.ok(h.state.animations.every(a=>a.frames[0].opacity===0&&a.frames[1].opacity===.88));h.finish();assert.equal(h.state.driver.options.duration,9320);assert.ok(h.state.entries.every(e=>!e.element.classList.contains('is-entering')));
+ h.c.stopSimpleSchedulePillEmphasis();h.c.fadeSimpleSchedulePillWindow(false);const stale=h.state.driver.onfinish;h.state.query.matches=true;h.c.syncSimpleSchedulePillMotion();stale();assert.equal(h.state.windowStart,0);assert.equal(h.state.driver,null);
 });

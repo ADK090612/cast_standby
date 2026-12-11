@@ -26,7 +26,7 @@ body.settings-open .service-status-icon{opacity:1;background:#080a0d;border-colo
 /* One surface owns the icon, preview and update controls. The header stays opaque black. */
 .service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden)){display:grid;place-items:stretch;align-content:start;grid-template-columns:minmax(0,1fr);grid-template-rows:88px auto auto;width:var(--service-expand-width);height:auto;min-height:88px;box-sizing:border-box;border-radius:36px;color:#fff;z-index:2147483647;isolation:isolate;backdrop-filter:var(--lg-optics,blur(3px) saturate(1.18));-webkit-backdrop-filter:var(--lg-optics,blur(3px) saturate(1.18))}
 .service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))::before,.service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
-.service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))::before{background:radial-gradient(ellipse 130px 78px at 50% 44px,#080a0d 0%,#080a0d 40%,rgba(8,10,13,.96) 62%,rgba(8,10,13,.68) 82%,transparent 100%),radial-gradient(ellipse 72% 135% at 50% 16px,rgba(8,10,13,.98) 0%,rgba(8,10,13,.9) 27%,rgba(8,10,13,.65) 51%,rgba(8,10,13,.22) 75%,rgba(8,10,13,.06) 100%);box-shadow:0 12px 32px #0003}
+.service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))::before{inset:auto;left:50%;top:12px;width:var(--service-origin-width);height:64px;transform:translateX(-50%);border-radius:999px;background:#080a0d;box-shadow:0 0 18px 8px rgba(8,10,13,.86),0 0 48px 32px rgba(8,10,13,.58),0 0 96px 64px rgba(8,10,13,.26),0 0 152px 104px rgba(8,10,13,.08)}
 .service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))::after{background:radial-gradient(ellipse 90% 72% at 50% 115%,rgba(135,96,255,.26) 0%,rgba(109,76,222,.18) 40%,rgba(96,73,182,.06) 65%,transparent 85%);opacity:0;transition:opacity .4s ease}
 .service-status-zone:not([data-history-open="true"]):has(>#update-notification:not(.hidden))::after,.service-status-zone:not([data-history-open="true"]):has(>.service-update-preview:not([hidden]):not(.hidden))::after{opacity:var(--service-open)}
 .service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))>.service-status-icon{grid-column:1;grid-row:1;justify-self:center;align-self:center;opacity:1;filter:none;background:#080a0d;border-color:transparent}
@@ -81,17 +81,31 @@ body.low-performance-mode #service-status:has(>.service-surface:not([hidden]):no
 /* The collapsed host clips its reserved row as well as its real button. This
    also drops the old expanded backdrop's compositor residue below the pill. */
 #service-status:not(:has(>.service-surface:not([hidden]):not(.hidden)))::before,#service-status:not(:has(>.service-surface:not([hidden]):not(.hidden)))::after{content:none;display:none}
-#service-status #update-notification-remaining{display:none!important;position:absolute;left:24px;right:auto;top:44px;transform:translateY(-50%);min-width:0;max-width:calc(50% - 78px);margin:0;font-family:inherit;font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.035em;text-align:left;white-space:nowrap;color:#fff;text-shadow:none;pointer-events:none}
+#service-status #update-notification-remaining{display:none!important;position:absolute;left:auto;right:24px;top:44px;transform:translateY(-50%);min-width:0;max-width:calc(50% - 78px);margin:0;font-family:inherit;font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.035em;text-align:right;white-space:nowrap;color:#fff;text-shadow:none;pointer-events:none}
 #service-status:not([data-history-open="true"]):has(>#update-notification:not(.hidden)):has(>#update-notification-progress:not(.hidden)) #update-notification-remaining{display:block!important}
 #service-status>#update-notification-progress{display:none!important;position:absolute;inset:auto 0 0!important;width:100%;height:34px;margin:0!important;padding:0!important;border:0;overflow:hidden;pointer-events:none;z-index:0}
 #service-status:not([data-history-open="true"]):has(>#update-notification:not(.hidden))>#update-notification-progress:not(.hidden){display:block!important}
 #service-status #update-notification-time{display:none!important}
 #service-status #update-notification-track{width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:hidden}
 #service-status #update-notification-fill{position:relative;overflow:hidden;height:100%;border-radius:0;background:linear-gradient(0deg,rgba(255,255,255,.42),rgba(255,255,255,.14) 38%,transparent);box-shadow:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent);transition:width .8s linear}
-@media(max-width:640px){#service-status #update-notification-remaining{left:20px;font-size:26px}#service-status>#update-notification-progress{height:30px}}
+@media(max-width:640px){#service-status #update-notification-remaining{right:20px;font-size:26px}#service-status>#update-notification-progress{height:30px}}
 @media(prefers-reduced-motion:reduce){#service-status #update-notification-fill{transition:none}}
 
 /* Three small compositor layers vary the white wash; the original fill still owns progress. */
 #service-status .service-progress-wave{position:absolute;left:0;bottom:-12%;width:58%;height:110%;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 105%,rgba(255,255,255,.38),rgba(255,255,255,.12) 45%,transparent 74%);transform-origin:50% 100%;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#service-status .service-progress-wave{display:none}}
 body.low-performance-mode #service-status .service-progress-wave{display:none}
+
+/* Mirror the countdown's inset and centreline while the icon retains the centre. */
+#service-status>#update-notification-header.service-update-status{display:none!important;position:absolute;inset:44px auto auto 24px;width:calc(50% - 78px);height:auto;min-height:32px;margin:0;padding:0;transform:translateY(-50%);justify-content:flex-start;align-items:center;gap:6px;z-index:1;color:#fff;opacity:var(--service-content);white-space:normal}
+#service-status:not([data-history-open="true"]):has(>#update-notification:not(.hidden))>#update-notification-header.service-update-status{display:flex!important}
+#service-status>#update-notification-header.service-update-status>.font-semibold{min-width:0;font-size:16px;font-weight:750;line-height:1.3;text-align:left;white-space:normal!important;word-break:keep-all}
+#service-status>#update-notification-header.service-update-status>.update-notification-loader{flex:0 0 16px;width:16px;height:16px}
+@media(max-width:640px){#service-status>#update-notification-header.service-update-status{left:20px;min-height:26px;gap:5px}#service-status>#update-notification-header.service-update-status>.font-semibold{font-size:12px}#service-status>#update-notification-header.service-update-status>.update-notification-loader{flex-basis:12px;width:12px;height:12px}}
+
+/* Keep the original 42px loader geometry inside an honestly sized slot. */
+#service-status>#update-notification-header.service-update-status{gap:12px}
+#service-status .service-loader-slot{position:relative;display:block;width:26px;height:26px;flex:0 0 26px;margin:0;padding:0}
+#service-status .service-loader-slot>.update-notification-loader{display:block;position:absolute;left:50%;top:50%;translate:-50% -50%;width:42px;height:42px;flex:none;margin:0;scale:.42;transform-origin:center}
+#service-status>#update-notification-header.service-update-status>.font-semibold{flex:0 1 auto;max-width:calc(100% - 38px)}
+@media(max-width:640px){#service-status>#update-notification-header.service-update-status{gap:8px}#service-status .service-loader-slot{width:20px;height:20px;flex-basis:20px}#service-status .service-loader-slot>.update-notification-loader{scale:.34}#service-status>#update-notification-header.service-update-status>.font-semibold{max-width:calc(100% - 28px)}}

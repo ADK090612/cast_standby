@@ -48,7 +48,7 @@ test('the optics runtime introduces no polling loop, scene pixel readback, WebGL
  const runtime=await readFile(new URL('../adk-liquid-glass.js',import.meta.url),'utf8');
  assert.doesNotMatch(runtime,/setInterval\s*\(|setTimeout\s*\(|requestVideoFrameCallback|getContext\(['"]webgl|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
  assert.doesNotMatch(runtime,/cloudCanvas|grassCanvas|mountainCanvas|html2canvas|dom-to-image/);
- const css=await readFile(new URL('../adk-assets/liquid-glass.css',import.meta.url),'utf8');assert.doesNotMatch(css,/@keyframes|animation\s*:/);assert.match(css,/body:not\(\.settings-open\)/);
+ const css=await readFile(new URL('../adk-assets/liquid-glass.css',import.meta.url),'utf8');assert.doesNotMatch(css.split('/* The editor previews')[0],/@keyframes|animation\s*:/);assert.match(css,/body:not\(\.settings-open\)/);assert.match(css,/animation-play-state:paused!important/);assert.match(css,/data-liquid-preview-motion="true"/);
 });
 
 

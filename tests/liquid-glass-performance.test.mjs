@@ -103,6 +103,10 @@ test('subpixel dispersion coalesces to one live sample and visible dispersion re
   c.tuneFilter(large,4);assert.equal(large.bends.length,1);assert.equal(large.filter.children.length,3);
   c.tuneFilter(large,80);assert.equal(large.bends.length,3);assert.equal(large.channels,channels,'changing strength reuses the bounded channel nodes');
   c.tuneFilter(large,0);assert.equal(large.bends.length,1);assert.equal(Number(large.bend.getAttribute('scale')),0);
+  c.tuneFilter(signal,23.56,3);const normalSpread=spread(signal),central=signal.bend.getAttribute('scale'),keptChannels=signal.channels;
+  c.prefs.dispersion=0;c.tuneFilter(signal,23.56,3);assert.equal(signal.bends.length,1);assert.equal(signal.bend.getAttribute('scale'),central,'zero colour separation preserves refraction');
+  c.prefs.dispersion=100;c.tuneFilter(signal,23.56,3);assert.equal(signal.bends.length,3);assert.equal(signal.channels,keptChannels);assert.ok(Math.abs(spread(signal)/normalSpread-2)<.001);assert.equal(signal.bend.getAttribute('scale'),central);
+  c.prefs.dispersion=50;c.tuneFilter(signal,23.56,3);assert.ok(Math.abs(spread(signal)-normalSpread)<.001,'the default retains the existing appearance');
 });
 
 test('glyph optics keep white frost legible and constrain bending to each font size',()=>{

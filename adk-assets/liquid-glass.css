@@ -93,3 +93,34 @@
 
 #info-card-layer .info-card-text{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
 :root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) #info-card-layer .info-card{--info-card-auto-ink:var(--lg-ink,#fff)}
+
+/* The editor previews the same cached optical material against a static grid. */
+.liquid-glass-setting-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+#settings-modal .liquid-glass-setting-header .glass-checkbox-label{margin:0!important;width:auto!important;flex:0 0 auto!important}
+#settings-modal .liquid-glass-setting-header h5{flex:1 1 auto;min-width:0;white-space:nowrap}
+.liquid-glass-editor{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:24px}
+.liquid-glass-controls{display:grid;gap:22px;min-width:0}
+.liquid-glass-controls output{font-variant-numeric:tabular-nums;color:var(--settings-muted)}
+.liquid-glass-controls .glass-button{justify-self:start}
+.liquid-glass-preview-stage{--preview-grid:color-mix(in srgb,var(--settings-text) 10%,transparent);--preview-major:color-mix(in srgb,var(--settings-text) 20%,transparent);position:relative;width:100%;max-width:340px;height:280px;justify-self:center;overflow:hidden;border:1px solid var(--settings-border);border-radius:20px;background-color:var(--settings-card-2);background-image:linear-gradient(var(--preview-major) 1px,transparent 1px),linear-gradient(90deg,var(--preview-major) 1px,transparent 1px),linear-gradient(var(--preview-grid) 1px,transparent 1px),linear-gradient(90deg,var(--preview-grid) 1px,transparent 1px);background-size:100px 100px,100px 100px,20px 20px,20px 20px;background-position:50% 50%}
+.liquid-glass-preview-lines{position:absolute;inset:0;width:100%;height:100%;color:var(--settings-accent);stroke:currentColor;stroke-width:3;opacity:.85}
+#settings-modal #liquid-glass-preview{position:absolute;left:50%;top:50%;width:176px;height:176px;transform:translate(-50%,-50%);border-radius:38px;border:1px solid var(--settings-border);background:var(--settings-card);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
+:root[data-liquid-glass="true"] #settings-modal #liquid-glass-preview{background:linear-gradient(var(--lg-light-angle,142deg),rgba(255,255,255,.12),transparent 36%,rgba(6,12,20,.035) 65%,rgba(255,255,255,.065)),color-mix(in srgb,var(--lg-tint,rgb(60 65 72)) calc(var(--lg-cover,.16)*100%),transparent);backdrop-filter:var(--lg-optics,blur(1.6px) saturate(1.18));-webkit-backdrop-filter:var(--lg-optics,blur(1.6px) saturate(1.18));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1),inset 0 -.7px 1.2px rgba(3,12,21,.12),0 12px 30px rgba(0,9,22,.13);border-color:rgba(255,255,255,.2)}
+:root[data-liquid-glass="true"] #settings-modal #liquid-glass-preview::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(ellipse 65% 70% at var(--lg-light-x,28%) var(--lg-light-y,2%),rgba(255,255,255,.3),transparent 85%);mask:var(--lg-caustic-mask,linear-gradient(transparent,transparent)) center/100% 100% no-repeat;-webkit-mask:var(--lg-caustic-mask,linear-gradient(transparent,transparent)) center/100% 100% no-repeat}
+:root[data-liquid-reduced="true"] #settings-modal #liquid-glass-preview{background:var(--settings-card);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:inset 0 1px rgba(255,255,255,.2)}
+@media(min-width:900px){.liquid-glass-editor{grid-template-columns:minmax(220px,340px) minmax(0,1fr);gap:28px}}
+@media(max-width:480px){.liquid-glass-preview-stage{height:240px}#settings-modal #liquid-glass-preview{width:156px;height:156px;border-radius:34px}}
+
+.liquid-glass-preview-shape{transform-box:fill-box;transform-origin:center;animation-play-state:paused!important}
+.preview-line{animation:glassPreviewLine 11s ease-in-out infinite alternate}
+.preview-circle{animation:glassPreviewCircle 9s ease-in-out infinite alternate}
+.preview-square{animation:glassPreviewSquare 13s ease-in-out infinite alternate;fill:currentColor;fill-opacity:.1}
+.preview-triangle{animation:glassPreviewTriangle 10s ease-in-out infinite alternate;stroke-width:2.5;opacity:.7}
+.preview-hexagon{animation:glassPreviewHexagon 12s ease-in-out infinite alternate;stroke-width:2.5;fill:currentColor;fill-opacity:.08}
+:root[data-liquid-preview-motion="true"] .liquid-glass-preview-shape{animation-play-state:running!important}
+@keyframes glassPreviewLine{from{transform:translateY(-14px) rotate(-4deg)}to{transform:translateY(18px) rotate(4deg)}}
+@keyframes glassPreviewCircle{from{transform:translate(-52px,-22px)}to{transform:translate(4px,28px)}}
+@keyframes glassPreviewSquare{from{transform:translate(-10px,4px) rotate(-12deg)}to{transform:translate(40px,48px) rotate(26deg)}}
+@keyframes glassPreviewTriangle{from{transform:translate(-10px,18px) rotate(-10deg)}to{transform:translate(38px,-34px) rotate(22deg)}}
+@keyframes glassPreviewHexagon{from{transform:translate(10px,4px) rotate(8deg)}to{transform:translate(-54px,-44px) rotate(-24deg)}}
+@media(prefers-reduced-motion:reduce){.liquid-glass-preview-shape{animation:none!important}}
