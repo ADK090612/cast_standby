@@ -20,6 +20,13 @@
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),finite=(v,f=0)=>Number.isFinite(v)?v:f,empty=Object.freeze([]);
  const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
  const SIZE_SCALE=2,CELL=96,WET_CELL=24,TRACK_LIFE=7,MARGIN=64,SVG_NS='http://www.w3.org/2000/svg';let maskSerial=0;
+ const slidingContours=Array.from({length:9},(_,i)=>{
+  if(!i)return 'none';
+  const t=i/8,neck=18-14*t,shoulder=14+8*t,base=32+10*t;
+  return `path("M32 0 C${32+neck} 0 ${32+neck} ${t*14} ${54-7*t} ${shoulder} Q63 ${shoulder+9} 63 ${base} C63 57 49 64 32 64 C15 64 1 57 1 ${base} Q1 ${shoulder+9} ${10+7*t} ${shoulder} C${32-neck} ${t*14} ${32-neck} 0 32 0 Z")`;
+ });
+ const filmVisibility=age=>.88*Math.exp(-Math.max(0,age-.1)*1.8)+.12*(1-ease(age/TRACK_LIFE));
+ const filmWidth=(width,fade,y,seed)=>width*(.18+.81*fade)*(.93+.18*Math.sin(y*.118+seed*53));
  // Continuous relative motion catches two moving drops, not just a moving
  // centre against the other drop's final position. Only contacts need a root.
  function contactTime(a,b){
@@ -79,7 +86,8 @@
      const target=clamp(30*Math.sqrt(Math.max(0,ratio-.64))+(d.r>26?60:0),0,180);
      d.vy+=(target-d.vy)*velocityMix;
      const projection=path?clamp(((d.x-path.ax)*path.dx+(d.y-path.ay)*path.dy)*path.invLength,0,1):0;
-     const lateral=wind*3+Math.sin(d.y*.018+d.seed*20)*1.4+(path?clamp((path.ax+path.dx*projection-d.x)*.8,-5,5):0);
+     const wobble=Math.sin(d.y*.06+d.seed*20)+.65*Math.sin(d.y*.137+d.seed*13);
+     const lateral=wind*3+wobble*clamp(d.r-2,1,6)+(path?clamp((path.ax+path.dx*projection-d.x)*.8,-5,5):0);
      d.vx+=(lateral-d.vx)*lateralMix;d.x+=d.vx*dt;d.y+=d.vy*dt;
      if(ratio<.64&&d.vy<1){d.moving=false;d.vx=d.vy=0;}
      const travel=Math.hypot(d.x-d.px,d.y-d.py);
@@ -162,20 +170,38 @@
    if(width===w&&height===h&&canvas.width)return;
    width=w;height=h;ratio=Math.min(1,1280/Math.max(1,w),720/Math.max(1,h));canvas.width=Math.max(1,Math.round(w*ratio));canvas.height=Math.max(1,Math.round(h*ratio));model.resize(w,h);
   }
-  function sprites(sky){
-   const brightness=Array.isArray(sky)?sky.reduce((a,b)=>a+b,0)/765:.65,key=brightness>.45?'day':'night';if(atlas&&atlasKey===key)return;
+  function sprites(sky,reduced){
+   const light=reduced?null:window.ADKLiquidGlass?.paneLight?.();
+   const daylight=Array.isArray(sky)?sky.reduce((a,b)=>a+b,0)>344:true;
+   const offsetX=light?Math.round(light.offsetX*.24):-4,offsetY=light?Math.round(light.offsetY*.24):-5;
+   const shine=light?Math.round(light.shine*16)/16:daylight?.72:.46;
+   const key=[daylight,offsetX,offsetY,shine,light?.color].join(':');if(atlas&&atlasKey===key)return;
+   const angle=Math.atan2(offsetY,offsetX),color=light?.color||'rgb(235 246 255)';
    if(!atlas)atlas=document.createElement('canvas');atlas.width=128;atlas.height=32;const c=atlas.getContext('2d');
    for(let i=0;i<4;i++){
-    const x=i*32+16,y=16,g=c.createRadialGradient(x-4,y-5,1,x,y,13);
-    g.addColorStop(0,'rgba(255,255,255,.72)');g.addColorStop(.22,'rgba(225,242,250,.13)');g.addColorStop(.65,'rgba(45,67,79,.025)');g.addColorStop(.88,'rgba(15,30,44,.29)');g.addColorStop(1,'rgba(220,238,249,.24)');
-    c.fillStyle=g;c.beginPath();c.ellipse(x,y,12,12.6+i*.2,0,0,Math.PI*2);c.fill();c.strokeStyle=key==='day'?'rgba(255,255,255,.68)':'rgba(220,236,255,.46)';c.lineWidth=.7;c.beginPath();c.ellipse(x-1,y-1,10,10,0,3.7,5.2);c.stroke();
+    const x=i*32+16,y=16,cy=i<2?16:19;
+    const g=c.createRadialGradient(x-1,cy+6,1,x,cy,13);
+    g.addColorStop(0,color.replace(')',' / '+(daylight?.48:.19)+')'));g.addColorStop(.42,'rgba(199,220,240,.15)');g.addColorStop(.6,'rgba(32,47,57,.14)');g.addColorStop(.84,'rgba(8,22,32,.43)');g.addColorStop(1,'rgba(223,238,248,.31)');
+    c.fillStyle=g;c.beginPath();
+    if(i<2)c.ellipse(x,y,12-i*.9,12.6+i*.7,i?.21:-.12,0,Math.PI*2);
+    else{
+     c.moveTo(x,1);c.quadraticCurveTo(x+2,6,x+8,11);c.quadraticCurveTo(x+17,22,x+6,28);
+     c.quadraticCurveTo(x,31,x-6,28);c.quadraticCurveTo(x-17,22,x-8,11);c.quadraticCurveTo(x-2,6,x,1);
+    }
+    c.fill();
+    c.fillStyle=color;c.globalAlpha=Math.min(.95,.33+shine);c.beginPath();c.ellipse(x+offsetX,cy+offsetY,1.4,2.1,angle,0,Math.PI*2);c.fill();
+    c.strokeStyle=color;c.globalAlpha=.22+shine*.65;c.lineWidth=1;c.beginPath();c.ellipse(x+offsetX*.16,cy+offsetY*.16,10,10,0,angle-.57,angle+.57);c.stroke();c.globalAlpha=1;
    }atlasKey=key;
   }
   function draw(input,now){
    const before=performance.now(),reduced=input.reduced===true,drops=model.drops;
-   poolStart(reduced);sprites(input.sky);
-   candidates.length=0;wanted.clear();for(const d of drops)if(d.r>=2.1||d.merge)candidates.push(d);
-   candidates.sort((a,b)=>(b.merge?10000:0)+b.mass-((a.merge?10000:0)+a.mass));candidates.length=Math.min(candidates.length,pool.length);for(const d of candidates)wanted.add(d.id);
+   poolStart(reduced);sprites(input.sky,reduced);
+   const lensBudget=Math.min(pool.length,Math.max(4,Math.round(width*height/115200*clamp(finite(input.workScale,1),.55,1))));
+   candidates.length=0;wanted.clear();
+   for(const drop of drops)if((drop.r>=3||drop.merge)&&drop.x+drop.r>0&&drop.x-drop.r<width&&drop.y+drop.r>0&&drop.y-drop.r<height)candidates.push(drop);
+   candidates.sort((first,second)=>(second.merge?10000:0)+second.mass-((first.merge?10000:0)+first.mass));
+   candidates.length=Math.min(candidates.length,lensBudget);
+   for(const drop of candidates)wanted.add(drop.id);
    let changed=false;for(const [id,n]of assigned)if(!wanted.has(id)){n.hidden=true;n.style.removeProperty('mask-image');n.style.removeProperty('-webkit-mask-image');n.rainMask=null;assigned.delete(id);changed=true;}
    for(const d of candidates){
     let n=assigned.get(d.id),fresh=false;if(!n){n=pool.find(node=>node.hidden);if(!n)continue;assigned.set(d.id,n);n.style.transition='none';n.rainFresh=true;n.hidden=false;fresh=changed=true;}
@@ -184,9 +210,13 @@
     // Subpixel growth of a pinned bead does not need a continuous compositor
     // animation. Moving drops and the coalescence shape retain full precision.
     const merge=mergeShape(d,false),radius=animated?d.r:Math.round(d.r*20)/20,extent=merge?merge.extent*32/27:radius,relax=d.merge?ease((d.merge.age/d.merge.duration-.5)*2):1,stretch=1+(d.aspect-1)*relax,sx=extent/32/Math.sqrt(stretch),sy=extent/32*stretch;
-    const pull=Math.round(clamp((stretch-1)/.8,0,1)*20)/20,profile=pull>.015?(48-pull*8).toFixed(1)+'% '+(48-pull*6).toFixed(1)+'% 50% 50% / '+(50+pull*14).toFixed(1)+'% '+(50+pull*14).toFixed(1)+'% '+(50-pull*14).toFixed(1)+'% '+(50-pull*14).toFixed(1)+'%':'50%';
-    if(n.rainProfile!==profile){n.style.borderRadius=profile;n.rainProfile=profile;}
-    const transform='translate3d('+(d.x-32).toFixed(2)+'px,'+(d.y-32).toFixed(2)+'px,0) scale('+sx.toFixed(4)+','+sy.toFixed(4)+')',opacity=(model.opacity*ease(d.age/.8)*.88).toFixed(3);
+    const pull=merge||!animated?0:ease((stretch-1.06)/.48),profile=Math.round(pull*8);
+    if(n.rainProfile!==profile){
+     n.style.clipPath=slidingContours[profile];n.style.borderRadius=profile?'0':'50%';
+     n.className=profile?'weather-window-drop is-sliding':'weather-window-drop';n.rainProfile=profile;
+    }
+    const tilt=profile?-Math.atan2(d.vx,Math.max(24,d.vy)):0;
+    const transform='translate3d('+(d.x-32).toFixed(2)+'px,'+(d.y-32-sy*10*pull).toFixed(2)+'px,0) rotate('+tilt.toFixed(3)+'rad) scale('+sx.toFixed(4)+','+(sy*(1+.12*pull)).toFixed(4)+')',opacity=(model.opacity*ease(d.age/.8)*.88).toFixed(3);
     if(n.rainTransform!==transform){n.style.transform=transform;n.rainTransform=transform;}
     if(n.rainOpacity!==opacity){n.style.opacity=opacity;n.rainOpacity=opacity;}
     if(merge){const entry=n.rainMaskEntry;if(entry.key!==merge.key){for(let i=0;i<2;i++)for(let j=0;j<3;j++){const key=['cx','cy','r'][j],value=String(merge.values[i*3+j]);if(entry.circles[i].getAttribute(key)!==value)entry.circles[i].setAttribute(key,value);}entry.key=merge.key;maskUpdates++;}if(n.rainMask!==entry.url){n.style.maskImage=entry.url;n.style.webkitMaskImage=entry.url;n.rainMask=entry.url;}}
@@ -201,23 +231,35 @@
    // leaving the pane. Six opacity groups keep rendering at <=12 film draws.
    for(const group of trackGroups)group.length=0;
    for(const track of model.tracks){
-    const fade=1-ease((model.time-track.updated-.35)/(TRACK_LIFE-.35)),startFade=1-ease((model.time-track.started-.35)/(TRACK_LIFE-.35)),length=Math.hypot(track.dx,track.dy);track.fade=fade;if(fade<=0||length<.1)continue;
-    track.nx=track.dy/length;track.ny=-track.dx/length;track.drawStart=track.startWidth*(.3+.7*startFade);track.drawEnd=track.endWidth*(.3+.7*fade);trackGroups[Math.min(5,Math.floor(fade*6))].push(track);
+    const fade=filmVisibility(model.time-track.updated),startFade=filmVisibility(model.time-track.started),length=Math.hypot(track.dx,track.dy);track.fade=fade;if(fade<.025||length<.1)continue;
+    track.nx=track.dy/length;track.ny=-track.dx/length;
+    track.drawStart=filmWidth(track.startWidth,startFade,track.ay,track.seed);
+    track.drawEnd=track.updated===model.time?0:filmWidth(track.endWidth,fade,track.y,track.seed);
+    trackGroups[Math.min(5,Math.floor(fade*6))].push(track);
    }
    ctx.lineCap='round';
    for(let i=0;i<trackGroups.length;i++){
     const group=trackGroups[i];if(!group.length)continue;ctx.globalAlpha=model.opacity*(i+.5)/6;ctx.beginPath();
     for(const t of group){const a=t.drawStart*.5,b=t.drawEnd*.5,m=(a+b)/2,mx=(t.ax+t.x)/2,my=(t.ay+t.y)/2;ctx.moveTo(t.ax+t.nx*a,t.ay+t.ny*a);ctx.quadraticCurveTo(mx+t.nx*m,my+t.ny*m,t.x+t.nx*b,t.y+t.ny*b);ctx.lineTo(t.x-t.nx*b,t.y-t.ny*b);ctx.quadraticCurveTo(mx-t.nx*m,my-t.ny*m,t.ax-t.nx*a,t.ay-t.ny*a);}
-    ctx.fillStyle='rgba(7,22,33,.13)';ctx.fill();ctx.beginPath();
+    ctx.fillStyle='rgba(7,22,33,.105)';ctx.fill();ctx.beginPath();
     // A filled edge scales with the water ribbon. A constant pixel stroke made
     // tiny and large trails look equally wide and exposed every segment joint.
     for(const t of group){const a=t.drawStart*.5,b=t.drawEnd*.5,ea=t.drawStart*.13,eb=t.drawEnd*.13,m=(a+b)/2,em=(ea+eb)/2,mx=(t.ax+t.x)/2,my=(t.ay+t.y)/2;ctx.moveTo(t.ax-t.nx*a,t.ay-t.ny*a);ctx.quadraticCurveTo(mx-t.nx*m,my-t.ny*m,t.x-t.nx*b,t.y-t.ny*b);ctx.lineTo(t.x-t.nx*(b-eb),t.y-t.ny*(b-eb));ctx.quadraticCurveTo(mx-t.nx*(m-em),my-t.ny*(m-em),t.ax-t.nx*(a-ea),t.ay-t.ny*(a-ea));}
-    ctx.fillStyle='rgba(224,241,250,.30)';ctx.fill();
+    ctx.fillStyle='rgba(224,241,250,.36)';ctx.fill();
    }
-   for(const t of model.tracks)if(t.fade>0&&t.mass>4&&t.seed>.82){const size=clamp(Math.cbrt(t.mass)*.8,1.2,3.4)*t.fade;ctx.globalAlpha=model.opacity*t.fade*.65;ctx.drawImage(atlas,Math.floor(t.seed*4)*32,0,32,32,t.ax-size/2,t.ay-size/2,size,size*1.12);}
+   for(const t of model.tracks)if(t.fade>0&&t.mass>1&&(t.seed+t.ay*.023)%1>.68){
+    const remnant=1-ease((model.time-t.started-1)/4),size=clamp(Math.cbrt(t.mass)*1.6,1.6,4.2)*remnant;
+    if(size<.6)continue;
+    ctx.globalAlpha=model.opacity*remnant*.85;
+    ctx.drawImage(atlas,Math.floor(t.seed*2)*32,0,32,32,t.ax-size/2+t.startWidth*(t.seed-.5),t.ay-size/2,size,size*1.12);
+   }
    for(const d of drops){
     ctx.globalAlpha=model.opacity*ease(d.age/.8);
-    if(!assigned.has(d.id)){const size=d.r*2.6;ctx.drawImage(atlas,Math.floor(d.seed*4)*32,0,32,32,d.x-size/2,d.y-size/2,size,size*(1+Math.min(.5,d.vy/160)));}
+    if(!assigned.has(d.id)){
+     const pull=d.moving?ease((d.aspect-1.06)/.48):0,frame=Math.floor(d.seed*2)+(pull>.3?2:0);
+     const w=d.r*2.6/Math.sqrt(d.aspect),h=d.r*2.6*d.aspect;
+     ctx.drawImage(atlas,frame*32,0,32,32,d.x-w/2,d.y-h*(.5+.1*pull),w,h);
+    }
    }ctx.globalAlpha=1;lastCostMs=performance.now()-before;
   }
   function render(input,now,w,h){

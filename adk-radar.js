@@ -56,7 +56,7 @@
             for(const dateTime of core.queryTimes()) {
                 if(!active())return;
                 const url=new URL('https://apis.data.go.kr/1360000/RadarObsInfoService/getNationalRadarRn');
-                url.search=new URLSearchParams({serviceKey:SERVICE_KEY,dataType:'JSON',pageNo:'1',numOfRows:'1',dateTime,qcType:'NQC',compType:'W'});
+                url.search=new URLSearchParams({serviceKey:window.ADKApiKeys?.get('radar',SERVICE_KEY)??SERVICE_KEY,dataType:'JSON',pageNo:'1',numOfRows:'1',dateTime,qcType:'NQC',compType:'W'});
                 const response=await fetch(url,{cache:'no-store',signal:AbortSignal.any([job.controller.signal,AbortSignal.timeout(15000)])});
                 if(!response.ok){const error=Error('HTTP');error.code=String(response.status);throw error;}
                 // Prevent an unexpected response from allocating an unbounded JSON/grid buffer.
@@ -78,7 +78,7 @@
         job.promise=(async()=>{
             try {
                 // Other app tabs may reuse a newer small observation instead of downloading the grid twice.
-                if(navigator.locks?.request)await navigator.locks.request('adk-kma-radar',{signal:job.controller.signal},action);
+                if(navigator.locks?.request)await navigator.locks.request('adk-kma-radar',{signal:AbortSignal.any([job.controller.signal,AbortSignal.timeout(10000)])},action);
                 else await action();
             } catch(error) {
                 if(!active())return;
@@ -130,6 +130,9 @@
     window.addEventListener('load',start,{once:true});window.addEventListener('standby-stage-activated',start);
     window.addEventListener('standby-theme-change',wake);window.addEventListener('standby-weather-scene-change',wake);
     window.addEventListener('standby-settings-visibility-change',settings);
+    window.addEventListener('adk-api-keys-changed',event=>{
+        if(!stopped&&event.detail.includes('radar')){generation++;cancel();nextAt=0;wake();}
+    });
     window.addEventListener('standby-network-restored',wake);window.addEventListener('online',wake);window.addEventListener('offline',offline);
     window.addEventListener('standby-runtime-stop',stop);window.addEventListener('pagehide',()=>{generation++;cancel();});window.addEventListener('pageshow',wake);
     document.addEventListener('visibilitychange',wake);

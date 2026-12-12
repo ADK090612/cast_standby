@@ -37,6 +37,8 @@
     };
     const timers=new Map(),frames=new Set(),idleJobs=new Set(),listeners=new Set(),listenerIndex=new WeakMap();
     const workers=new Set(),observers=new Set(),requests=new Set(),audioContexts=new Set(),objectURLs=new Set();
+    const lifetime=new AbortController();
+    const retiredListeners=typeof WeakRef==='function'&&typeof FinalizationRegistry==='function'?new FinalizationRegistry(ref=>listeners.delete(ref)):null;
     let stopped=false,hostFrame=null,fullscreenExitRequest=null,fullscreenExitSequence=0;
     const park=(kind,args)=>{const id=--parkedId;parked.set(id,{kind,args});return id;};
     const unpark=id=>{if(parked.delete(id))return null;const actual=aliases.get(id)||id;aliases.delete(id);return actual;};
@@ -95,7 +97,8 @@
     }
     if(native.microtask)window.queueMicrotask=handler=>{if(stopped)return;if(holding){park('microtask',[handler]);return;}native.microtask(()=>{if(!stopped)handler();});};
     function forget(entry){
-        listeners.delete(entry);entry.entries.delete(entry.listener);
+        listeners.delete(entry.ref);entry.entries.delete(entry.listener);
+        retiredListeners?.unregister(entry.ref);
         if(entry.signal&&entry.abort)native.remove.call(entry.signal,'abort',entry.abort);
     }
     EventTarget.prototype.addEventListener=function(type,listener,options){
@@ -112,7 +115,10 @@
             if(typeof listener==='function')return listener.call(this,event);
             return listener.handleEvent(event);
         };
-        native.add.call(this,type,entry.wrapped,options);entries.set(listener,entry);listeners.add(entry);
+        native.add.call(this,type,entry.wrapped,options);entries.set(listener,entry);
+        entry.ref=retiredListeners?new WeakRef(entry):entry;
+        listeners.add(entry.ref);
+        retiredListeners?.register(entry,entry.ref,entry.ref);
         if(entry.signal){entry.abort=()=>forget(entry);native.add.call(entry.signal,'abort',entry.abort,{once:true});}
     };
     EventTarget.prototype.removeEventListener=function(type,listener,options){
@@ -135,6 +141,14 @@
     for(const name of ['MutationObserver','ResizeObserver','IntersectionObserver','PerformanceObserver'])if(typeof window[name]==='function'){
         window[name]=new Proxy(window[name],{construct(target,args,newTarget){
             const callback=args[0],observer=Reflect.construct(target,[function(...values){if(!stopped)return callback.apply(this,values);},...args.slice(1)],newTarget);
+            const observe=observer.observe?.bind(observer),disconnect=observer.disconnect.bind(observer);
+            if(observe)observer.observe=(...values)=>{
+                if(stopped)return;
+                const result=observe(...values);
+                observers.add(observer);
+                return result;
+            };
+            observer.disconnect=()=>{observers.delete(observer);return disconnect();};
             observers.add(observer);return observer;
         }});
     }
@@ -147,17 +161,23 @@
     if(native.fetch)window.fetch=(input,options={})=>{
         if(stopped)return Promise.reject(new DOMException('Application runtime stopped','AbortError'));
         if(holding)return new Promise((resolve,reject)=>park('fetch',{values:[input,options],resolve,reject}));
-        const controller=new AbortController(),signal=options?.signal||input?.signal;
-        requests.add(controller);
-        return native.fetch(input,{...options,signal:signal?AbortSignal.any([signal,controller.signal]):controller.signal}).then(
+        const request={},signal=options?.signal||input?.signal;
+        const combined=signal?AbortSignal.any([signal,lifetime.signal]):lifetime.signal;
+        const fetching=native.fetch(input,{...options,signal:combined});
+        requests.add(request);
+        return fetching.then(
             response=>{
-                if(!response.body)requests.delete(controller);
+                requests.delete(request);
                 for(const name of ['arrayBuffer','blob','bytes','formData','json','text'])if(typeof response[name]==='function'){
                     const read=response[name].bind(response);
-                    response[name]=(...args)=>read(...args).finally(()=>requests.delete(controller));
+                    response[name]=async(...args)=>{
+                        if(stopped)throw new DOMException('Application runtime stopped','AbortError');
+                        const reading={};requests.add(reading);
+                        try{return await read(...args);}finally{requests.delete(reading);}
+                    };
                 }
                 return response;
-            },error=>{requests.delete(controller);throw error;}
+            },error=>{requests.delete(request);throw error;}
         );
     };
     if(URL.createObjectURL){
@@ -173,13 +193,17 @@
         try{window.ADKDiagnostics?.deactivate();}catch{}
         stopped=true;
         parked.clear();aliases.clear();
-        for(const controller of requests)controller.abort();requests.clear();
+        lifetime.abort();requests.clear();
         for(const id of timers.keys())native.clearTimeout(id);timers.clear();
         for(const id of frames)native.cancelRaf(id);frames.clear();
         for(const id of idleJobs)native.cancelIdle(id);idleJobs.clear();
         for(const observer of observers)observer.disconnect();observers.clear();
         for(const worker of workers){worker.onmessage=null;worker.onerror=null;worker.terminate?.();worker.port?.close();}workers.clear();
-        for(const entry of [...listeners]){native.remove.call(entry.target,entry.type,entry.wrapped,entry.capture);forget(entry);}
+        for(const ref of listeners){
+            const entry=retiredListeners?ref.deref():ref;
+            if(entry){native.remove.call(entry.target,entry.type,entry.wrapped,entry.capture);forget(entry);}
+        }
+        listeners.clear();
         for(const context of audioContexts)try{context.close().catch(()=>{});}catch{}audioContexts.clear();
         for(const media of document.querySelectorAll('audio,video'))try{media.pause();media.removeAttribute('src');media.load();}catch{}
         try{window.speechSynthesis?.cancel();}catch{}

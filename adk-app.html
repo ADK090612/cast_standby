@@ -4,6 +4,8 @@
     <link rel="manifest" href="./manifest.json">
     <meta charset="UTF-8">
 <script src="./adk-runtime.js"></script>
+<script src="./adk-api.js"></script>
+<script src="./adk-alerts.js"></script>
 <script src="./adk-dialog.js"></script>
 <script src="./adk-service-status.js"></script>
 <link rel="stylesheet" href="./adk-assets/service-status.css">
@@ -823,7 +825,14 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 #weather-grass{z-index:9}
 #weather-scene #weather-fog{position:absolute;left:0;top:0;width:100%;height:100%;z-index:10;pointer-events:none}
 #weather-scene #weather-window-rain{position:absolute;inset:0;width:100%;height:100%;z-index:11;pointer-events:none}
-#weather-scene .weather-window-drop{position:fixed;left:0;top:0;width:64px;height:64px;z-index:12;border-radius:50%;pointer-events:none;transform-origin:50% 50%;contain:layout style;transition:transform .075s linear,opacity .25s linear;background:radial-gradient(ellipse 28% 18% at var(--lg-rain-shine-x,31%) var(--lg-rain-shine-y,24%),color-mix(in srgb,var(--lg-rain-light,#fff) 64%,transparent),transparent 76%),radial-gradient(ellipse at var(--lg-rain-rim-x,58%) var(--lg-rain-rim-y,70%),transparent 52%,rgba(7,22,35,.25) 81%,color-mix(in srgb,var(--lg-rain-light,#fff) 38%,transparent) 95%,transparent);backdrop-filter:var(--lg-optics,blur(.2px) saturate(1.06));-webkit-backdrop-filter:var(--lg-optics,blur(.2px) saturate(1.06));will-change:transform}
+#weather-scene .weather-window-drop{position:fixed;left:0;top:0;width:64px;height:64px;z-index:12;border-radius:50%;pointer-events:none;transform-origin:50% 50%;contain:layout style;transition:transform .075s linear,opacity .25s linear;--pool-y:50%;--pool-height:51%;--glint-y:var(--lg-rain-shine-y,24%);--sky-y:74%;
+  background:
+    radial-gradient(ellipse 15% 10% at var(--lg-rain-shine-x,31%) var(--glint-y),color-mix(in srgb,var(--lg-rain-light,#fff) calc(22% + var(--lg-rain-shine,.6)*77%),transparent),transparent 78%),
+    radial-gradient(ellipse 29% 12% at var(--lg-rain-rim-x,58%) var(--sky-y),color-mix(in srgb,var(--lg-rain-light,#fff) 44%,transparent),transparent 95%),
+    radial-gradient(ellipse 51% var(--pool-height) at 50% var(--pool-y),transparent 58%,rgba(8,21,34,.28) 87%,rgba(225,243,255,.32) 97%,transparent),
+    radial-gradient(ellipse 42% 27% at 48% calc(var(--pool-y) - 12%),rgba(6,19,33,.4) 4%,rgba(13,27,41,.24) 55%,transparent 100%);
+  backdrop-filter:var(--lg-optics,blur(.2px) saturate(1.06));-webkit-backdrop-filter:var(--lg-optics,blur(.2px) saturate(1.06));will-change:transform}
+#weather-scene .weather-window-drop.is-sliding{--pool-y:63%;--pool-height:38%;--glint-y:calc(42% + var(--lg-rain-shine-y,24%)*.42);--sky-y:81%}
 #weather-scene .weather-window-drop[hidden]{display:none!important}
 :root[data-liquid-glass="false"] #weather-scene .weather-window-drop,:root[data-liquid-reduced="true"] #weather-scene .weather-window-drop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 @media(prefers-reduced-motion:reduce){#weather-scene .weather-window-drop{transition:opacity .25s linear}}
@@ -831,7 +840,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 #weather-precip{position:fixed;inset:0;width:100%;height:100%;z-index:46;pointer-events:none}
 #weather-pill-precip{position:fixed;inset:0;width:100%;height:100%;z-index:71;pointer-events:none}
 :root:not([data-theme="weather"]) #weather-pill-precip{display:none}
-.weather-water-lens{position:fixed;left:0;top:0;z-index:47;display:block;border-radius:50%;pointer-events:none;transform-origin:center;background:radial-gradient(ellipse at 34% 27%,rgba(255,255,255,.14) 0%,rgba(222,244,255,.045) 19%,rgba(145,203,235,.014) 54%,rgba(255,255,255,.004) 73%,transparent 78%);border:1px solid rgba(232,248,255,.14);box-shadow:inset 0 1px 2px rgba(255,255,255,.18),inset 0 -1px 2px rgba(111,176,211,.08),0 0 3px rgba(208,239,255,.05);-webkit-backdrop-filter:blur(.35px) saturate(1.06) url('#glass-refraction');backdrop-filter:blur(.35px) saturate(1.06) url('#glass-refraction');will-change:transform,opacity}
+.weather-water-lens{position:fixed;left:0;top:0;z-index:47;display:block;border-radius:50%;pointer-events:none;transform-origin:center;background:radial-gradient(ellipse at var(--bead-x,34%) var(--bead-y,27%),rgba(255,255,255,.14) 0%,rgba(222,244,255,.045) 19%,rgba(145,203,235,.014) 54%,rgba(255,255,255,.004) 73%,transparent 78%);border:1px solid rgba(232,248,255,.14);box-shadow:inset 0 1px 2px rgba(255,255,255,.18),inset 0 -1px 2px rgba(111,176,211,.08),0 0 3px rgba(208,239,255,.05);-webkit-backdrop-filter:blur(.35px) saturate(1.06) url('#glass-refraction');backdrop-filter:blur(.35px) saturate(1.06) url('#glass-refraction');will-change:transform,opacity}
 :root:not([data-theme="weather"]) .weather-water-lens{display:none}
 
 #weather-kind-control[hidden],#weather-timeline-kind-control[hidden],#weather-timeline-controls[hidden]{display:none!important}.weather-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.weather-settings-panel .weather-control-grid>label{text-align:center}.weather-settings-panel .weather-control-grid .glass-input:not([type="range"]){text-align:center;text-align-last:center}.weather-settings-panel>.glass-checkbox-label{justify-content:center}@media(max-width:700px){.weather-control-grid{grid-template-columns:1fr}}
@@ -1282,7 +1291,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">3.0.6</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">3.0.7</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1326,6 +1335,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
+                                <!-- release-v3.0.7-start -->
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.7</h5><p class="text-xs text-gray-400 mt-1">2026.12.13 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.7-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>유리의 격자무늬를 없애고 광원에 따른 반사와 가장자리 색 번짐을 다듬었습니다.</li><li>구름과 안개, 빗줄기와 창문에 흐르는 물방울을 자연스럽게 바꿨습니다.</li><li>장시간 실행 시 부하를 줄이고 자정과 재연결 때 데이터를 갱신합니다.</li><li>개인 API 키 설정과 발급 안내를 추가하고 수성구 재난 문자 조회를 복구했습니다.</li></ul></div>
+<!-- release-v3.0.7-end -->
                                 <!-- release-v3.0.6-start -->
 <div><h5 class="font-bold text-blue-300 text-lg">v3.0.6</h5><p class="text-xs text-gray-400 mt-1">2026.12.12 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.6-4</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>홈 성능 창에 프레임 중앙값·p95·p99·자원 상태와 15초 측정 추가.</li><li>닫힌 화면·미사용 기능의 타이머·배경 연산을 멈추고 방송 예약 갱신 개선.</li><li>리퀴드 글래스 프리뷰·굴절·알림 틴트를 다듬고 체크박스 원형·테마 표시 개선.</li><li>업데이트 타이머·로더 정렬, 강제 시험 10분 기본값과 일정 pill 전환 정리.</li></ul></div>
 <!-- release-v3.0.6-end -->
@@ -2029,6 +2041,18 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <button id="save-profile-btn" class="glass-button flex-1 bg-blue-500/30 hover:bg-blue-500/50">저장 및 연동 새로고침</button>
                                 <button id="cancel-profile-btn" class="glass-button bg-white/6 flex-1" type="button">취소</button>
                             </div>
+                            <details class="glass-section p-4" id="api-key-settings">
+                                <summary>API 키 관리</summary>
+                                <p>개인 키는 이 브라우저에만 저장되며 설정 백업에 포함되지 않습니다. 빈칸은 기존 키를 유지합니다.</p>
+                                <div id="api-key-list"></div>
+                                <p><a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · 날씨 배경은 공개 API를 사용합니다.</p>
+                                <div class="api-key-title"><button type="button" id="api-keys-save" class="glass-button">API 키 저장</button><span id="api-save-status" role="status"></span></div>
+                            </details>
+                            <section class="glass-section p-4" id="safety-alert-settings">
+                                <h5 class="font-semibold">재난 문자 · 대구 수성구</h5>
+                                <p id="safety-alert-status" role="status">행정안전부 재난 문자 조회 대기 중</p>
+                                <div class="api-key-title"><button type="button" class="glass-button" id="safety-alert-refresh">지금 조회</button><a href="https://www.safetydata.go.kr/disaster-data/view?dataSn=228" target="_blank" rel="noopener noreferrer">행정안전부 제공</a></div>
+                            </section>
                         </div>
 
                         <div id="background-view" class="settings-view hidden space-y-4">
@@ -2101,13 +2125,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.6</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.7</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.6">3.0.6</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.6-4">Ko-Kr-Daeryun-hs-v.3.0.6-4</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.7">3.0.7</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.7-1">Ko-Kr-Daeryun-hs-v.3.0.7-1</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -4038,28 +4062,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         const BROADCAST_FONT_OPTIONS=[['font-family-notosanskr','Noto Sans KR'],['font-family-system','시스템 기본'],['font-family-pretendard','Pretendard'],['font-family-nanum','Nanum Gothic'],['font-family-gowun','Gowun Dodum'],['font-family-jua','Jua'],['font-family-blackhan','Black Han Sans']];
         const BROADCAST_SOUND_OPTIONS=[['default','기본 효과음 설정 사용'],['off','효과음 없음'],['siren','사이렌'],['bell','종소리'],['chime','차임'],['beep','알림음']];
         const DISASTER_API_KEY='O3S1R6705P0C4YIQ';
-        const DISASTER_API_URL='https://www.safetydata.go.kr/V2/api/DSSP-IF-00247';
-        const DISASTER_POLL_INTERVAL=5*60*1000;
-        const DISASTER_SEEN_STORAGE_KEY='dashboardSeenDisasterMessageIds';
-        let disasterPollId=null,disasterRequestInFlight=false;
-        function disasterDateKey(date=new Date()){return `${date.getFullYear()}${String(date.getMonth()+1).padStart(2,'0')}${String(date.getDate()).padStart(2,'0')}`}
-        function disasterTimestamp(value){
-            const raw=String(value||'').trim();if(!raw)return NaN;
-            let parsed=new Date(raw.replace(/\./g,'-').replace(' ','T')).getTime();
-            if(Number.isFinite(parsed))return parsed;
-            const parts=raw.match(/^(\d{4})\D?(\d{2})\D?(\d{2})(?:\D?(\d{2})(?:\D?(\d{2})(?:\D?(\d{2}))?)?)?/);
-            return parts?new Date(Number(parts[1]),Number(parts[2])-1,Number(parts[3]),Number(parts[4]||0),Number(parts[5]||0),Number(parts[6]||0)).getTime():NaN;
-        }
-        function disasterRowId(row){return String(row.SN||`${row.CRT_DT||''}|${row.RCPTN_RGN_NM||''}|${row.MSG_CN||''}`)}
-        function disasterApiRows(payload){
-            const body=payload?.body??payload?.data??payload?.items??[];
-            if(Array.isArray(body))return body;
-            if(body&&typeof body==='object')return Array.isArray(body.items)?body.items:Array.isArray(body.item)?body.item:[body];
-            return [];
-        }
         function disasterMessageFromRow(row){
             const level=String(row.EMRG_STEP_NM||'안전 안내'),type=String(row.DST_SE_NM||'재난 문자'),region=String(row.RCPTN_RGN_NM||'대구광역시 수성구'),body=String(row.MSG_CN||'').trim();
-            return {id:'disaster:'+disasterRowId(row),title:`${level} · ${type}`,text:`${region} · ${body}`,category:type,pillColor:/긴급|위급/.test(level)?'#b91c1c':'#1d4ed8',textColor:'#ffffff',fontClass:'font-family-notosanskr',displayMode:'minutes',displayMinutes:2,soundType:'bell'};
+            return {id:'disaster:'+window.ADKAlerts.rowId(row),title:`${level} · ${type}`,text:`${region} · ${body}`,category:type,pillColor:/긴급|위급/.test(level)?'#b91c1c':'#1d4ed8',textColor:'#ffffff',fontClass:'font-family-notosanskr',displayMode:'minutes',displayMinutes:2,soundType:'bell'};
         }
         function showDisasterMessage(message,isSimulation=false){
             const alert={...message,id:message.id||`disaster-test-${Date.now()}`,displayMode:'minutes',displayMinutes:2};
@@ -4067,59 +4072,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const status=document.getElementById('dev-disaster-status');
             if(status)status.textContent=isSimulation?'가상 재난 문자를 송출했습니다. (실제 API 결과에는 반영되지 않음)':`새 재난 문자 자동 송출 · ${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`;
         }
-        async function fetchDisasterAlerts(manual=false){
-            if(disasterRequestInFlight)return;
-            disasterRequestInFlight=true;
-            const status=document.getElementById('dev-disaster-status');
-            try{
-                const params=new URLSearchParams({serviceKey:DISASTER_API_KEY,returnType:'json',pageNo:'1',numOfRows:'100',crtDt:disasterDateKey(),rgnNm:'대구광역시 수성구'});
-                const controller=new AbortController(),timeoutId=window.setTimeout(()=>controller.abort(),15000);
-                let response;
-                try{response=await fetch(`${DISASTER_API_URL}?${params.toString()}`,{signal:controller.signal,cache:'no-store'})}finally{clearTimeout(timeoutId)}
-                if(!response.ok)throw new Error(`HTTP ${response.status}`);
-                const payload=await response.json(),header=payload?.header||{};
-                if(header.resultCode&&String(header.resultCode)!=='00')throw new Error(header.resultMsg||header.errorMsg||`API ${header.resultCode}`);
-                const rows=disasterApiRows(payload).filter(row=>row&&String(row.MSG_CN||'').trim()&&(!row.RCPTN_RGN_NM||/수성구|대구광역시\s*(?:전역|전체)/.test(String(row.RCPTN_RGN_NM))));
-                rows.sort((a,b)=>disasterTimestamp(b.CRT_DT)-disasterTimestamp(a.CRT_DT));
-                let seen=[];try{const stored=JSON.parse(localStorage.getItem(DISASTER_SEEN_STORAGE_KEY)||'null');if(Array.isArray(stored))seen=stored.map(String)}catch{}
-                const firstCheck=localStorage.getItem(DISASTER_SEEN_STORAGE_KEY)===null,seenSet=new Set(seen),unseen=rows.filter(row=>!seenSet.has(disasterRowId(row)));
-                let deliver=unseen;
-                if(firstCheck){
-                    const newest=unseen[0],created=newest?disasterTimestamp(newest.CRT_DT):NaN;
-                    deliver=newest&&(!Number.isFinite(created)||Date.now()-created<6*60*60*1000)?[newest]:[];
-                }
-                const fresh=deliver.slice().sort((a,b)=>disasterTimestamp(a.CRT_DT)-disasterTimestamp(b.CRT_DT));
-                const nextSeen=[...new Set([...seen,...rows.map(disasterRowId)])].slice(-500);
-                try{localStorage.setItem(DISASTER_SEEN_STORAGE_KEY,JSON.stringify(nextSeen))}catch{}
-                fresh.forEach((row,index)=>queueBroadcastMessage(disasterMessageFromRow(row),index===0,'bell'));
-                if(status){
-                    const checked=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
-                    status.textContent=fresh.length?`새 재난 문자 ${fresh.length}건을 자동 표시했습니다. · ${checked} 확인`:`수성구 새 재난 문자 없음 · ${checked} 확인`;
-                }
-                return {count:rows.length,newCount:fresh.length};
-            }catch(error){
-                console.warn('긴급 재난 문자 조회 실패:',error);
-                if(status)status.textContent=`재난 문자 API 조회 실패 · ${error.name==='AbortError'?'응답 시간 초과':'브라우저 CORS·네트워크·API 설정 확인 필요'}`;
-                if(manual)throw error;
-                return {count:0,newCount:0,error};
-            }finally{disasterRequestInFlight=false}
-        }
         function initDisasterAlerts(){
-            if(disasterPollId!==null)clearInterval(disasterPollId);
-            const testButton=document.getElementById('dev-show-disaster'),fetchButton=document.getElementById('dev-fetch-disaster');
-            testButton?.addEventListener('click',()=>{
+            window.ADKAlerts.start(DISASTER_API_KEY,(row,urgent)=>queueBroadcastMessage(disasterMessageFromRow(row),urgent,'bell'));
+            document.getElementById('dev-show-disaster')?.addEventListener('click',()=>{
                 const text=document.getElementById('dev-disaster-message')?.value.trim();
                 if(!text){document.getElementById('dev-disaster-status').textContent='가상 재난 문자 내용을 입력하세요.';return}
                 showDisasterMessage({title:'훈련 재난 문자',text,category:'훈련',pillColor:'#b91c1c',textColor:'#ffffff'},true);
             });
-            fetchButton?.addEventListener('click',async()=>{
-                if(fetchButton.disabled)return;fetchButton.disabled=true;
-                try{const result=await fetchDisasterAlerts(true);if(result&&!result.newCount&&result.count===0){const statusEl=document.getElementById('dev-disaster-status');if(statusEl)statusEl.textContent='현재 조회 결과에 수성구 대상 문자가 없습니다.'}}
-                catch(error){/* 상태 문구는 조회 함수에서 표시 */}
-                finally{fetchButton.disabled=false}
-            });
-            fetchDisasterAlerts();
-            disasterPollId=window.setInterval(()=>fetchDisasterAlerts(),DISASTER_POLL_INTERVAL);
         }
         function broadcastSoundOptions(selected){return BROADCAST_SOUND_OPTIONS.map(x=>'<option value='+x[0]+' '+(x[0]===selected?'selected':'')+'>'+x[1]+'</option>').join('')}
         function normalizeBroadcastSoundType(value){return BROADCAST_SOUND_OPTIONS.some(x=>x[0]===value)?value:'default'}
@@ -4570,14 +4529,19 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             previous?.controller.abort();
             const entry={controller:new AbortController(),promise:null};
             regionDataRequests.set(containerId,entry);
-            entry.promise=withRegionLoading(containerId,message,()=>request(entry.controller.signal)).finally(()=>{
+            const deadline=typeof AbortSignal!=='undefined'&&AbortSignal.timeout&&AbortSignal.any
+                ?AbortSignal.any([entry.controller.signal,AbortSignal.timeout(20000)]):entry.controller.signal;
+            entry.promise=withRegionLoading(containerId,message,()=>request(deadline)).finally(()=>{
                 if(regionDataRequests.get(containerId)===entry)regionDataRequests.delete(containerId);
             });
             return entry.promise;
         }
         function setupOnlineDataRefresh() {
             let wasOffline=navigator.onLine===false;
-            window.addEventListener('offline',()=>{wasOffline=true;});
+            window.addEventListener('offline',()=>{
+                wasOffline=true;
+                for(const entry of regionDataRequests.values())entry.controller.abort();
+            });
             window.addEventListener('online',()=>{
                 if(!wasOffline||navigator.onLine===false)return;
                 wasOffline=false;
@@ -4586,19 +4550,47 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 return Promise.allSettled(requests);
             });
         }
+        function maintainDashboardData(){
+            const hour=3600000;
+            const dayStamp=ms=>Math.floor((ms+9*hour)/86400000);
+            let checked=Date.now(),timer=null,stopped=false;
+            function schedule(){
+                clearTimeout(timer);timer=null;
+                if(stopped||document.hidden||navigator.onLine===false)return;
+                const now=Date.now(),dayChanged=dayStamp(now)!==dayStamp(checked);
+                if(dayChanged||now<checked||now-checked>=hour){
+                    checked=now;
+                    Promise.allSettled([fetchTodayMeal({force:dayChanged}),fetchApiSchedules({force:dayChanged}),fetchManchon3DongWeather({force:false})]);
+                }
+                const midnight=(dayStamp(now)+1)*86400000-9*hour;
+                timer=setTimeout(schedule,Math.max(1,Math.min(checked+hour,midnight)-now));
+            }
+            window.addEventListener('standby-network-restored',()=>{
+                if(stopped)return;
+                checked=Date.now();
+                fetchApiSchedules({force:true});
+                schedule();
+            });
+            window.addEventListener('offline',schedule);
+            window.addEventListener('pageshow',schedule);
+            document.addEventListener('visibilitychange',schedule);
+            window.addEventListener('standby-runtime-stop',()=>{stopped=true;clearTimeout(timer);},{once:true});
+            schedule();
+        }
         function showInitialLoading() { document.getElementById('initial-loading-overlay')?.classList.remove('hidden'); }
         function hideInitialLoading() { document.getElementById('initial-loading-overlay')?.classList.add('hidden'); }
         // ==== 날씨/급식/일정/시계 로직 (기존과 동일) ====
         async function fetchManchon3DongWeatherRequest(signal) {
             if (!weatherCard) return;
             if (developerWeatherOverride) { renderDeveloperWeatherOverride(); return; }
-            if (!OPENWEATHER_API_KEY) {
+            const weatherKey=window.ADKApiKeys?.get('weather',OPENWEATHER_API_KEY)??OPENWEATHER_API_KEY;
+            if (!weatherKey) {
                 weatherCard.innerHTML = `<div class="text-sm text-gray-300">OpenWeatherMap API 키가 설정되어 있지 않습니다.</div>`;
                 return;
             }
             try {
                 const q = encodeURIComponent('만촌3동,대구,KR');
-                const geoRes = await fetch(`https://api.openweathermap.org/geo/1.0/direct?q=${q}&limit=1&appid=${OPENWEATHER_API_KEY}`,{signal,cache:'no-store'});
+                const geoRes = await fetch(`https://api.openweathermap.org/geo/1.0/direct?q=${q}&limit=1&appid=${encodeURIComponent(weatherKey)}`,{signal,cache:'no-store'});
                 const geoJson = await geoRes.json();signal?.throwIfAborted();
                 if (!geoRes.ok||!Array.isArray(geoJson)||geoJson.length===0) {
                     window.ADKServiceStatus?.report('weather',false,{channel:'card'});
@@ -4606,7 +4598,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     return;
                 }
                 const { lat, lon, name } = geoJson[0];
-                const weatherRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&lang=kr&appid=${OPENWEATHER_API_KEY}`,{signal,cache:'no-store'});
+                const weatherRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&lang=kr&appid=${encodeURIComponent(weatherKey)}`,{signal,cache:'no-store'});
                 const weather = await weatherRes.json();signal?.throwIfAborted();
                 if(!weatherRes.ok||!Number.isFinite(weather?.main?.temp))throw Error('Invalid weather response');
                 if (weather.cod && weather.cod !== 200) {
@@ -4617,7 +4609,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 window.ADKServiceStatus?.report('weather',true,{channel:'card'});
                 renderWeather(weather);
             } catch (err) {
-                if(signal?.aborted)return;
+                if(signal?.aborted&&signal.reason?.name!=='TimeoutError')return;
                 window.ADKServiceStatus?.report('weather',false,{channel:'card'});
                 weatherCard.innerHTML = `<div class="text-sm text-gray-300">날씨 정보를 불러오는 중 오류가 발생했습니다.</div>`;
             }
@@ -4782,10 +4774,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
             let apiUrl = `https://open.neis.go.kr/hub/mealServiceDietInfo?Type=json&pIndex=1&pSize=10&ATPT_OFCDC_SC_CODE=${regionCode}&SD_SCHUL_CODE=${schoolCode}&MLSV_YMD=${dateStr}`;
             
-            if (NEIS_API_KEY && NEIS_API_KEY !== '(9415686e1ade498d8755f0d28aa7489e)') {
-                apiUrl += `&KEY=${NEIS_API_KEY}`;
-            }
-
+            const key=window.ADKApiKeys?.get('neis',NEIS_API_KEY)??NEIS_API_KEY;
+            if(key)apiUrl+=`&KEY=${encodeURIComponent(key)}`;
             try {
                 const res = await fetch(apiUrl,{signal,cache:'no-store'});
                 const data = await res.json();signal?.throwIfAborted();
@@ -4804,7 +4794,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     else renderMealData({items:[],calories:''});
                 } else renderMealData({items:[],calories:''});
             } catch (err) {
-                if(signal?.aborted)return;
+                if(signal?.aborted&&signal.reason?.name!=='TimeoutError')return;
                 window.ADKServiceStatus?.report('neis',false,{channel:'meal'});
                 console.error('급식 정보 조회 실패:', err);
                 renderMealMessage('급식 정보를 불러오지 못했습니다.');
@@ -4821,9 +4811,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const regionCode=localStorage.getItem('dashboardRegionCode')||'D10',schoolCode=localStorage.getItem('dashboardSchoolCode')||'7240085';
             const now=getDeveloperNow(),year=now.getFullYear(),fromYMD=String(year)+String(now.getMonth()+1).padStart(2,'0')+'01',toYMD=String(year+1)+'1231';
             const params=new URLSearchParams({Type:'json',pSize:'1000',ATPT_OFCDC_SC_CODE:regionCode,SD_SCHUL_CODE:schoolCode,AA_FROM_YMD:fromYMD,AA_TO_YMD:toYMD});
-            if (NEIS_API_KEY && NEIS_API_KEY !== '(9415686e1ade498d8755f0d28aa7489e)') {
-                params.set('KEY',NEIS_API_KEY);
-            }
+            const key=window.ADKApiKeys?.get('neis',NEIS_API_KEY)??NEIS_API_KEY;
+            if(key)params.set('KEY',key);
             try {
                 const events=new Map();let previousPage='';
                 for(let page=1;;page++){
@@ -4859,7 +4848,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 if(signal?.aborted||developerScheduleOverride)return;
                 apiSchedules=nextSchedules;window.ADKServiceStatus?.report('neis',true,{channel:'schedule'});
             }catch(error){
-                if(signal?.aborted)return;
+                if(signal?.aborted&&signal.reason?.name!=='TimeoutError')return;
                 window.ADKServiceStatus?.report('neis',false,{channel:'schedule'});
                 console.error('학사일정 API 호출 실패:',error);
             }
@@ -5200,7 +5189,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             clearDeveloperUpdateSimulation();
             document.getElementById('dev-timezone').value='Asia/Seoul';
             document.getElementById('dev-update-status').textContent='테스트 알림을 초기화했습니다.';
-            document.getElementById('dev-disaster-status').textContent='대구광역시 수성구 재난 문자를 5분마다 조회합니다.';
+            const safetyStatus=document.getElementById('safety-alert-status')?.textContent;
+            if(safetyStatus)document.getElementById('dev-disaster-status').textContent=safetyStatus;
             document.getElementById('dev-clock-status').textContent='시뮬레이션 시각을 해제했습니다.';
             document.getElementById('dev-weather-status').textContent='실제 날씨 API 응답을 다시 사용합니다.';
             document.getElementById('dev-meal-status').textContent='실제 급식 API 응답을 다시 사용합니다.';
@@ -6502,7 +6492,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             results.replaceChildren();
             const loading = document.createElement('div'); loading.className='p-3 text-sm text-center'; loading.textContent='학교를 검색하는 중…'; results.appendChild(loading); results.classList.remove('hidden');
             try {
-                const url = `https://open.neis.go.kr/hub/schoolInfo?KEY=${encodeURIComponent(NEIS_API_KEY)}&Type=json&pIndex=1&pSize=50&SCHUL_NM=${encodeURIComponent(keyword)}`;
+                const key=window.ADKApiKeys?.get('neis',NEIS_API_KEY)??NEIS_API_KEY;
+                const url = `https://open.neis.go.kr/hub/schoolInfo?KEY=${encodeURIComponent(key)}&Type=json&pIndex=1&pSize=50&SCHUL_NM=${encodeURIComponent(keyword)}`;
                 const response = await fetch(url);
                 if (!response.ok) throw new Error('school search failed');
                 const data = await response.json();
@@ -6752,6 +6743,15 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         function initApp() {
             setupSchedulePillMotion();
             setupOnlineDataRefresh();
+            window.addEventListener('adk-api-keys-changed',event=>{
+                if(navigator.onLine===false)return;
+                const changed=event.detail,requests=[];
+                if(changed.includes('neis'))requests.push(fetchTodayMeal(),fetchApiSchedules());
+                if(changed.includes('weather'))requests.push(fetchManchon3DongWeather());
+                if(changed.includes('air'))requests.push(window.ADKAirQuality?.refresh({force:true}));
+                if(changed.includes('bus'))requests.push(window.ADKTransit?.refresh({force:true}));
+                return Promise.allSettled(requests);
+            });
             initBroadcastFeature();
             initDisasterAlerts();
             updateTime();
@@ -6775,10 +6775,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             updateMusicBarUI();
             if (!isSimpleDesignMode()) renderPlaylistUI();
 
-            const ONE_HOUR = 60 * 60 * 1000;
-            setInterval(()=>fetchManchon3DongWeather({force:false}), ONE_HOUR); // 날씨 1시간
-            setInterval(()=>fetchTodayMeal({force:false}), ONE_HOUR); // 급식 1시간
-            setInterval(fetchApiSchedules, ONE_HOUR); // 학사 일정 1시간
+            maintainDashboardData();
 
             const togglePastSchedulesBtn = document.getElementById('toggle-past-schedules-btn');
             if (togglePastSchedulesBtn) {
@@ -7224,6 +7221,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         const duplicate=appNotifications.find(item=>item.type===type&&item.title===title&&item.message===message);
         if(duplicate){if(options.previewDurationMs){duplicate.previewDurationMs=options.previewDurationMs;if(!notificationListIsOpen())showNotificationPill(duplicate);}return duplicate;}
         const notification={id:'notif-'+Date.now()+'-'+Math.random().toString(36).slice(2,11),type,title:String(title),message:String(message),githubUrl,settingsView,read:notificationListIsOpen(),updateRelease:options.updateRelease||null,previewDurationMs:options.previewDurationMs||3000};
+        if(appNotifications.length>=100){
+            const oldestRead=appNotifications.findIndex(item=>item.read&&item.id!==notificationPillId);
+            const oldestOther=oldestRead<0?appNotifications.findIndex(item=>item.id!==notificationPillId):oldestRead;
+            const [expired]=appNotifications.splice(Math.max(0,oldestOther),1);
+            if(expired.developerTest&&typeof developerNotificationIds!=='undefined')developerNotificationIds.delete(expired.id);
+        }
         appNotifications.push(notification);
         updateNotificationUI();if(!notificationListIsOpen())showNotificationPill(notification);
         return notification;
@@ -7538,14 +7541,36 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
   let snowAtlas=null,snowAtlasKey='';
   let infoCardSurfacesDirty=true,lastInfoCardScan=0,surfaceIndexDirty=true,lastSurfaceLayout='';
   const surfacesByKey=new Map(),surfaceBuckets=new Map(),surfaceBucketWidth=128;
-  let weatherWorkScale=1,averageFrameCost=0,lastBudgetUpdate=0,starsPainted=false,cloudsPainted=false;
+  let weatherWorkScale=1,averageFrameCost=0,lastBudgetUpdate=0;
+  const rainBudget={scale:1,elapsed:0,frames:0,slow:0,healthy:0};
+  function trackRainLoad(elapsed,enabled){
+    if(!enabled||elapsed<=0||elapsed>500){
+      rainBudget.frames=rainBudget.elapsed=rainBudget.healthy=rainBudget.slow=0;
+      if(!enabled)rainBudget.scale=1;
+      return;
+    }
+    rainBudget.elapsed+=elapsed;rainBudget.frames++;
+    if(rainBudget.elapsed<1000)return;
+    const mean=rainBudget.elapsed/rainBudget.frames;
+    rainBudget.frames=rainBudget.elapsed=0;
+    rainBudget.slow=mean>21?rainBudget.slow+1:0;
+    rainBudget.healthy=mean<18?rainBudget.healthy+1:0;
+    if(rainBudget.slow>=3){
+      rainBudget.scale=Math.max(.55,rainBudget.scale-.225);
+      rainBudget.slow=0;
+    }else if(rainBudget.healthy>=15){
+      rainBudget.scale=Math.min(1,rainBudget.scale+.225);
+      rainBudget.healthy=0;
+    }
+  }
   let lastCelestialSignature='';
   const weatherLimits={beads:260,splashes:150,patches:180,clumps:36,lenses:36};
   function updateWeatherLimits() {
     weatherLimits.beads=Math.round(260*weatherWorkScale);
     weatherLimits.splashes=Math.round(150*weatherWorkScale);
     weatherLimits.patches=Math.round(180*weatherWorkScale);
-    weatherLimits.clumps=36;weatherLimits.lenses=Math.round(36*weatherWorkScale);
+    weatherLimits.clumps=36;
+    weatherLimits.lenses=Math.min(Math.round(36*weatherWorkScale),Math.max(4,Math.round(width*height/76800*rainBudget.scale)));
   }
   window.addEventListener('info-cards-updated',()=>{infoCardSurfacesDirty=true;});
   // Morphology references: WMO International Cloud Atlas, definitions of Cu/Ci/Ac/St/Ns/Cb.
@@ -7573,7 +7598,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
   let nextFrameAt = 0, previousFrameCost = 0, weatherFrameRunning = false, weatherFrameRequestId = null, weatherFrameTimerId = 0, weatherFrameGeneration = 0, weatherFrameWatchdogId = 0, weatherFrameStartedAt = 0, weatherFetchIntervalId = 0;
   let grassGeometryCache={key:'',paths:null},grassDpr=1;
   const sceneryTransitionDuration=2600;
-  const skyAppearance={current:null,lastAt:0,lastUpdate:0},cloudCoverageAppearance={current:null,lastAt:0};
+  const skyAppearance={current:null,lastAt:0,lastUpdate:0,fogHorizon:null,fogExposure:1,fogColor:null},cloudCoverageAppearance={current:null,lastAt:0};
   const cloudColorTransitionDuration=3200;
   let mountainGeometryCache=null,mountainCurrentColors=null,mountainPaintKey='';
   let frameVisualContext=null, safeInsetsCache={left:0,right:0,top:0,bottom:0}, nextSafeInsetsRefresh=0, weatherLensCount=0;
@@ -7806,6 +7831,14 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   }
+  function releaseLayer(canvas) {
+    if(canvas.width)canvas.width=0;
+    if(canvas.height)canvas.height=0;
+  }
+  function beginLayer(canvas,ctx,ratio) {
+    if(!canvas.width||!canvas.height)setCanvasSize(canvas,ctx,ratio);
+    else ctx.clearRect(0,0,width,height);
+  }
   function cloudProjection(cloud) {
     const profile=cloudLayerProfiles[cloud.level], horizon=height*.42;
     const elevation=clamp((horizon-cloud.baseY)/horizon,0,1)*Math.PI*.46;
@@ -7869,40 +7902,36 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         for(const [x,y] of [[fiber.x1,fiber.y1],[fiber.cx1,fiber.cy1],[fiber.cx2,fiber.cy2],[fiber.x2,fiber.y2]])
           puffs.push({x,y,rx:sx*.06,ry:Math.max(2,sy*.09),depth:.3});
       }
-    } else if(type==='cirrocumulus') {
-      // Small, nearly unshaded grains/ripples, distinct from larger Ac cloudlets.
-      const rows=lowPower?3:4,columns=lowPower?8:12;
-      for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
-        if(random()<.1)continue;
-        const x=-.98+col/(columns-1)*1.96+row*.024+(random()-.5)*.035;
-        const y=(row-(rows-1)/2)*.27+Math.sin(x*3+cloud.seed)*.08;
-        add(x,y,.038+random()*.024,.07+random()*.05,.65+random()*.12);
-      }
-    } else if(type==='altocumulus') {
-      // Broken, loosely aligned cloudlets, smaller than the low-level convective mounds.
-      const rows=lowPower?2:3,columns=lowPower?6:9;
-      for(let row=0;row<rows;row++)for(let col=0;col<columns;col++) {
-        if(random()<.15)continue;
-        const x=(col/(columns-1)-.5)*1.85+(random()-.5)*.13+row*.055;
-        const y=(row-(rows-1)*.5)*.42+Math.sin(x*3+cloud.seed)*.1+(random()-.5)*.1;
-        const rx=.07+random()*.075,ry=.12+random()*.16;
-        add(x,y,rx,ry,.7+random()*.25);
-        for(let k=0;k<(lowPower?2:5);k++) {
-          const angle=Math.PI*(.95+random()*1.1),size=.32+random()*.28;
-          add(x+Math.cos(angle)*rx*.8,y+Math.sin(angle)*ry*.7,rx*size,ry*(size+.05),.58+random()*.22);
+    } else if(type==='cirrocumulus'||type==='altocumulus'||type==='stratocumulus') {
+      const high=type==='cirrocumulus',low=type==='stratocumulus';
+      const count=high?(lowPower?23:44):low?(lowPower?9:15):(lowPower?12:24);
+      const banks=(high?4:3)+Math.floor(random()*2),phase=random()*Math.PI*2,tilt=(random()-.5)*(low?.27:.64);
+      const wobble=low?.12:.24;
+      for(let bank=0;bank<banks;bank++){
+        const centre=((bank+.5+(.42*random()-.21))/banks-.5)*1.94;
+        const span=(.94+random()*.46)/banks,offset=(random()-.5)*.32;
+        const breadth=(low?.22:.44)*(.7+.58*random())*(1-.39*centre*centre);
+        const rotation=random()*Math.PI*2;
+        for(let i=bank;i<count;i+=banks){
+          const distance=Math.sqrt((i+random())/count),angle=rotation+Math.floor(i/banks)*2.4+(random()-.5)*.86;
+          const x=centre+span*distance*Math.cos(angle);
+          const y=offset+tilt*x+wobble*Math.sin(x*3.7+phase)+breadth*distance*Math.sin(angle);
+          const taper=(1-.39*Math.min(1,x*x))*(1-.24*distance*distance);
+          const rx=(high?.042+random()*.053:low?.19+random()*.14:.097+random()*.098)*taper;
+          const ry=(high?.09+random()*.09:low?.23+random()*.21:.15+random()*.21)*taper;
+          add(x,y,rx,ry,(high?.63:low?.85:.75)+random()*.17-(1-taper)*.32);
+          if(high)continue;
+          if(low){
+            add(x-rx*.35,y-ry*.36,rx*.6,ry*.6,.72+random()*.13);
+            add(x+rx*.25,y+ry*.08,rx*.58,ry*.56,.98+reliefRandom()*.1,cloudReliefAmount);
+          }else{
+            for(let k=0;k<(lowPower?2:5);k++){
+              const a=Math.PI*(.95+random()*1.1),size=.32+random()*.28;
+              add(x+Math.cos(a)*rx*.8,y+Math.sin(a)*ry*.7,rx*size,ry*(size+.05),.58+random()*.22);
+            }
+            add(x+rx*.08,y+ry*.12,rx*.55,ry*.6,.98+reliefRandom()*.12,cloudReliefAmount);
+          }
         }
-        add(x+rx*.08,y+ry*.12,rx*.55,ry*.6,.98+reliefRandom()*.12,cloudReliefAmount);
-      }
-    } else if(type==='stratocumulus') {
-      // Connected, broad rolls with irregular gaps and a subdued, level base.
-      const columns=lowPower?5:8,rows=2;
-      for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
-        if(random()<.13)continue;
-        const x=-.94+col/(columns-1)*1.88+row*.08+(random()-.5)*.07;
-        const y=(row-.5)*.34+Math.sin(x*2.8+cloud.seed)*.07;
-        const rx=.14+random()*.09,ry=.18+random()*.12;add(x,y,rx,ry,.82+random()*.16);
-        add(x-rx*.35,y-ry*.36,rx*.6,ry*.6,.72+random()*.13);
-        add(x+rx*.25,y+ry*.08,rx*.58,ry*.56,.98+reliefRandom()*.1,cloudReliefAmount);
       }
     } else if(sheet) {
       // A continuous, gently uneven veil; rain clouds retain ragged fragments below it.
@@ -8321,12 +8350,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     dpr=nextDpr;
     grassDpr=Math.min(dpr,Math.sqrt(1500000/Math.max(1,width*height)));
     clearGrassTransition();grassTransition.painted=false;mountainPaintKey='';
-    [[starCanvas, starCtx],[celestialCanvas, celestialCtx],[cloudCanvas, cloudCtx],[mountainCanvas, mountainCtx],[grassCanvas, grassCtx],[effectCanvas, effectCtx],[pillCanvas, pillCtx]].forEach(([c, ctx]) => {
-      setCanvasSize(c,ctx,c===grassCanvas?grassDpr:dpr);
-    });
+    for(const canvas of [starCanvas,cloudCanvas,effectCanvas,pillCanvas])releaseLayer(canvas);
+    setCanvasSize(celestialCanvas,celestialCtx);
+    setCanvasSize(mountainCanvas,mountainCtx);
+    setCanvasSize(grassCanvas,grassCtx,grassDpr);
     document.querySelectorAll('.weather-water-lens').forEach(el=>el.remove()); weatherLensCount=0; nextSafeInsetsRefresh=0;
     lastBackdropAt=0;lastAtmosphereAt=0;lastCelestialAt=0;backdropSignature='';atmosphereSignature='';
-    starsPainted=false;cloudsPainted=false;infoCardSurfacesDirty=true;surfaceIndexDirty=true;lastCelestialSignature='';
+    infoCardSurfacesDirty=true;surfaceIndexDirty=true;lastCelestialSignature='';
     buildClouds();
     if(previousWidth>0&&previousHeight>0&&previousClouds.length){
       clouds.forEach((cloud,index)=>{const previous=previousClouds[index];if(!previous)return;cloud.size=previous.size;cloud.seed=previous.seed;const band=cloudBandRanges[cloud.level],previousBand=cloudBandRanges[previous.level],ratio=clamp((previous.baseY/previousHeight-previousBand[0])/(previousBand[1]-previousBand[0]),0,1);cloud.baseY=height*(band[0]+ratio*(band[1]-band[0]));cloud.y=cloud.baseY;cloud.x=previous.x/previousWidth*width;cloud.opacity=previous.opacity;cloud.targetOpacity=previous.targetOpacity;cloudProjection(cloud)});
@@ -8460,20 +8490,33 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     const sunPoint=window.ADKAstronomy.project(sun,width,height),moonPoint=window.ADKAstronomy.project(moon,width,height);
     const smooth=(a,b,value)=>{const t=clamp((value-a)/(b-a),0,1);return t*t*(3-2*t);};
     const now=performance.now(),altitude=sun.altitude,moonDaylight=smoothMoonDaylight(altitude,now),sunUp=sun.apparentAltitude>-.35;
-    if(sunUp&&(now-sunDiscCheckAt>=750||(Math.abs(sunPoint.x-sunDiscCheckX)>4&&now-sunDiscCheckAt>=250))){
+    if(sunUp&&(!sunDiscCheckAt||now-sunDiscCheckAt>=750||(Math.abs(sunPoint.x-sunDiscCheckX)>4&&now-sunDiscCheckAt>=250))){
       sunVisibleArea=visibleDiscArea(sunPoint.x,sunPoint.y,clamp(Math.min(width,height)*.0115,6,12));sunDiscCheckX=sunPoint.x;sunDiscCheckAt=now;
-    }else if(!sunUp)sunVisibleArea=0;
+    }else if(!sunUp){sunVisibleArea=0;sunDiscCheckAt=0;}
     // The disc paints and the glass share the same source colours. Sample the
     // already-interpolated visible sky mathematically; never read back a canvas.
     const sunDiscColor=[255,255,255],moonDiscColor='#f5f6f8';
-    const rgb=hex=>[1,3,5].map(offset=>parseInt(hex.slice(offset,offset+2),16));
-    const glassMoon=!sunUp&&moon.apparentAltitude>-.3&&moon.illumination>.00001;
-    const glassEnvironment={sky:rgb(moonShadowColor(width*.5,height*.27)),brightness:skyAppearance.current?.[13]??.85,weather:weatherVisualState().kind};
-    const glassPoint=sunUp?sunPoint:glassMoon?moonPoint:{x:width*.25,y:height*.06},skyColor=rgb(moonShadowColor(glassPoint.x,glassPoint.y));
-    const discColor=glassMoon?rgb(moonDiscColor):sunDiscColor,direct=sunUp?.52+.26*clamp(sunVisibleArea,0,1):glassMoon?.56:.48;
-    const reflection=window.ADKLiquidGlassCore?.reflectionColor(skyColor,discColor,direct)||discColor;
-    const glassLight=sunUp?{kind:'sun',...glassPoint,strength:.2+.8*sunVisibleArea}:glassMoon?{kind:'moon',...glassPoint,strength:.12+.24*moon.illumination}:{kind:'ambient',...glassPoint,strength:.08};
-    window.ADKLiquidGlass?.setLight?.({...glassLight,color:reflection,skyColor,environment:glassEnvironment});
+    const glass=window.ADKLiquidGlass;
+    if(glass?.setLight&&glass.acceptsLight?.()!==false){
+      const rgb=hex=>[1,3,5].map(offset=>parseInt(hex.slice(offset,offset+2),16));
+      const sunlight=smooth(-.35,.25,sun.apparentAltitude)*sunVisibleArea;
+      let moonlight=0;
+      if(moon.apparentAltitude>-.3&&moon.illumination>0&&moonDaylight<1&&sunlight<.38){
+        if(!moonAppearance.checkedAt||now-moonAppearance.checkedAt>=750||Math.abs(moonPoint.x-moonAppearance.x)>4||Math.abs(moonPoint.y-moonAppearance.y)>4){
+          moonAppearance.visible=visibleDiscArea(moonPoint.x,moonPoint.y,clamp(Math.min(width,height)*.0095,6,11));
+          moonAppearance.checkedAt=now;moonAppearance.x=moonPoint.x;moonAppearance.y=moonPoint.y;
+        }
+        moonlight=.38*moon.illumination*moonAppearance.visible*(1-moonDaylight)*smooth(-.3,.25,moon.apparentAltitude);
+      }
+      const strength=Math.max(sunlight,moonlight),kind=strength<.025?'ambient':sunlight>=moonlight?'sun':'moon';
+      const point=kind==='sun'?sunPoint:kind==='moon'?moonPoint:{x:width*.5,y:height*.27};
+      const skyColor=rgb(moonShadowColor(point.x,point.y));
+      const environment={sky:rgb(moonShadowColor(width*.5,height*.27)),brightness:skyAppearance.current?.[13]??.85,weather:weatherVisualState().kind};
+      const discColor=kind==='moon'?rgb(moonDiscColor):sunDiscColor;
+      const direct=kind==='sun'?.52+.26*sunlight:kind==='moon'?.35+.55*moonlight:.16;
+      const color=window.ADKLiquidGlassCore?.reflectionColor(skyColor,discColor,direct)||discColor;
+      glass.setLight({kind,...point,strength,depth:Math.max(96,Math.min(width,height)*.38),color,skyColor,environment});
+    }
     const signature=Math.floor(sample.date.getTime()/1000)+':'+state.lat+':'+state.lon+':'+moonDaylight.toFixed(3)+':'+lastSkyValue;
     if(signature===lastCelestialSignature)return;lastCelestialSignature=signature;
     celestialCtx.clearRect(0,0,width,height);
@@ -8564,7 +8607,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     const manualTimeExposure=phase==='night'?.82:phase==='bluehour'?.9:phase==='dawn'?.94:phase==='sunrise'||phase==='sunset'?.98:1;
     const sunExposure=timelineMode?1:manualTimeExposure;
     const precipitationShade=rainy?weather.amount/100*.10:0;
-    const sunAreaBrightness=.84+.16*sunVisibleArea;let darken=clamp(palette[3]*(1-precipitationShade)*sunExposure*sunAreaBrightness,.2,1);
+    const exposure=palette[3]*(1-precipitationShade)*sunExposure;
+    const fogExposure=clamp(exposure*.94,.2,1);
+    if(skyAppearance.fogHorizon!==palette[2]||Math.abs(fogExposure-skyAppearance.fogExposure)>.001){
+      skyAppearance.fogHorizon=palette[2];skyAppearance.fogExposure=fogExposure;
+      skyAppearance.fogColor=[1,3,5].map(i=>parseInt(palette[2].slice(i,i+2),16)*fogExposure);
+    }
+    const sunAreaBrightness=.84+.16*sunVisibleArea;let darken=clamp(exposure*sunAreaBrightness,.2,1);
     const solarX='50%';
     let glowRgb=timelineMode?[1,3,5].map(i=>parseInt(skyColors[1].slice(i,i+2),16)).join(','):snowy?'205,232,255':rainy?'194,211,225':phase==='sunset'?'255,151,80':phase==='sunrise'?'255,217,163':phase==='dawn'?'234,172,177':phase==='bluehour'?'89,157,227':phase==='night'?'94,145,224':'255,244,220';
     const phaseGlow=timelineMode ? .12 : phase==='sunset' ? .37 : phase==='sunrise' ? .31 : phase==='dawn' ? .2 : phase==='bluehour' ? .13 : phase==='night' ? (snowy ? .13 : .055) : .12;
@@ -9215,7 +9264,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       fog:window.ADKWeatherAtmosphere?.snapshot()||null,windowRain:window.ADKWindowRain?.snapshot()||null,
       grassBackground:!!grassPaintWorker,grassBusy:grassWorkerBusy,grassFallback:grassWorkerDisabled,
       cloudBackground:!!cloudTextureWorker,cloudBusy:!!cloudTexturePending,cloudFallback:cloudTextureWorkerDisabled,
-      workScale:+weatherWorkScale.toFixed(2),canvasPixels:effectCanvas.width*effectCanvas.height,
+      workScale:+weatherWorkScale.toFixed(2),rainWorkScale:rainBudget.scale,canvasPixels:effectCanvas.width*effectCanvas.height,
       fps:force?0:Math.round(weatherDiagnosticsFrames*1000/elapsed),costMs:+previousFrameCost.toFixed(2)};
     const text=JSON.stringify(snapshot,null,2);
     if(weatherDiagnosticsCard)weatherDiagnosticsCard.textContent=text;
@@ -9264,10 +9313,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       windGain:data?clamp(1+Math.max(0,(data.gust??windSpeed)-windSpeed)/100,1,1.8):1};
     precipitationProfileCache={data,key,value}; return value;
   }
-  function spawnRain(count,profile) {
+  function spawnRain(count,profile,windX) {
     while(rain.length<count) {
       const depth=rand(.18,1), scale=.42+depth*.8;
-      rain.push({x:Math.random()*width,y:Math.random()*height,vx:0,vy:profile.rainSpeed*scale,depth,
+      rain.push({x:Math.random()*width,y:Math.random()*height,vx:windX*rand(.72,1),vy:profile.rainSpeed*scale,depth,
         len:rand(5,10)*scale,terminal:rand(.85,1.15)*scale,streakX:0,streakY:0,highlightY:0});
     }
     if(rain.length>count)rain.length=count;
@@ -9296,15 +9345,44 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     return {x:0,y:-1};
   }
   const maxWaterLenses=36;
+  const beadGradients=new Map();
+  let beadLight=null,beadPath=null,beadShadow=null;
+  function prepareBeadLighting(){
+    const light=window.ADKLiquidGlass?.paneLight?.()||null;
+    if(beadLight!==light){beadLight=light;beadGradients.clear();}
+    if(beadPath)return;
+    beadShadow=new Path2D();
+    beadShadow.ellipse(0,.62,1.12,.24,0,0,Math.PI*2);
+    beadPath=new Path2D();
+    beadPath.moveTo(-1,0);
+    beadPath.bezierCurveTo(-.92,-.9,-.25,-1,0,-.96);
+    beadPath.bezierCurveTo(.42,-.92,.94,-.55,1,0);
+    beadPath.quadraticCurveTo(.92,.58,.58,.58);
+    beadPath.lineTo(-.58,.58);
+    beadPath.quadraticCurveTo(-.92,.58,-1,0);
+    beadPath.closePath();
+  }
+  function beadGradient(context,rotation){
+    const sector=Math.round(rotation*12/Math.PI);
+    if(beadGradients.has(sector))return beadGradients.get(sector);
+    const angle=sector*Math.PI/12,cosine=Math.cos(angle),sine=Math.sin(angle);
+    const dx=(beadLight?.offsetX??-14)/50,dy=(beadLight?.offsetY??-15)/50;
+    const gradient=context.createRadialGradient(dx*cosine+dy*sine,dy*cosine-dx*sine,.035,0,0,1.16);
+    const color=beadLight?.color||'rgb(231 246 255)';
+    gradient.addColorStop(0,color.replace(')',' / '+(.08+.36*(beadLight?.shine??.5))+')'));
+    gradient.addColorStop(.24,'rgba(207,235,251,.12)');
+    gradient.addColorStop(1,'rgba(113,171,207,.03)');
+    beadGradients.set(sector,gradient);
+    return gradient;
+  }
   function removeWaterLens(bead) {
     if(!bead?.lens) return;
-    bead.lens.remove(); bead.lens=null; weatherLensCount=Math.max(0,weatherLensCount-1);
+    bead.lens.remove();bead.lens=null;bead.lensRenderState=null;weatherLensCount=Math.max(0,weatherLensCount-1);
   }
   function updateLens(bead,radius) {
     if(bead.lens&&weatherLensCount>weatherLimits.lenses)removeWaterLens(bead);
     if(bead.mass>=8 && !bead.lens && weatherLensCount<Math.min(maxWaterLenses,weatherLimits.lenses)) { bead.lens=document.createElement('span'); bead.lens.className='weather-water-lens'; bead.lens.setAttribute('aria-hidden','true'); document.body.appendChild(bead.lens); weatherLensCount++; }
     if(!bead.lens) return;
-    bead.lens.style.zIndex=isForegroundSurface(bead.surfaceKey)?'72':'47';
     // Rendering precision only; bead position, mass, collision and flow remain full precision.
     const size=Math.round(clamp(radius*2.45,5,16)*8)/8,opacity=clamp(.1+bead.mass/135,.11,.27).toFixed(3);
     const scale=clamp(1.025+bead.mass*.0017,1.025,1.095).toFixed(3);
@@ -9312,6 +9390,15 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     const dimension=size+'px',transform='translate3d('+x+'px,'+y+'px,0) scale('+scale+')';
     if(bead.lensRenderState?.element!==bead.lens)bead.lensRenderState={element:bead.lens};
     const rendered=bead.lensRenderState;
+    if(rendered.surfaceKey!==bead.surfaceKey){
+      bead.lens.style.zIndex=isForegroundSurface(bead.surfaceKey)?'72':'47';
+      rendered.surfaceKey=bead.surfaceKey;
+    }
+    if(rendered.light!==beadLight){
+      bead.lens.style.setProperty('--bead-x',(50+(beadLight?.offsetX??-16))+'%');
+      bead.lens.style.setProperty('--bead-y',(50+(beadLight?.offsetY??-23))+'%');
+      rendered.light=beadLight;
+    }
     if(rendered.dimension!==dimension){bead.lens.style.width=dimension;bead.lens.style.height=dimension;rendered.dimension=dimension;}
     if(rendered.transform!==transform){bead.lens.style.transform=transform;rendered.transform=transform;}
     if(rendered.opacity!==opacity){bead.lens.style.opacity=opacity;rendered.opacity=opacity;}
@@ -9447,14 +9534,14 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       if(bead.y+bead.flow>=surface.y+surface.h-radius) { bead.edgeMode='falling'; bead.vx=bead.edgeSide*.16; bead.vy=bead.edgeSpeed; }
     }
   }
-  const rainDisplayScale=2,rainStreakGroups=[[],[],[],[]],rainStreakCounts=new Uint16Array(4),rainImpactBatches=new Map();
+  const rainStreakGroups=[[],[],[],[]],rainStreakCounts=new Uint16Array(4),rainImpactBatches=new Map();
   function drawRain(wind, strength, dt) {
     updateWeatherLimits();
     while(beads.length>weatherLimits.beads)removeWaterLens(beads.pop());
     if(splashes.length>weatherLimits.splashes)splashes.length=weatherLimits.splashes;
     // Raise the drop count gradually: very light rain begins with only a few drops.
-    const profile=precipitationProfile('rain');
-    const count=Math.max(1,Math.round(weatherWorkScale*Math.min(900,Math.max(1,Math.round(width*Math.min(height/900,1.5)*.35*Math.pow(clamp(strength,0,1),1.3)))))); spawnRain(count,profile);
+    const profile=precipitationProfile('rain'),windX=wind.x*2.2*profile.windGain;
+    const count=Math.max(1,Math.round(weatherWorkScale*Math.min(900,Math.max(1,Math.round(width*Math.min(height/900,1.5)*.35*Math.pow(clamp(strength,0,1),1.3)))))); spawnRain(count,profile,windX);
     effectCtx.lineCap = 'round';
     // Reuse particle references and the context's resettable path instead of native Path2D allocations each frame.
     rainStreakCounts.fill(0);
@@ -9462,7 +9549,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     for (const drop of rain) {
       const oldY = drop.y, oldX=drop.x;
       // Gravity accelerates each drop toward a terminal fall speed; wind adds horizontal drift.
-      applyAirDrag(drop,dt,.42,drop.terminal*profile.rainSpeed,wind.x*2.2*profile.windGain);
+      applyAirDrag(drop,dt,.42,drop.terminal*profile.rainSpeed,windX);
       drop.x += drop.vx*dt; drop.y += drop.vy*dt;
       if (drop.x < -10) drop.x += width + 20; else if (drop.x > width+10) drop.x -= width+20;
       const hit = landSurface(drop.x, drop.y, oldY), impactY=hit?surfaceTopAt(hit,drop.x):0;
@@ -9482,7 +9569,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         drop.y=-rand(4,height*.35); drop.x=Math.random()*width; drop.vy=0;
       }
       if (drop.y > height + 24) { drop.y=-rand(10,height*.4); drop.x=Math.random()*width; drop.vy=0; }
-      const streak=clamp(drop.vy*(.58+drop.depth*.2),1.2,drop.len*profile.rainWidth+strength*8)*1.12*rainDisplayScale, drift=drop.vx/Math.max(.1,drop.vy)*streak;
+      const streak=clamp(drop.vy*(.9+drop.depth*.27),1.2,drop.len*profile.rainWidth+strength*8), drift=drop.vx/Math.max(1.2,drop.vy)*streak;
       const group=Math.min(3,Math.floor(drop.depth*4)), tailX=drop.x-drift;
       drop.streakX=tailX;drop.streakY=drop.y-streak;drop.highlightY=drop.y-streak*.62;
       rainStreakGroups[group][rainStreakCounts[group]++]=drop;
@@ -9490,16 +9577,16 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     // Stroke ordinary falling drops in a few depth groups instead of one canvas operation per drop.
     for(let group=0;group<rainStreakGroups.length;group++) {
       rainStreakGroups[group].length=rainStreakCounts[group];
-      const depth=(group+.5)/rainStreakGroups.length, alpha=(.34+strength*.48)*(.46+depth*.54)*clamp(strength*2,0,1);
+      const depth=(group+.5)/rainStreakGroups.length, alpha=(.38+strength*.24)*(.48+depth*.52)*clamp(strength*2,0,1);
       effectCtx.beginPath();
       for(const drop of rainStreakGroups[group]){effectCtx.moveTo(drop.x,drop.y);effectCtx.lineTo(drop.streakX,drop.streakY);}
-      effectCtx.strokeStyle=`rgba(205,232,250,${alpha})`; effectCtx.lineWidth=(.4+depth*.6)*profile.rainWidth*1.12*rainDisplayScale; effectCtx.stroke();
+      effectCtx.strokeStyle=`rgba(209,229,244,${alpha})`; effectCtx.lineWidth=(.34+depth*.62)*(.75+profile.rainWidth*.28); effectCtx.stroke();
     }
     for(let group=0;group<2;group++) {
-      const depth=(group+2.5)/4, alpha=(.34+strength*.48)*(.46+depth*.54)*.34*clamp(strength*2,0,1);
+      const depth=(group+2.5)/4, alpha=(.09+strength*.09)*depth*clamp(strength*2,0,1);
       effectCtx.beginPath();
-      for(const drop of rainStreakGroups[group+2]){effectCtx.moveTo(drop.x,drop.y);effectCtx.lineTo(drop.streakX,drop.highlightY);}
-      effectCtx.strokeStyle=`rgba(255,255,255,${alpha})`; effectCtx.lineWidth=Math.max(.28,depth*.32)*rainDisplayScale; effectCtx.stroke();
+      for(const drop of rainStreakGroups[group+2]){effectCtx.moveTo(drop.x,drop.y);effectCtx.lineTo(drop.x+(drop.streakX-drop.x)*.62,drop.highlightY);}
+      effectCtx.strokeStyle=`rgba(255,255,255,${alpha})`; effectCtx.lineWidth=.44; effectCtx.stroke();
     }
     for(const batch of straightImpacts.values()) {
       const x=batch.x/batch.count, y=batch.y/batch.count, vx=batch.vx/batch.count, vy=batch.vy/batch.count, speed=batch.speed/batch.count;
@@ -9515,6 +9602,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       if(spray.life>0&&spray.y<height+4)splashes[activeSplashes++]=spray;
     }
     splashes.length=activeSplashes;
+    if(beads.length)prepareBeadLighting();
     for (const bead of beads) {
       bead.age += dt;
       if(strength<.499 && !bead.drip) { bead.mass=Math.max(0,bead.mass-.012*dt); bead.targetMass=Math.max(0,(bead.targetMass??bead.mass)-.012*dt); if(bead.mass<=.05) bead.age=1000; }
@@ -9533,19 +9621,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       const effectCtx=surfaceEffectContext(bead.surfaceKey);
       const attached=surfacesByKey.get(bead.surfaceKey);
       const normal=attached&&bead.edgeMode!=='falling'?(bead.edgeMode==='side'?{x:bead.edgeSide,y:0}:surfaceNormal(attached,bead.x)):{x:0,y:-1};
-      effectCtx.save();effectCtx.translate(bead.x,bead.y+bead.flow);effectCtx.rotate(Math.atan2(normal.x,-normal.y));effectCtx.translate(-bead.x,-bead.y-bead.flow);
-      const gx = bead.x-radius*.28, gy = bead.y+bead.flow-radius*.3;
-      const shine = effectCtx.createRadialGradient(gx,gy,.1,bead.x,bead.y+bead.flow,radius*1.25);
-      shine.addColorStop(0,'rgba(255,255,255,.26)'); shine.addColorStop(.22,'rgba(207,235,251,.12)'); shine.addColorStop(1,'rgba(113,171,207,.03)');
-      const wetting=clamp(bead.mass/24,0,1), contactAngle=bead.contactAngle*Math.PI/180, cx=bead.x, cy=bead.y+bead.flow;
+      const rotation=Math.atan2(normal.x,-normal.y);
+      const wetting=clamp(bead.mass/24,0,1), contactAngle=bead.contactAngle*Math.PI/180;
       const widthRadius=radius*(1.2+.5*wetting), heightRadius=radius*Math.tan(contactAngle/2)*(1-clamp(bondNumber*.09,0,.2));
-      effectCtx.fillStyle='rgba(55,111,151,.035)'; effectCtx.beginPath(); effectCtx.ellipse(bead.x,bead.y+bead.flow+heightRadius*.62,widthRadius*1.12,heightRadius*.24,0,0,Math.PI*2); effectCtx.fill();
-      const flatY=cy+heightRadius*.58, flatHalf=widthRadius*.58;
-      effectCtx.fillStyle=shine; effectCtx.beginPath(); effectCtx.moveTo(cx-widthRadius,cy);
-      effectCtx.bezierCurveTo(cx-widthRadius*.92,cy-heightRadius*.9,cx-widthRadius*.25,cy-heightRadius,cx,cy-heightRadius*.96);
-      effectCtx.bezierCurveTo(cx+widthRadius*.42,cy-heightRadius*.92,cx+widthRadius*.94,cy-heightRadius*.55,cx+widthRadius,cy);
-      effectCtx.quadraticCurveTo(cx+widthRadius*.92,flatY,cx+flatHalf,flatY); effectCtx.lineTo(cx-flatHalf,flatY);
-      effectCtx.quadraticCurveTo(cx-widthRadius*.92,flatY,cx-widthRadius,cy); effectCtx.closePath(); effectCtx.fill();
+      effectCtx.save();effectCtx.translate(bead.x,bead.y+bead.flow);
+      effectCtx.rotate(rotation);effectCtx.scale(widthRadius,heightRadius);
+      effectCtx.fillStyle='rgba(55,111,151,.035)';effectCtx.fill(beadShadow);
+      effectCtx.fillStyle=beadGradient(effectCtx,rotation);effectCtx.fill(beadPath);
       effectCtx.restore();
       updateLens(bead,Math.max(widthRadius,heightRadius));
       if (bead.drip && bead.edgeMode==='falling') { effectCtx.strokeStyle='rgba(193,225,246,.16)'; effectCtx.lineWidth=.7; effectCtx.beginPath(); effectCtx.moveTo(bead.x-bead.vx*2,bead.y+bead.flow-bead.vy*2); effectCtx.lineTo(bead.x,bead.y+bead.flow); effectCtx.stroke(); }
@@ -9735,6 +9817,11 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     const frameStartedAt=performance.now();
     const lowPower=document.body.classList.contains('low-performance-mode');
     let effectContextSaved=false;
+    if(visualPrecipitationKind==='rain'||rainBudget.frames||rainBudget.scale!==1){
+      const lastScale=rainBudget.scale;
+      trackRainLoad(lastFrame?now-lastFrame:0,visualPrecipitationKind==='rain'&&!lowPower);
+      if(lastScale!==rainBudget.scale)window.ADKLiquidGlass?.setWeatherLoad?.(rainBudget.scale<1);
+    }
     const dt = clamp(lastFrame?(now-lastFrame)/16.67:1, .1, 3.1); lastFrame = now;
     let precipitationFadeCompleted=false;
     try {
@@ -9784,17 +9871,16 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     if(targetStars===0&&starVisibility<.001) { starVisibility=0; shootingStars=[]; nextShootingStarAt=0; }
     const backgroundKey=phase+':'+weather.kind+':'+cloudiness+':'+coverage.cloudHigh+':'+coverage.cloudMid+':'+coverage.cloudLow;
     // Slow scenery is independent of the full-rate precipitation pass. Elapsed time preserves motion.
-    const backdropInterval=weatherWorkScale<.8?50:1000/30;
+    const backdropInterval=Math.min(weatherWorkScale,rainBudget.scale)<.8?50:1000/30;
     if(now-lastBackdropAt>=backdropInterval-.5||!backdropSignature) {
       const backdropDt=lastBackdropAt?clamp((now-lastBackdropAt)/16.67,.1,8):dt;
-      if(starVisibility>.003){starCtx.clearRect(0,0,width,height);drawNight(now,cloudiness,starVisibility);starsPainted=true;}
-      else if(starsPainted){starCtx.clearRect(0,0,width,height);starsPainted=false;}
+      if(starVisibility>.003){beginLayer(starCanvas,starCtx,dpr);drawNight(now,cloudiness,starVisibility);}
+      else releaseLayer(starCanvas);
       const cloudVisible=cloudiness>0||coverage.cloudHigh>0||coverage.cloudMid>0||coverage.cloudLow>0||cloudFront.kind!=='none'||stormClouds.length>0||clouds.some(cloud=>cloud.opacity>.003);
-      if(cloudVisible){cloudCtx.clearRect(0,0,width,height);drawClouds(wind,cloudiness,backdropDt);cloudsPainted=true;}
-      else if(cloudsPainted){cloudCtx.clearRect(0,0,width,height);cloudsPainted=false;}
+      if(cloudVisible){beginLayer(cloudCanvas,cloudCtx,Math.min(1,grassDpr));drawClouds(wind,cloudiness,backdropDt);}
+      else releaseLayer(cloudCanvas);
       if(window.ADKWeatherAtmosphere){
-        const sky=skyAppearance.current,colors=sky?sky.slice(6,9).map(value=>value*(sky[13]??1)):null;
-        window.ADKWeatherAtmosphere.render($('weather-fog'),weatherAtmosphereProfile(weather),colors,backdropDt*16.67,now,width,height);
+        window.ADKWeatherAtmosphere.render($('weather-fog'),weatherAtmosphereProfile(weather),skyAppearance.fogColor,backdropDt*16.67,now,width,height);
       }
       lastBackdropAt=now;backdropSignature=backgroundKey;
     }
@@ -9802,7 +9888,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     drawLightning(now,{kind:requestedWeather.kind,amount:Math.min(requestedWeather.amount,visualPrecipitation)});
     const intensity = visualPrecipitation/100;
     if((visualPrecipitationKind!=='none'&&intensity>0)||hasSnowDeposits()) {
-      effectCtx.clearRect(0,0,width,height); pillCtx.clearRect(0,0,width,height);
+      const precipitationDpr=Math.min(1.25,grassDpr);
+      beginLayer(effectCanvas,effectCtx,precipitationDpr);
+      beginLayer(pillCanvas,pillCtx,precipitationDpr);
       const {left:safeLeft,right:safeRight,top:safeTop,bottom:safeBottom}=safeInsets(now);
       effectCtx.save(); pillCtx.save(); effectContextSaved=true;
       for(const ctx of [effectCtx,pillCtx]) { ctx.beginPath(); ctx.rect(safeLeft,safeTop,Math.max(0,width-safeLeft-safeRight),Math.max(0,height-safeTop-safeBottom)); ctx.clip(); }
@@ -9811,9 +9899,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       else {rain.length=0;flakes.length=0;beads.length=0;splashes.length=0;}
       if(hasSnowDeposits())drawAccumulatedSnow(wind,visualPrecipitationKind==='snow'?intensity:0,dt);
       effectCtx.restore(); pillCtx.restore(); effectContextSaved=false;
-    } else {rain.length=0;flakes.length=0;beads.length=0;splashes.length=0;}
+    } else {
+      rain.length=0;flakes.length=0;beads.length=0;splashes.length=0;
+      releaseLayer(effectCanvas);releaseLayer(pillCanvas);
+    }
     if(window.__dashboardDeveloperSceneOverride?.active&&window.__dashboardDeveloperSceneOverride.windowRain===false)window.ADKWindowRain?.release();
-    else window.ADKWindowRain?.render($('weather-window-rain'),scene,{kind:visualPrecipitationKind,strength:visualPrecipitation/100,windX:clamp((window.__dashboardDeveloperSceneOverride?.active?window.__dashboardDeveloperSceneOverride.windSpeed:state.windSpeed||0)/70,0,1)*Math.sign(wind.x),reduced:lowPower,workScale:weatherWorkScale,sky:skyAppearance.current?.slice(6,9)},now,width,height);
+    else window.ADKWindowRain?.render($('weather-window-rain'),scene,{kind:visualPrecipitationKind,strength:visualPrecipitation/100,windX:clamp((window.__dashboardDeveloperSceneOverride?.active?window.__dashboardDeveloperSceneOverride.windSpeed:state.windSpeed||0)/70,0,1)*Math.sign(wind.x),reduced:lowPower,workScale:Math.min(weatherWorkScale,rainBudget.scale),sky:skyAppearance.current?.slice(6,9)},now,width,height);
     if(visualPrecipitationKind!=='snow'&&snowAtlas){snowAtlas.width=0;snowAtlas.height=0;snowAtlas=null;snowAtlasKey='';}
     } catch(error) { if(!frameErrorNotified) { console.warn('날씨 애니메이션 렌더링을 복구합니다.',error); frameErrorNotified=true; } }
     finally { if(effectContextSaved) { try { effectCtx.restore(); pillCtx.restore(); } catch(error) {} } frameVisualContext=null; }
@@ -9861,8 +9952,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
   function startWeatherDataRefresh() {
     if(weatherFetchIntervalId || state.mode!=='live' || document.documentElement.dataset.theme!=='weather') return;
     weatherFetchIntervalId=window.setInterval(()=>{
-      if(state.mode==='live'&&document.documentElement.dataset.theme==='weather')fetchWeather();
-      else stopWeatherDataRefresh();
+      if(state.mode!=='live'||document.documentElement.dataset.theme!=='weather')stopWeatherDataRefresh();
+      else if(!document.hidden&&window.navigator?.onLine!==false)fetchWeather();
     },3600000);
   }
   function stopWeatherDataRefresh() { if(weatherFetchIntervalId) { window.clearInterval(weatherFetchIntervalId); weatherFetchIntervalId=0; } }
@@ -9887,6 +9978,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     clouds=[];cloudLayers={high:[],mid:[],low:[]};stormClouds.length=0;cloudFront.kind='none';
     cloudCoverageSignature='';grassGeometryCache={key:'',paths:null};mountainGeometryCache=null;mountainPaintKey='';
     clearAccumulatedWeather();stars=[];shootingStars=[];releaseWeatherAtlases();
+    beadGradients.clear();beadLight=beadPath=beadShadow=null;
     window.ADKWeatherAtmosphere?.release();
     window.ADKWindowRain?.release();
     for(const slot of lightningPool){slot.canvas.width=0;slot.canvas.height=0;}
@@ -9926,15 +10018,24 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       source.dataset.radarState=radar?.status||'unavailable';source.dataset.radarError=radar?.lastError||'';
     }
   }
+  let weatherController=null;
+  function cancelWeatherRequest(){
+    weatherRequestId++;
+    weatherController?.abort();
+    weatherController=null;
+  }
   async function fetchWeather() {
     const report=message=>{const notice=$('weather-fetch-status');if(notice){notice.textContent=message;notice.hidden=!message;}};
-    const requestId=++weatherRequestId, requestedMode=state.mode;
+    cancelWeatherRequest();
+    const requestId=weatherRequestId,requestedMode=state.mode;
     const lat=parseBoundedNumber($('weather-lat')?.value ?? state.lat,-90,90), lon=parseBoundedNumber($('weather-lon')?.value ?? state.lon,-180,180);
     if (lat===null||lon===null) { report('위도와 경도를 확인하세요.'); if($('weather-detail')) $('weather-detail').textContent='위도(-90~90), 경도(-180~180)를 확인하세요.'; return; }
     state.lat=lat; state.lon=lon; report('날씨를 불러오는 중…'); if($('weather-detail')) $('weather-detail').textContent='날씨 정보를 가져오는 중…';
     try {
       const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,dew_point_2m,visibility,wind_gusts_10m,precipitation,rain,showers,snowfall,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,shortwave_radiation,weather_code,is_day,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&forecast_days=1&timezone=auto&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm`;
-      const response=await fetch(url,{cache:'no-store'}); if(!response.ok) throw new Error('HTTP '+response.status); if(requestId!==weatherRequestId||state.mode!==requestedMode) return;
+      weatherController=new AbortController();
+      const signal=AbortSignal.any([weatherController.signal,AbortSignal.timeout(15000)]);
+      const response=await fetch(url,{cache:'no-store',signal}); if(!response.ok) throw new Error('HTTP '+response.status); if(requestId!==weatherRequestId||state.mode!==requestedMode) return;
       const data=await response.json(); if(requestId!==weatherRequestId||state.mode!==requestedMode) return; const c=data?.current, daily=data?.daily;
       const sunrise=clockFromApi(daily?.sunrise?.[0]), sunset=clockFromApi(daily?.sunset?.[0]);
       if(!c||typeof c!=='object'||!sunrise||!sunset) throw new Error('날씨 응답 데이터가 올바르지 않습니다.');
@@ -9967,6 +10068,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       window.ADKServiceStatus?.report('weather',true,{channel:'scene'});
       persist(); sync(); report('');
     } catch(error) { if(requestId!==weatherRequestId||state.mode!==requestedMode) return; window.ADKServiceStatus?.report('weather',false,{channel:'scene'}); report('날씨를 불러오지 못했습니다. 다시 시도해 주세요.'); if($('weather-detail')) $('weather-detail').textContent='날씨 정보를 가져오지 못했습니다. 네트워크를 확인하거나 수동 조절 모드를 사용하세요.'; console.warn('날씨 API 요청 실패',error); }
+    finally { if(requestId===weatherRequestId)weatherController=null; }
   }
   function init() {
     setupWeatherDiagnostics();
@@ -9986,8 +10088,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     sync();
     if(document.documentElement.dataset.theme==='weather') startWeatherFrameLoop();
     startWeatherFrameWatchdog();
-    $('weather-mode')?.addEventListener('change',e=>{ weatherRequestId++; state.mode=e.target.value; if(state.mode==='live'){state.time='auto'; if($('weather-time')) $('weather-time').value='auto';} lastSkyValue=''; if(document.documentElement.dataset.theme==='weather'){setSky(true); drawMountains(); drawGrass();} persist(); sync(); if(state.mode==='live'&&document.documentElement.dataset.theme==='weather'){fetchWeather();startWeatherDataRefresh();}else stopWeatherDataRefresh(); window.dispatchEvent(new Event('standby-timeline-date-change')); });
-    $('weather-reflect-toggle')?.addEventListener('change',e=>{ weatherRequestId++;
+    $('weather-mode')?.addEventListener('change',e=>{ cancelWeatherRequest(); state.mode=e.target.value; if(state.mode==='live'){state.time='auto'; if($('weather-time')) $('weather-time').value='auto';} lastSkyValue=''; if(document.documentElement.dataset.theme==='weather'){setSky(true); drawMountains(); drawGrass();} persist(); sync(); if(state.mode==='live'&&document.documentElement.dataset.theme==='weather'){fetchWeather();startWeatherDataRefresh();}else stopWeatherDataRefresh(); window.dispatchEvent(new Event('standby-timeline-date-change')); });
+    $('weather-reflect-toggle')?.addEventListener('change',e=>{ cancelWeatherRequest();
       state.reflectWeather=e.target.checked;
       persist(); sync();
       if(!state.reflectWeather) {
@@ -10001,7 +10103,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     });
     $('weather-time-reflect-toggle')?.addEventListener('change',e=>{ state.reflectTime=e.target.checked; lastSkyValue=''; setSky(true); drawMountains(); drawGrass(); persist(); sync(); });
     $('weather-aurora-toggle')?.addEventListener('change',e=>{ state.aurora=e.target.checked; scene.classList.toggle('aurora-enabled',state.aurora); persist(); sync(); });
-    $('weather-kind')?.addEventListener('change',e=>{ weatherRequestId++;
+    $('weather-kind')?.addEventListener('change',e=>{ cancelWeatherRequest();
       if(state.kind!==e.target.value && state.kind!=='none' && e.target.value!=='none') clearAccumulatedWeather(true); state.mode='manual'; state.kind=e.target.value;
       stopWeatherDataRefresh();
       state.precipitationData=null; if(state.kind==='rain'||state.kind==='snow'){state.amount=50;}else state.amount=0;
@@ -10009,7 +10111,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       lastSkyValue=''; /* The existing frame loop applies the weather once. */ persist(); sync();
     });
     $('weather-timeline-kind')?.addEventListener('change',e=>{ state.timelinePrecipitation=e.target.value==='none'?'none':'auto'; lastSkyValue=''; persist(); sync(); });
-    $('weather-time')?.addEventListener('change',e=>{ weatherRequestId++; state.time=e.target.value; state.mode='manual'; stopWeatherDataRefresh(); state.timelineStartedAt=state.time==='timeline'?Date.now():0; if($('weather-mode')) $('weather-mode').value='manual'; lastSkyValue=''; setSky(true); drawMountains(); drawGrass(); persist(); sync(); window.dispatchEvent(new Event('standby-timeline-date-change')); });
+    $('weather-time')?.addEventListener('change',e=>{ cancelWeatherRequest(); state.time=e.target.value; state.mode='manual'; stopWeatherDataRefresh(); state.timelineStartedAt=state.time==='timeline'?Date.now():0; if($('weather-mode')) $('weather-mode').value='manual'; lastSkyValue=''; setSky(true); drawMountains(); drawGrass(); persist(); sync(); window.dispatchEvent(new Event('standby-timeline-date-change')); });
     $('weather-timeline-duration')?.addEventListener('change',e=>{ state.timelineDuration=clamp(Number(e.target.value)||120,1,1440); e.target.value=state.timelineDuration; if(state.time==='timeline') state.timelineStartedAt=Date.now(); lastSkyValue=''; setSky(true); drawMountains(); drawGrass(); persist(); sync(); window.dispatchEvent(new Event('standby-timeline-date-change')); });
     $('weather-rotation-speed')?.addEventListener('input',e=>{
       const now=performance.now();
@@ -10020,6 +10122,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     });
     $('weather-fetch')?.addEventListener('click',fetchWeather);
     window.addEventListener('standby-network-restored',refreshWeatherAfterReconnect);
+    window.addEventListener('offline',cancelWeatherRequest);
     window.addEventListener('school-profile-updated',event=>{ state.location=event.detail?.name||localStorage.getItem('dashboardSchoolName')||'대륜고등학교'; persist(); sync(); });
     ['weather-lat','weather-lon'].forEach(id=>$(id)?.addEventListener('change',()=>{ const lat=parseBoundedNumber($('weather-lat').value,-90,90),lon=parseBoundedNumber($('weather-lon').value,-180,180); if(lat===null||lon===null) return; state.lat=lat; state.lon=lon; persist(); sync(); if(state.mode==='live'&&document.documentElement.dataset.theme==='weather') fetchWeather(); }));
     window.addEventListener('standby-radar-precipitation',()=>{lastSkyValue='';sync();});
@@ -10029,12 +10132,18 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     document.addEventListener('fullscreenchange',()=>{ if(document.documentElement.dataset.theme==='weather') { window.setTimeout(resize,60); window.setTimeout(resize,240); } });
     window.addEventListener('standby-theme-change',event=>{
       if(event.detail?.theme==='weather') { resize(); startWeatherFrameLoop(); startWeatherFrameWatchdog(); if(state.mode==='live') { fetchWeather(); startWeatherDataRefresh(); } }
-      else { weatherRequestId++; stopWeatherFrameLoop(); stopWeatherDataRefresh(); releaseWeatherResources(); document.body.classList.remove('weather-light-ink','weather-dark-ink'); }
+      else { cancelWeatherRequest(); stopWeatherFrameLoop(); stopWeatherDataRefresh(); releaseWeatherResources(); document.body.classList.remove('weather-light-ink','weather-dark-ink'); }
       window.dispatchEvent(new Event('standby-timeline-date-change'));
     });
     window.addEventListener('standby-settings-visibility-change',event=>{if(event.detail?.open)stopWeatherFrameLoop();else startWeatherFrameLoop();});
-    window.addEventListener('standby-runtime-stop',()=>{weatherRequestId++;stopWeatherFrameLoop();stopWeatherDataRefresh();releaseWeatherResources();});
-    document.addEventListener('visibilitychange',()=>{ if(document.hidden) stopWeatherFrameLoop(); else if(document.documentElement.dataset.theme==='weather') startWeatherFrameLoop(); });
+    window.addEventListener('standby-runtime-stop',()=>{cancelWeatherRequest();stopWeatherFrameLoop();stopWeatherDataRefresh();releaseWeatherResources();});
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden)stopWeatherFrameLoop();
+      else if(document.documentElement.dataset.theme==='weather'){
+        startWeatherFrameLoop();
+        if(state.mode==='live'&&!weatherController&&navigator.onLine!==false&&Date.now()-(state.weatherFetchedAt||0)>=3600000)fetchWeather();
+      }
+    });
     window.addEventListener('pageshow',()=>startWeatherFrameLoop());
     window.addEventListener('focus',()=>startWeatherFrameLoop());
     if(document.documentElement.dataset.theme==='weather'&&state.mode==='live') { fetchWeather(); startWeatherDataRefresh(); }
@@ -11181,6 +11290,16 @@ body.settings-open #notification-toggle::after,body.settings-open #quick-setting
 #settings-modal .developer-session{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px;padding:16px!important}
 #settings-modal .developer-session h5{font-size:var(--settings-font-section);font-weight:700;margin:0 0 8px}
 #settings-modal #dev-session-status{color:var(--settings-text);font-weight:600}
+#settings-modal #api-key-settings summary{cursor:pointer;font-size:17px;font-weight:700}
+#settings-modal :is(#api-key-settings,#safety-alert-settings) p,#api-save-status{font-size:14px;color:var(--settings-muted)!important;margin:10px 0;line-height:1.55;overflow-wrap:anywhere}
+#settings-modal :is(#api-key-settings,#safety-alert-settings) a{font-weight:600;color:var(--settings-accent)!important;text-decoration:underline;text-underline-offset:3px}
+#settings-modal .api-key-row{padding:16px 0 6px;border-block:1px solid var(--settings-border);border-bottom:0}
+#settings-modal .api-key-title,#settings-modal .api-key-field{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between}
+#settings-modal .api-key-title label{font-weight:650;overflow-wrap:anywhere}
+#settings-modal .api-key-title small{display:block;font-size:14px;font-weight:400;color:var(--settings-muted)}
+#settings-modal .api-key-field{margin-top:10px}
+#settings-modal .api-key-field input{flex:1 1 180px;min-width:0;width:100%}
+#settings-modal .api-key-field button:disabled{opacity:.5;cursor:default}
 #settings-modal .developer-help{color:var(--settings-muted);font-size:13px;line-height:1.6;margin-top:6px}
 #settings-modal .developer-session-actions{display:flex;flex-wrap:wrap;gap:8px}
 #settings-modal .developer-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:6px;margin-bottom:16px;background:var(--settings-card-2);border:1px solid var(--settings-border);border-radius:18px}

@@ -34,13 +34,20 @@
             for(const group of inside)for(const i of group){const k=i*5,next=(weights[k]*pressure[i-1]+weights[k+1]*pressure[i+1]+weights[k+2]*pressure[i-gx]+weights[k+3]*pressure[i+gx]+2)/weights[k+4],value=Math.max(0,pressure[i]+1.5*(next-pressure[i]));change=Math.max(change,Math.abs(value-pressure[i]));peak=Math.max(peak,value);pressure[i]=value;}
             if(change/peak<.00015)break;
         }
+        const balanced=new Float32Array(count);
+        for(const group of inside)for(const index of group){
+            const offset=index*5;
+            const horizontal=weights[offset]*pressure[index-1]+weights[offset+1]*pressure[index+1];
+            const vertical=weights[offset+2]*pressure[index-gx]+weights[offset+3]*pressure[index+gx];
+            balanced[index]=.5*(pressure[index]+(horizontal+vertical+2)/weights[offset+4]);
+        }
         const cubic=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
         // Expand the small equilibrium grid separably, then mirror its quarter.
         // Bicubic height sampling avoids visible cell boundaries in the normals.
         const halfW=Math.ceil(w/2),halfH=Math.ceil(h/2),rows=new Float32Array(gy*halfW);
         for(let x=0;x<halfW;x++){
             const sx=(x+.5)/w*(gx-1),ix=Math.floor(sx),t=sx-ix,a=Math.max(0,ix-1),b=ix,c=Math.min(gx-1,ix+1),d=Math.min(gx-1,ix+2);
-            for(let y=0;y<gy;y++){const k=y*gx;rows[y*halfW+x]=cubic(pressure[k+a],pressure[k+b],pressure[k+c],pressure[k+d],t);}
+            for(let y=0;y<gy;y++){const k=y*gx;rows[y*halfW+x]=cubic(balanced[k+a],balanced[k+b],balanced[k+c],balanced[k+d],t);}
         }
         let peak=0;
         for(let y=0;y<halfH;y++){
@@ -58,9 +65,17 @@
         if(peak>0)for(let i=0;i<field.length;i++)field[i]=R*(Math.sqrt(cosine*cosine+sine*sine*field[i]/peak)-cosine)/sine;
         return {width:w,height:h,heights:field,edgeFade,pitchX:width/w,pitchY:height/h,depth:R*(1-cosine)/sine,radius:R};
     }
+    function fresnelReflectance(cosine,index=1.333){
+        const incident=clamp(cosine,0,1);
+        if(index===1)return 0;
+        const transmitted=Math.sqrt(Math.max(0,1-(1-incident*incident)/(index*index)));
+        const perpendicular=(incident-index*transmitted)/(incident+index*transmitted);
+        const parallel=(index*incident-transmitted)/(index*incident+transmitted);
+        return (perpendicular*perpendicular+parallel*parallel)*.5;
+    }
     function displacement(width,height,radius,maxSide=192,bezel=false){
         const profile=capillaryProfile(width,height,radius,maxSide),w=profile.width,h=profile.height,z=profile.heights,data=new Uint8ClampedArray(w*h*4),caustic=bezel?new Uint8ClampedArray(w*h*4):null;
-        const eta=1/1.333,backdropDepth=profile.radius*.45,gain=1.4/Math.max(1,profile.radius),f0=((1.333-1)/(1.333+1))**2;
+        const eta=1/1.333,backdropDepth=profile.radius*.45,gain=1.4/Math.max(1,profile.radius);
         const at=(x,y)=>z[Math.max(0,Math.min(h-1,y))*w+Math.max(0,Math.min(w-1,x))];
         for(let y=0;y<Math.ceil(h/2);y++)for(let x=0;x<Math.ceil(w/2);x++){
             const i=y*w+x,height=z[i];let rx=0,ry=0,alpha=0;
@@ -68,7 +83,14 @@
                 const slopeX=(at(x-1,y)-at(x+1,y))/(2*profile.pitchX),slopeY=(at(x,y-1)-at(x,y+1))/(2*profile.pitchY),length=Math.sqrt(slopeX*slopeX+slopeY*slopeY+1),nx=slopeX/length,ny=slopeY/length,nz=1/length;
                 const bend=eta*nz-Math.sqrt(1-eta*eta*(1-nz*nz)),tx=bend*nx,ty=bend*ny,tz=-eta+bend*nz,ex=1.333*tx,ey=1.333*ty,ez=Math.sqrt(Math.max(.01,1-ex*ex-ey*ey));
                 rx=.44*Math.tanh((tx/-tz*height+ex/ez*backdropDepth)*gain/.44);ry=.44*Math.tanh((ty/-tz*height+ey/ez*backdropDepth)*gain/.44);
-                if(caustic){const curvature=Math.abs((at(x-1,y)+at(x+1,y)-2*height)/(profile.pitchX**2)+(at(x,y-1)+at(x,y+1)-2*height)/(profile.pitchY**2))*profile.radius,fresnel=f0+(1-f0)*(1-nz)**5;alpha=Math.round(255*Math.min(.55,.025+.13*Math.min(2,curvature)+.32*fresnel));}
+                if(caustic){
+                    const curvatureX=(2*height-at(x-1,y)-at(x+1,y))/(profile.pitchX**2);
+                    const curvatureY=(2*height-at(x,y-1)-at(x,y+1))/(profile.pitchY**2);
+                    const cross=(at(x+1,y+1)-at(x-1,y+1)-at(x+1,y-1)+at(x-1,y-1))/(4*profile.pitchX*profile.pitchY);
+                    const convergence=((1+slopeY*slopeY)*curvatureX+(1+slopeX*slopeX)*curvatureY+2*slopeX*slopeY*cross)*nz**3*profile.radius;
+                    const reflection=fresnelReflectance(nz),focus=.34*Math.tanh(Math.max(0,convergence)*.54);
+                    alpha=Math.round(255*Math.min(.55,reflection+(1-reflection)*(.025+focus)));
+                }
             }
             // Join the unbent backdrop with zero slope at the contact line.
             // Neutral border texels keep the join exact even at large SVG scales.
@@ -109,17 +131,24 @@
         return result;
     }
     // SCHOTT N-BK7 Sellmeier coefficients; wavelengths are micrometres.
-    // Rendering uses this measured dispersion curve normalized to an effective
-    // index. It is a thin-lens approximation, not a full water/temperature model.
     function glassIndex(wavelengthNm){
         const wavelength=clamp(Number(wavelengthNm)||550,380,780)/1000,l2=wavelength*wavelength;
         return Math.sqrt(1+1.03961212*l2/(l2-.00600069867)+.231792344*l2/(l2-.0200179144)+1.01046945*l2/(l2-103.560653));
     }
-    const spectralGlass=[650,550,450].map(glassIndex);
-    function spectralRefraction(scale,index=1.4){
+    function waterIndex(wavelengthNm,temperatureK=293.15,densityKgM3=998.2){
+        const wavelength2=(clamp(wavelengthNm,380,780)/589)**2,temperature=temperatureK/273.15,density=densityKgM3/1000;
+        const factor=density*(.244257733+.00974634476*density-.00373234996*temperature
+            +.000268678472*wavelength2*temperature+.00158920570/wavelength2
+            +.00245934259/(wavelength2-.2292020**2)+.900704920/(wavelength2-5.4329374**2)
+            -.0166626219*density*density);
+        return Math.sqrt((1+2*factor)/(1-factor));
+    }
+    const wavelengths=[650,550,450],spectralGlass=wavelengths.map(glassIndex),spectralWater=wavelengths.map(nm=>waterIndex(nm));
+    function spectralRefraction(scale,index=1.4,water=false){
         scale=Number.isFinite(scale)?clamp(scale,0,128):0;index=Number.isFinite(index)?clamp(index,1,2):1.4;
         if(index===1||scale===0)return {index,indices:[index,index,index],scales:[0,0,0]};
-        const density=(index-1)/(spectralGlass[1]-1),indices=spectralGlass.map(n=>1+(n-1)*density),reference=1-1/1.333;
+        const spectrum=water?spectralWater:spectralGlass;
+        const density=(index-1)/(spectrum[1]-1),indices=spectrum.map(value=>1+(value-1)*density),reference=1-1/1.333;
         const physical=indices.map(n=>scale*(1-1/n)/reference),centre=physical[1];
         // Emphasize dispersion around the unchanged green ray. The material's
         // wavelength ordering and central refraction stay intact while colour
@@ -168,11 +197,47 @@
         }
         return {width,height,normal,volume};
     }
-    const bezelDisplacement=(width,height,radius)=>displacement(width,height,radius,192,true);
+    function reflectedRim(width,height,radius,cols,rows){
+        const band=Math.min(16,Math.min(width,height)*.14,radius*.86);
+        if(!(band>=3)||band<Math.max(width/cols,height/rows)*2)return null;
+        const data=new Uint8ClampedArray(cols*rows*4);
+        const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+        for(let y=0;y<Math.ceil(rows/2);y++)for(let x=0;x<Math.ceil(cols/2);x++){
+            const dx=radius-(x+.5)*width/cols,dy=radius-(y+.5)*height/rows;
+            const ax=Math.max(0,dx),ay=Math.max(0,dy),length=Math.hypot(ax,ay);
+            const t=(radius-length)/band;
+            const weight=smooth(t/.2)*(1-smooth((t-.54)/.46));
+            const offset=length>0?clamp(1.9-2.76*t,-1.9,1.9)*255/(4*length):0;
+            const u=Math.round(ax*offset),v=Math.round(ay*offset),alpha=Math.round(weight*255);
+            const put=(x,y,u,v)=>{
+                const i=(y*cols+x)*4;
+                data[i]=128+u;data[i+1]=128+v;data[i+2]=alpha;data[i+3]=255;
+            };
+            put(x,y,u,v);put(cols-1-x,y,-u,v);put(x,rows-1-y,u,-v);put(cols-1-x,rows-1-y,-u,-v);
+        }
+        return {band,data};
+    }
+    function bezelDisplacement(width,height,radius){
+        const map=displacement(width,height,radius,192,true);
+        map.rim=reflectedRim(width,height,radius,map.width,map.height);
+        return map;
+    }
     function lightAt(rect,light) {
-        const dx=light.x-(rect.x+rect.width/2),dy=light.y-(rect.y+rect.height/2),distance=Math.hypot(dx,dy)||1,power=clamp(Number(light.strength)||0,0,1);
-        const projection=Math.max(Math.abs(dx)/Math.max(1,rect.width),Math.abs(dy)/Math.max(1,rect.height))||1;
-        return {angle:(Math.atan2(dy,dx)*180/Math.PI+630)%360,focusX:50+dx/Math.max(1,rect.width)/projection*48,focusY:50+dy/Math.max(1,rect.height)/projection*48,shadowX:-dx/distance*1.4,shadowY:-dy/distance*1.4,shine:.28+.62*power,glint:.045+.19*power};
+        const dx=light.x-(rect.x+rect.width/2),dy=light.y-(rect.y+rect.height/2);
+        const depth=Math.max(1,light.depth||Math.max(rect.width,rect.height)*.5),distance=Math.hypot(dx,dy,depth);
+        const halfLength=Math.sqrt(2*distance*(distance+depth)),halfX=dx/halfLength,halfY=dy/halfLength;
+        const incident=Math.sqrt((1+depth/distance)*.5),power=clamp(Number(light.strength)||0,0,1);
+        const specular=power*Math.sqrt(fresnelReflectance(incident)/fresnelReflectance(1));
+        const projection=Math.max(Math.abs(dx)/Math.max(1,rect.width),Math.abs(dy)/Math.max(1,rect.height));
+        const rimScale=48/Math.max(1,projection);
+        return {
+            angle:(Math.atan2(dy,dx)*180/Math.PI+630)%360,
+            focusX:50+halfX*54,focusY:50+halfY*54,
+            rimX:50+dx*rimScale/Math.max(1,rect.width),rimY:50+dy*rimScale/Math.max(1,rect.height),
+            directionX:dx/distance,directionY:dy/distance,directionZ:depth/distance,
+            shadowX:-dx/distance*1.4,shadowY:-dy/distance*1.4,
+            shine:Math.min(.94,.14+.70*specular),glint:Math.min(.24,.016+.17*specular)
+        };
     }
     function environment(value={}) {
         value=value&&typeof value==='object'?value:{};
@@ -199,5 +264,5 @@
         return smooth(.72,.86,luminance)*(1-smooth(.11,.28,chroma));
     }
     function unwrapAngle(previous,next){return previous+(((next-previous)%360+540)%360-180);}
-    window.ADKLiquidGlassCore=Object.freeze({preferences,material,clearMaterial,panelMaterial,glyphMaterial,glyphVolume,glassIndex,spectralRefraction,capillaryProfile,displacement,dropletDisplacement,bezelDisplacement,lightAt,unwrapAngle,environment,reflectionColor,clockTintMix});
+    window.ADKLiquidGlassCore=Object.freeze({preferences,material,clearMaterial,panelMaterial,glyphMaterial,glyphVolume,glassIndex,waterIndex,fresnelReflectance,spectralRefraction,capillaryProfile,displacement,dropletDisplacement,bezelDisplacement,lightAt,unwrapAngle,environment,reflectionColor,clockTintMix});
 })();

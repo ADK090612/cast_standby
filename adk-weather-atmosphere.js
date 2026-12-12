@@ -111,7 +111,7 @@
             const duration=number(value?.transitionMs,0),fadeMs=duration>0?clamp(duration,1000,30000):(target>density||targetExtinction>extinction)?6500:10000;
             const response=1-Math.exp(-dt/fadeMs);density+=(target-density)*response;extinction+=(targetExtinction-extinction)*response;
             visibilityMeters=value?.visibilityMeters??null;visibilitySource=value?.visibilitySource??'estimated';dewSpread=value?.dewSpread??null;fogPotential=value?.fogPotential??0;
-            if(target===0&&targetExtinction===0&&density<.002&&extinction<.0000004){density=extinction=0;if(painted){ctx.clearRect(0,0,canvas.width,canvas.height);painted=false;paintedTint=null;backdropRevision++;}return;}
+            if(target===0&&targetExtinction===0&&density<.002&&extinction<.0000004){density=extinction=0;tint=null;if(painted){ctx.clearRect(0,0,canvas.width,canvas.height);painted=false;paintedTint=null;backdropRevision++;}return;}
             if(density<.002&&extinction<.0000004)return;
             const targetDrift=(.004+Math.min(40,number(value?.wind,8))*.0007)*number(value?.flow,1);
             drift+=(targetDrift-drift)*(1-Math.exp(-dt/1600));phase+=dt*.001*drift;
@@ -121,8 +121,10 @@
             const source=Array.isArray(sky)&&sky.length===3&&sky.every(Number.isFinite)?sky:[145,170,192];
             const mean=(source[0]+source[1]+source[2])/3,lift=35+46*clamp((mean-35)/115,0,1);
             const targetTint=source.map(v=>clamp(v*.45+mean*.25+lift,0,252));
-            if(!tint)tint=targetTint.slice();else for(let i=0;i<3;i++)tint[i]+=(targetTint[i]-tint[i])*(1-Math.exp(-elapsed/2400));
-            const color=tint.map(v=>Math.round(v/4)*4).join(' ');
+            const tintBlend=1-Math.exp(-elapsed/2400);
+            if(!tint)tint=targetTint;else for(let i=0;i<3;i++)tint[i]+=(targetTint[i]-tint[i])*tintBlend;
+            const channels=tint.map((v,i)=>paintedTint&&Math.abs(v-paintedTint[i])<.8?paintedTint[i]:Math.round(v));
+            const color=channels.join(' ');
             if(color!==lastColor){for(const tile of tiles){tile.ctx.globalCompositeOperation='source-over';tile.ctx.clearRect(0,0,256,96);tile.ctx.drawImage(tile.mask,0,0);tile.ctx.globalCompositeOperation='source-in';tile.ctx.fillStyle='rgb('+color+')';tile.ctx.fillRect(0,0,256,96);tile.ctx.globalCompositeOperation='source-over';}lastColor=color;}
             // One cached vertical optical-depth gradient replaces screen-wide blur
             // or pixel passes. Quantize by relative optical depth, not fixed alpha.
@@ -133,7 +135,7 @@
                 gradient=ctx.createLinearGradient(0,0,0,canvas.height);
                 for(const stop of depthStops)gradient.addColorStop(stop.y,'rgb('+color+' / '+Math.min(.985,obscuration(drawExtinction,stop.distance)).toFixed(4)+')');
                 gradientKey=key;gradientBuilds++;
-                paintedTint=tint.map(v=>Math.round(v/4)*4);paintedExtinction=drawExtinction;backdropRevision++;
+                paintedTint=channels;paintedExtinction=drawExtinction;backdropRevision++;
             }
             ctx.fillStyle=gradient;ctx.fillRect(0,0,canvas.width,canvas.height);
             for(let i=0;i<tiles.length;i++) {

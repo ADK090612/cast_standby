@@ -84,11 +84,38 @@ test('different stroke widths keep rounded crests instead of inheriting a pointe
   }
 });
 
+test('the secondary reflection moves against the scene and fades at both sides of the bezel',()=>{
+  const {width,height,rim}=core.bezelDisplacement(176,176,38);
+  const at=x=>4*(Math.floor(height/2)*width+x);
+  const source=x=>(x+.5)*176/width+(rim.data[at(x)]/255-.5)*rim.band*4;
+  assert.equal(rim.band,16);
+  assert.ok(source(4)>source(10)+7);
+  assert.equal(rim.data[at(4)]+rim.data[at(width-5)],256);
+  assert.ok(rim.data[at(4)+2]>245&&rim.data[at(0)+2]<25);
+  assert.equal(rim.data[at(width/2)+2],0);
+  assert.equal(rim.data[2],0);
+  assert.equal(core.bezelDisplacement(16,16,5).rim,null);
+  assert.equal(core.displacement(176,176,38).rim,undefined);
+});
+
 test('subpixel dispersion coalesces to one live sample and visible dispersion reuses three wavelength samples',()=>{
   class Node{constructor(tag){this.tagName=tag;this.attributes={};this.children=[];}getAttribute(k){return this.attributes[k]??null;}setAttribute(k,v){this.attributes[k]=String(v);}append(...nodes){for(const n of nodes){n.remove();n.parent=this;this.children.push(n);}}remove(){if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this);this.parent=null;}}
   const defs=new Node('defs'),filters=new Map(),c={core,prefs:{distortion:38},filters,defs,sequence:0,definitions(){},svgNode:(tag,attrs={})=>{const n=new Node(tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;},attr:(n,k,v)=>n.setAttribute(k,v)};
   vm.createContext(c);vm.runInContext(runtime.slice(runtime.indexOf('    function tuneFilter('),runtime.indexOf('    function specularFilter(')),c);
   const small=c.makeFilter('faint',220,54,'normal',4);assert.equal(small.bends.length,1);
+  const rimmed=c.makeFilter('bezel:176',176,176,'normal',38,1,{band:16,image:'rim'});
+  assert.equal(rimmed.filter.children.at(-1).getAttribute('in2'),'transmitted');
+  c.prefs.dispersion=0;c.tuneFilter(rimmed,38);
+  assert.equal(rimmed.filter.children.at(-1).getAttribute('in2'),'green');
+  c.tuneFilter(rimmed,0);assert.equal(rimmed.filter.children.length,3);
+  c.prefs.dispersion=50;c.tuneFilter(rimmed,38);
+  assert.equal(rimmed.filter.children.at(-1),rimmed.rim.over);
+  const preview=c.makeFilter('preview:176',176,176,'normal',38,1,{band:16,image:'rim'});
+  c.setWeatherLoad(true);
+  assert.equal(preview.filter.children.at(-1),preview.rim.over);
+  assert.equal(rimmed.filter.children.at(-1),rimmed.channels.at(-1));
+  c.setWeatherLoad(false);
+  assert.equal(rimmed.filter.children.at(-1),rimmed.rim.over);
   const pill=c.makeFilter('pill',220,54,'normal',23.56);assert.equal(pill.bends.length,3,'normal-size pills now show the stronger dispersion');
   const signal=c.makeFilter('signal-pill',220,54,'normal',23.56,3),clock=c.makeFilter('clock-time',220,54,'normal',23.56);
   const spread=entry=>Number(entry.blue.getAttribute('scale'))-Number(entry.red.getAttribute('scale'));
@@ -197,6 +224,21 @@ test('clear material preserves reduced-effects and explicit off endpoints withou
     const reduced=core.clearMaterial({distortion:100},kind,true);assert.equal(reduced.scale,0);assert.equal(reduced.blur,0);
   }
   assert.equal(core.material({},'clock').scale,38*.19);
+});
+
+test('rain-only updates coalesce without relighting every card or losing simultaneous light changes',()=>{
+ const pending=[];
+ let rain=0,lights=0;
+ const context={eligible:()=>true,settingsScope:false,frame:null,needsPaint:false,needsRainPaint:false,
+  requestAnimationFrame:callback=>pending.push(callback),applyLighting:()=>lights++,paintRainDrops:()=>rain++};
+ const schedule=runtime.slice(runtime.indexOf('    let needsLighting='),runtime.indexOf('    function queue()'));
+ const refresh=runtime.slice(runtime.indexOf('    function refreshRainDrops('),runtime.indexOf('    let paneLight='));
+ vm.runInNewContext(schedule+refresh,context);
+ for(let update=0;update<100;update++)context.refreshRainDrops();
+ assert.equal(pending.length,1);pending.shift()();assert.equal(rain,1);assert.equal(lights,0);
+ context.refreshRainDrops();context.requestFrame(false);context.refreshRainDrops();
+ assert.equal(pending.length,1);pending.shift()();assert.equal(rain,2);assert.equal(lights,1);
+ context.refreshRainDrops(true);pending.shift()();assert.equal(lights,2);
 });
 
 test('rain lens registration refreshes only the rain materials and releases their filter without disturbing UI filters',()=>{

@@ -43,7 +43,7 @@
         element.setAttribute('aria-label',element.textContent+' · '+element.title);
     }
     async function refresh({force=false}={}){
-        if(stopped||window.ADKRuntime?.stopped||window.ADKRuntime?.staged)return;
+        if(stopped||window.ADKRuntime?.stopped||window.ADKRuntime?.staged||document.hidden)return;
         if(pending)return force&&controller?.signal.aborted?pending.then(()=>refresh({force:true})):pending;
         const now=Date.now(),saved=readSaved();if(saved&&(!current||saved.fetchedAt>current.fetchedAt))current=saved;
         if(navigator.onLine===false){state='offline';render();return;}
@@ -55,7 +55,7 @@
             if(shared&&(!force&&Date.now()-shared.fetchedAt<INTERVAL||shared.fetchedAt>(saved?.fetchedAt||0))){current=shared;state='ready';render();return;}
             lastAttempt=Date.now();state='loading';render();
             const url=new URL('https://apis.data.go.kr/B552584/ArpltnInforInqireSvc/getMsrstnAcctoRltmMesureDnsty');
-            url.search=new URLSearchParams({serviceKey:SERVICE_KEY,returnType:'json',numOfRows:'1',pageNo:'1',stationName:STATION,dataTerm:'DAILY',ver:'1.5'});
+            url.search=new URLSearchParams({serviceKey:window.ADKApiKeys?.get('air',SERVICE_KEY)??SERVICE_KEY,returnType:'json',numOfRows:'1',pageNo:'1',stationName:STATION,dataTerm:'DAILY',ver:'1.5'});
             const response=await fetch(url,{cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});
             if(!response.ok)throw Error('대기질 정보를 가져오지 못했습니다.');
             const data=normalize(await response.json());signal.throwIfAborted();if(stopped)return;
@@ -63,13 +63,15 @@
             try{localStorage.setItem(CACHE_KEY,JSON.stringify(current));}catch{/* A full store must not hide a successful measurement. */}
             render();
         };
-        pending=(async()=>{try{if(navigator.locks?.request)await navigator.locks.request('adk-air-quality:'+STATION,{signal},action);else await action();}catch{if(!stopped){state=navigator.onLine===false?'offline':'error';render();}}finally{pending=null;controller=null;}})();
+        pending=(async()=>{try{if(navigator.locks?.request)await navigator.locks.request('adk-air-quality:'+STATION,{signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])},action);else await action();}catch{if(!stopped){state=navigator.onLine===false?'offline':'error';render();}}finally{pending=null;controller=null;}})();
         return pending;
     }
     const restored=()=>refresh({force:true}),offline=()=>{controller?.abort();state='offline';render();};
     const storage=event=>{if(event.key!==CACHE_KEY&&event.key!==null)return;if(event.key===null)controller?.abort();current=readSaved();state=navigator.onLine===false?'offline':current?'ready':'empty';render();};
     const start=()=>{if(stopped||window.ADKRuntime?.staged||interval!==null)return;refresh();interval=setInterval(()=>refresh(),INTERVAL);};
-    const stop=()=>{stopped=true;controller?.abort();if(interval!==null)clearInterval(interval);interval=null;window.removeEventListener('load',start);window.removeEventListener('standby-stage-activated',start);window.removeEventListener('standby-network-restored',restored);window.removeEventListener('offline',offline);window.removeEventListener('storage',storage);window.removeEventListener('standby-runtime-stop',stop);window.removeEventListener('pagehide',stop);};
+    const stop=()=>{stopped=true;document.removeEventListener?.('visibilitychange',visibility);controller?.abort();if(interval!==null)clearInterval(interval);interval=null;window.removeEventListener('load',start);window.removeEventListener('standby-stage-activated',start);window.removeEventListener('standby-network-restored',restored);window.removeEventListener('offline',offline);window.removeEventListener('storage',storage);window.removeEventListener('standby-runtime-stop',stop);window.removeEventListener('pagehide',stop);};
+    const visibility=()=>{if(!document.hidden&&interval!==null)refresh();};
+    document.addEventListener?.('visibilitychange',visibility);
     current=readSaved();state=navigator.onLine===false?'offline':current?'ready':'loading';render();
     window.addEventListener('standby-stage-activated',start);window.addEventListener('standby-network-restored',restored);window.addEventListener('offline',offline);window.addEventListener('storage',storage);window.addEventListener('standby-runtime-stop',stop);window.addEventListener('pagehide',stop,{once:true});
     window.ADKAirQuality=Object.freeze({refresh,snapshot:()=>({station:STATION,state,measurement:current?.data||null,fetchedAt:current?.fetchedAt||null,busy:Boolean(pending),stopped})});

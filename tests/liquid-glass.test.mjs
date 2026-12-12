@@ -5,6 +5,59 @@ import {readFile} from 'node:fs/promises';
 const source=await readFile(new URL('../adk-liquid-glass-core.js',import.meta.url),'utf8'),context={window:{}};
 vm.runInNewContext(source,context);const core=context.window.ADKLiquidGlassCore;
 
+test('preview and large cards have no alternating pressure cells in the reflection mask',()=>{
+ for(const [width,height,radius] of [[176,176,38],[156,156,34],[440,310,20],[440,390,20],[160,210,20],[560,210,42]]){
+  const map=core.bezelDisplacement(width,height,radius);
+  let low=255,high=0;
+  for(let row=Math.floor(map.height*.35);row<map.height*.65;row++){
+   for(let column=Math.floor(map.width*.35);column<map.width*.65;column++){
+    const value=map.caustic[(row*map.width+column)*4+3];
+    low=Math.min(low,value);high=Math.max(high,value);
+   }
+  }
+  assert.ok(low>30&&high-low<=6,'interior variation '+low+'–'+high+' for '+width+'×'+height);
+ }
+});
+
+test('water spectrum matches the IAPWS reference and grazing reflection increases',()=>{
+ assert.ok(Math.abs(core.waterIndex(589,273.15,999.843)-1.334344)<1e-6);
+ const index=core.waterIndex(550),rays=core.spectralRefraction(30,index,true);
+ assert.ok(Math.abs(rays.indices[0]-core.waterIndex(650))<1e-12);
+ assert.ok(rays.scales[0]<rays.scales[1]&&rays.scales[1]<rays.scales[2]);
+ assert.ok(Math.abs(core.fresnelReflectance(1,index)-((index-1)/(index+1))**2)<1e-12);
+ assert.equal(core.fresnelReflectance(0,index),1);
+ assert.ok(core.fresnelReflectance(.15,index)>core.fresnelReflectance(.7,index));
+});
+
+test('a convex highlight crosses the face continuously and mirrors the projected light',()=>{
+ const rect={x:0,y:0,width:300,height:140};
+ const at=x=>core.lightAt(rect,{x,y:70,strength:1,depth:200});
+ const left=at(-260),centre=at(150),right=at(560);
+ assert.equal(centre.focusX,50);assert.equal(centre.focusY,50);
+ assert.ok(left.focusX<at(90).focusX&&at(90).focusX<50);
+ assert.ok(Math.abs(left.focusX+right.focusX-100)<1e-9);
+ assert.ok(left.rimX<left.focusX&&right.rimX>right.focusX);
+ assert.ok(Math.abs(Math.hypot(left.directionX,left.directionY,left.directionZ)-1)<1e-9);
+ assert.ok(left.shine>centre.shine);
+});
+
+test('moon phase and cloud cover attenuate reflections without extra samples while inactive',async()=>{
+ const html=await readFile(new URL('../adk-app.html',import.meta.url),'utf8');
+ const code=html.slice(html.indexOf('  function drawCelestial() {'),html.indexOf('  const skyPalettes ='));
+ const sample={date:new Date(0),sun:{altitude:-25,apparentAltitude:-25},moon:{apparentAltitude:40,illumination:1}};
+ let now=1000,transmission=1,checks=0,enabled=true,light;
+ const state={width:1200,height:800,celestialState:()=>sample,smoothMoonDaylight:()=>0,moonAppearance:{},performance:{now:()=>now},sunDiscCheckAt:0,sunVisibleArea:0,
+  visibleDiscArea:()=>{checks++;return transmission;},clamp:(value,min,max)=>Math.max(min,Math.min(max,value)),skyAppearance:{},moonShadowColor:()=>'#172744',
+  weatherVisualState:()=>({kind:'none'}),lastCelestialSignature:'0:0:0:0.000:night',lastSkyValue:'night',state:{lat:0,lon:0},
+  window:{ADKAstronomy:{project:body=>({x:body===sample.moon?900:100,y:200})},ADKLiquidGlassCore:core,ADKLiquidGlass:{acceptsLight:()=>enabled,setLight:value=>light=value}}};
+ vm.runInNewContext(code,state);
+ state.drawCelestial();const full=light.strength;
+ assert.equal(light.kind,'moon');assert.equal(light.x,900);
+ sample.moon.illumination=.5;state.drawCelestial();assert.equal(checks,1);assert.equal(light.strength,full/2);
+ now+=800;transmission=0;state.drawCelestial();assert.equal(light.kind,'ambient');assert.equal(light.strength,0);
+ now+=800;enabled=false;state.drawCelestial();assert.equal(checks,2);
+});
+
 test('clock tint darkens only on pale bright surroundings and transitions continuously back to white',()=>{
  for(const rgb of [[139,191,226],[25,45,70],[158,174,185],[250,190,130]])assert.ok(core.clockTintMix(rgb)<.05);
  for(const rgb of [[230,234,237],[248,248,248],[218,226,230]])assert.ok(core.clockTintMix(rgb)>.95);

@@ -42,10 +42,11 @@
     }
     function stopBenchmark(reason='중단'){if(!benchmark)return;benchmarkResult={status:reason,elapsedMs:timingNumber(performance.now()-benchmark.startedAt)};benchmark=null;}
     function performanceSnapshot(){return permitted()?{sampling,enabled:performanceEnabled,overlay:overlayEnabled,latest:lastSample?JSON.parse(JSON.stringify(lastSample)):null,benchmark:benchmark?{status:'측정 중',remainingMs:Math.max(0,benchmark.deadline-performance.now())}:benchmarkResult?JSON.parse(JSON.stringify(benchmarkResult)):null}:null;}
+    const redact=value=>window.ADKApiKeys?.redact(value)??String(value);
     function safeURL(value){
         try{const url=new URL(value,location.href);for(const key of [...url.searchParams.keys()])if(/key|token|secret|auth|appid/i.test(key))url.searchParams.set(key,'[숨김]');return url.href.slice(0,2048);}catch{return String(value).slice(0,2048);}
     }
-    function isAPI(url){return /(^|\.)(neis\.go\.kr|openweathermap\.org|open-meteo\.com|safetydata\.go\.kr|data\.go\.kr|noembed\.com)$/.test(url.hostname);}
+    function isAPI(url){return url.hostname==='adk-dash-safety.giftedwolf16.chatgpt.site'||/(^|\.)(neis\.go\.kr|openweathermap\.org|open-meteo\.com|safetydata\.go\.kr|data\.go\.kr|noembed\.com)$/.test(url.hostname);}
     function summarize(value){
         try{
             if(value instanceof Error)return (value.name+': '+value.message+'\n'+(value.stack||'')).slice(0,4000);
@@ -83,11 +84,12 @@
     }
     function record(level,message,data=null,truncated=false){
         if(!permitted()||!logsEnabled)return;
-        const full=String(data??message),limited=truncated||full.length>MAX_LOG_BODY;
-        logs.unshift({id:++nextId,time:new Date().toISOString(),level,message:String(message).slice(0,4000),data:full.slice(0,MAX_LOG_BODY),truncated:limited,revision:0});
+        const full=redact(data??message),limited=truncated||full.length>MAX_LOG_BODY;
+        logs.unshift({id:++nextId,time:new Date().toISOString(),level,message:redact(message).slice(0,4000),data:full.slice(0,MAX_LOG_BODY),truncated:limited,revision:0});
         if(logs.length>MAX_LOGS)logs.length=MAX_LOGS;totals.log++;if(limited)totals.logTruncated++;dirty=true;
     }
     function updateAPI(entry,values){
+        if(typeof values.body==='string')values.body=redact(values.body);
         if(values.truncated&&!entry.truncated)totals.apiTruncated++;
         Object.assign(entry,values);entry.revision=(entry.revision||0)+1;dirty=true;
     }
@@ -132,7 +134,7 @@
                         }
                     }
                     return response;
-                }catch(error){if(permitted()&&run===generation){record('api-error',address+' · '+summarize(error));if(apiEnabled){apis.unshift({id:++nextId,time:new Date().toISOString(),url:address,status:'오류',headerMs:+(performance.now()-started).toFixed(1),body:summarize(error),bytes:0});if(apis.length>MAX_APIS)apis.length=MAX_APIS;totals.api++;dirty=true;}}throw error;}
+                }catch(error){if(permitted()&&run===generation){record('api-error',address+' · '+summarize(error));if(apiEnabled){apis.unshift({id:++nextId,time:new Date().toISOString(),url:address,status:'오류',headerMs:+(performance.now()-started).toFixed(1),body:redact(summarize(error)),bytes:0});if(apis.length>MAX_APIS)apis.length=MAX_APIS;totals.api++;dirty=true;}}throw error;}
             };
             window.fetch=fetchHook;
         }else if(!needFetch&&fetchHook){if(window.fetch===fetchHook)window.fetch=originalFetch;fetchHook=null;}

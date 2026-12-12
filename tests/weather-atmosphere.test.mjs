@@ -81,6 +81,29 @@ test('clock background sampling follows the painted fog without reading pixels o
  engine.release();assert.equal(engine.sampleBackground(base,.27),base);assert.ok(engine.backdropRevision()>rev);
 });
 
+test('fog ignores subpixel colour fluctuations and follows gradual light changes without four-level jumps',()=>{
+ const h=harness(),engine=h.api.createFogRenderer(h.canvas());engine.resize(1280,720);
+ let now=0;
+ const draw=b=>{
+  engine.draw({fog:.7,transitionMs:1000},[b,b,b],100,now+=100);
+  return engine.sampleBackground([0,0,0],.42)[0]/.985;
+ };
+ for(let i=0;i<150;i++)draw(150);
+ const steady=draw(150),builds=engine.snapshot().gradientBuilds;
+ for(let i=0;i<270;i++)assert.equal(draw(150+Math.sin(i*.12)*.45),steady);
+ assert.equal(engine.snapshot().gradientBuilds,builds);
+ let previous=steady;
+ for(let i=1;i<=200;i++){
+  const next=draw(150-i*.1);
+  assert.ok(next<=previous&&previous-next<=1.001);previous=next;
+ }
+ assert.ok(steady-previous>15);
+ for(let i=0;i<1000;i++)engine.draw({fog:0},null,100,now+=100);
+ assert.equal(engine.snapshot().active,false);
+ draw(20);
+ assert.ok(engine.sampleBackground([0,0,0],.42)[0]<60);
+});
+
 test('developer cloud and fog overrides are bounded, cache-aware, and restore automatic classification',()=>{
  const {api}=harness(),input={cloud:100,data:{code:45,humidity:100,visibility:200}},automatic=api.profile(input);
  const manual=api.profile({...input,cloudTypes:{high:'cirrostratus',mid:'altostratus',low:'cumulonimbus'},fogMode:'manual',fogDensity:.31,transitionMs:2500});
@@ -144,6 +167,32 @@ test('fog masks have transparent top and foreground edges with nonuniform interi
  const centre=Array.from({length:256},(_,x)=>values[(15*256+x)*4+3]);assert.ok(new Set(centre).size>8);assert.ok(Math.abs(centre[0]-centre[255])<10);
  assert.ok(values[(15*256+100)*4+3]>values[(55*256+100)*4+3]*4,'moisture gathers near the horizon instead of forming bright patches across the foreground');
 });
+test('broken cloud banks taper outward and avoid horizontal rows at both quality levels',()=>{
+ const a=html.indexOf('  function cloudGeometry('),b=html.indexOf('  function buildClouds(',a),c={cloudReliefAmount:.5};
+ vm.createContext(c);vm.runInContext(html.slice(a,b),c);
+ for(const lowPower of [false,true])for(const type of ['cirrocumulus','altocumulus','stratocumulus']){
+  const stride=type==='cirrocumulus'?1:type==='stratocumulus'?3:lowPower?4:7;
+  const edge=[],core=[];
+  for(let n=0;n<32;n++){
+   const cloud={sx:120,sy:35,seed:9284+319117*n};
+   c.cloudGeometry(cloud,lowPower,type);
+   const main=cloud.rows[0].filter((_,i)=>i%stride===0);
+   assert.ok(main.length<=44);
+   for(const p of main){
+    const x=Math.abs(p.x)/cloud.sx;
+    assert.ok(x<1.4&&Math.abs(p.y)<1.4*cloud.sy);
+    if(x>.8)edge.push(p);
+    if(x<.4)core.push(p);
+   }
+  }
+  const mean=(list,k)=>list.reduce((v,p)=>v+p[k],0)/list.length;
+  assert.ok(edge.length>10&&core.length>40);
+  assert.ok(mean(edge,'rx')<.88*mean(core,'rx'));
+  assert.ok(mean(edge,'depth')<mean(core,'depth'));
+  assert.ok(new Set(core.map(p=>Math.round(p.y/2))).size>14);
+ }
+});
+
 test('new cloud shapes use bounded deterministic geometry and keep flat layers distinct from thunderstorm anvils',()=>{
  const a=html.indexOf('  function cloudGeometry('),b=html.indexOf('  function buildClouds(',a),c={cloudReliefAmount:.5};vm.createContext(c);vm.runInContext(html.slice(a,b),c);
  const shape=type=>{const cloud={sx:120,sy:35,seed:9284};c.cloudGeometry(cloud,false,type);return cloud;};

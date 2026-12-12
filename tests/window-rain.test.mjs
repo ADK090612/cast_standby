@@ -48,6 +48,18 @@ test('contact conserves volume and momentum and keeps a finite bridge before rel
  const d=m.drops[0],first=h.api.mergeShape(d);assert.ok(first);assert.match(first.svg,/feGaussianBlur/);assert.match(first.svg,/18 -8/);assert.equal((first.svg.match(/<circle/g)||[]).length,2);
  for(let i=0;i<8;i++)m.step(.1,{kind:'none'});assert.equal(h.api.mergeShape(d),null);assert.equal(m.snapshot().merges,1);
 });
+test('sliding drops stretch at the top and leave a tapered track that fades from the tail',()=>{
+ const h=harness(),canvas=h.document.createElement('canvas'),r=h.api.createRenderer(canvas,{appendChild(){}},seeded());
+ r.model.resize(1280,720);
+ const d=r.model.add(200,80,10,260);d.age=1;
+ for(let i=0;i<=50;i++)r.render({kind:'none',windX:.4},100+i*50,1280,720);
+ const node=h.nodes.find(n=>n.className?.includes('is-sliding'));
+ assert.match(node.style.clipPath,/^path/);
+ const tracks=[...r.model.tracks];
+ assert.ok(tracks.length>1&&tracks[0].fade<tracks.at(-1).fade*.2);
+ assert.equal(tracks.at(-1).drawEnd,0);
+});
+
 test('small drops pin while a coalesced drop crosses the sliding threshold and leaves a bounded wet track',()=>{
  const h=harness(),m=h.api.createModel(seeded());m.resize(800,600);m.add(100,100,3,40);m.add(105.9,100,3,40);
  for(let i=0;i<80;i++)m.step(.05,{kind:'none'});

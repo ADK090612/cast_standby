@@ -121,7 +121,7 @@
                 if(force&&current&&now-current.fetchedAt>=0&&now-current.fetchedAt<MIN_REQUEST_GAP)return;
                 if(!force&&now<(nextAt[stop.id]||0))return;
                 if(!reserve(stop,now,force))return;
-                const url=new URL('https://apis.data.go.kr/6270000/dbmsapi02/getRealtime02');url.search=new URLSearchParams({serviceKey:SERVICE_KEY,bsId:stop.id});
+                const url=new URL('https://apis.data.go.kr/6270000/dbmsapi02/getRealtime02');url.search=new URLSearchParams({serviceKey:window.ADKApiKeys?.get('bus',SERVICE_KEY)??SERVICE_KEY,bsId:stop.id});
                 let reason='network';
                 try{
                     const response=await fetch(url,{cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});if(!response.ok){reason='http-'+response.status;throw Error('버스 조회 실패');}

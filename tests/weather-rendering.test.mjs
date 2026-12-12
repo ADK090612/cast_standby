@@ -16,6 +16,23 @@ function sourceBetween(start,end) {
   assert.ok(from>=0&&to>from,`Missing source boundary: ${start}`);
   return html.slice(from,to);
 }
+test('heavy rain stays fine at every depth and the highlight follows the wind along the streak',()=>{
+  const strokes=[],rain=[.2,.4,.6,.95].map((depth,i)=>({depth,x:50+i*30,y:100,vx:3,vy:14,terminal:1,len:9}));
+  const c={rain,weatherWorkScale:1,width:1280,height:720,weatherLimits:{},beads:[],splashes:[],
+    updateWeatherLimits(){},precipitationProfile:()=>({rainSpeed:14,rainWidth:1.7,windGain:1}),spawnRain(){},
+    clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),applyAirDrag(){},landSurface:()=>null,
+    effectCtx:{beginPath(){},moveTo(x,y){this.start=[x,y];},lineTo(x,y){this.end=[x,y];},
+      stroke(){strokes.push({width:this.lineWidth,dx:this.start[0]-this.end[0],dy:this.start[1]-this.end[1]});}}};
+  vm.createContext(c);vm.runInContext(sourceBetween('  const rainStreakGroups=', '  function getSnowAtlas('),c);
+  c.drawRain({x:1},1,1);assert.equal(strokes.length,6);
+  for(const [i,line] of strokes.entries()){
+    assert.ok(line.width>0&&line.width<=1.1&&line.dy>0&&line.dy<18);
+    assert.ok(Math.abs(line.dx/line.dy-3/14)<1e-6);
+    if(i>0&&i<4)assert.ok(line.width>strokes[i-1].width);
+    if(i>=4)assert.ok(line.dy<strokes[i-2].dy);
+  }
+});
+
 function nightScene(phase='night',amount=50,visibility=1) {
   const paints=[];
   const starCtx={globalAlpha:1,createRadialGradient:()=>({stops:[],addColorStop(offset,color){this.stops.push({offset,color});}}),fillRect(...rect){paints.push({rect,gradient:this.fillStyle});}};

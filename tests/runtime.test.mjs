@@ -7,7 +7,7 @@ function runtime({fetch,href='https://example.test/app/index.html',parentIsTop=t
   class Target extends EventTarget{}
   const jobs=new Map(),frames=new Map(),idle=new Map(),microtasks=[],workers=[],observers=[],contexts=[];let next=0;
   class Worker extends Target{constructor(){super();this.terminated=false;workers.push(this);}terminate(){this.terminated=true;}}
-  class Observer{constructor(callback){this.callback=callback;this.disconnected=false;observers.push(this);}disconnect(){this.disconnected=true;}}
+  class Observer{constructor(callback){this.callback=callback;this.disconnected=false;observers.push(this);}observe(){this.disconnected=false;}disconnect(){this.disconnected=true;}}
   class AudioContext{constructor(){this.closed=false;contexts.push(this);}async close(){this.closed=true;}}
   class LocalURL extends URL{static createObjectURL(){return 'blob:fixture-'+(++next);}static revokeObjectURL(){}}
   const doc=new Target();doc.documentElement={style:{},classList:{add(){},remove(){}}};doc.body={style:{}};doc.querySelectorAll=()=>[];doc.getAnimations=()=>[];
@@ -29,6 +29,15 @@ function runtime({fetch,href='https://example.test/app/index.html',parentIsTop=t
     fetch:fetch||((_url,{signal})=>new Promise((_resolve,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true})))});
   vm.createContext(window);vm.runInContext(source,window);return {window,api:window.ADKRuntime,jobs,frames,idle,microtasks,workers,observers,contexts,navigation,history,storage,children};
 }
+test('detached observers and unread error responses leave the active counts',async()=>{
+ const {window,api}=runtime({fetch:async()=>new Response('unavailable',{status:503})});
+ const observer=new window.MutationObserver(()=>{});
+ observer.observe(window.document);observer.disconnect();assert.equal(api.activity.observers,0);
+ observer.observe(window.document);assert.equal(api.activity.observers,1);
+ for(let attempt=0;attempt<10;attempt++)assert.equal((await window.fetch('/fixture')).status,503);
+ assert.equal(api.activity.requests,0);
+ api.shutdown();assert.ok(observer.disconnected);assert.equal(api.activity.observers,0);
+});
 test('completed short-lived workers are released from runtime tracking',()=>{
  const h=runtime();
  for(let i=0;i<144;i++){const worker=new h.window.Worker();assert.equal(h.api.activity.workers,1);worker.terminate();assert.equal(worker.terminated,true);assert.equal(h.api.activity.workers,0);}
