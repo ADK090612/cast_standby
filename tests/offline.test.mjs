@@ -56,6 +56,38 @@ test('first execution caches automatically, keeps its progress notification and 
   assert.equal(c.context.appNotifications.length,1);assert.equal(c.context.appNotifications[0].offlineState,'complete');
   await c.api.initializeCache();assert.equal(c.writes,1);
 });
+test('cache notifications use one persistent preview while the settings and history keep their current progress',async()=>{
+  const c=controller(),{api,context,events}=c,phases=[],cache=context.window.ADKOfflineCache;
+  context.window.ADKServiceStatus={setCacheProgress(phase,percent){phases.push([phase,percent]);return !!phase;}};
+  const add=context.addCustomNotification;
+  context.addCustomNotification=(...args)=>{assert.equal(args[5].suppressPreview,true);return add(...args);};
+  await api.perform(async()=>{
+    api.setProgress(17,40,'캐시 다운로드 중');
+    assert.equal(context.appNotifications[0].offlineBanner,true);
+    cache.pause();cache.resume();
+    api.setStatus('캐시 저장 완료',{done:1,total:1});
+  },'캐시 준비 중',true,'cache');
+  assert.deepEqual(phases.slice(0,4),[['preparing',null],['running',43],['paused',43],['running',43]]);
+  assert.deepEqual(phases.at(-1),['complete',100]);
+  assert.equal(context.appNotifications.length,1);assert.equal(context.appNotifications[0].offlineBanner,false);
+  assert.equal(events.filter(event=>event[0]==='preview').length,0);
+  phases.length=0;
+  await api.perform(async()=>api.setProgress(2,3,'ZIP 생성 중'),'오프라인 ZIP 패키지');
+  assert.equal(phases.length,0);
+});
+test('cancellation and errors close the cache banner and restore the existing result preview',async()=>{
+  for(const cancel of [true,false]){
+    const {api,context,events}=controller(),states=[];
+    context.window.ADKServiceStatus={setCacheProgress(phase){states.push(phase);return !!phase;}};
+    await api.perform(async()=>{
+      if(cancel){context.window.ADKOfflineCache.cancel();await api.cacheCheckpoint();}
+      throw new Error('failed');
+    },'준비 중',true,'cache');
+    assert.equal(states.at(-1),null);
+    assert.equal(context.appNotifications[0].offlineState,cancel?'cancelled':'error');
+    assert.equal(events.filter(event=>event[0]==='preview').length,1);
+  }
+});
 test('deleted cache stays absent until manual download and never shows a delete button while absent',async()=>{
   const c=automaticCacheController(true);await c.api.initializeCache();assert.equal(c.writes,0);
   assert.equal(c.nodes.get('offline-cache-btn').hidden,false);assert.equal(c.nodes.get('offline-cache-clear-btn').hidden,true);

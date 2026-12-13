@@ -18,3 +18,22 @@ test('wave renewal starts from its previous endpoint and stale completions canno
 test('hidden progress, history mode, reduced motion and low performance create no wave animations',()=>{
  for(const disable of [h=>h.classes.add('hidden'),h=>h.c.historyOpen=true,h=>h.c.progressMotion.matches=true,h=>h.classes.add('low-performance-mode')]){const h=harness();disable(h);h.c.syncProgressWaves();assert.equal(h.animations.length,0);}
 });
+test('cache uses the same three waves, yielding to the update and stopping while paused or hidden',()=>{
+ const h=harness(),update=h.c.node.querySelector(),cacheFill={...h.fill,style:{width:'43%'}};
+ const cache={hidden:false,dataset:{phase:'running'},querySelector:()=>cacheFill};
+ h.c.node.querySelector=selector=>selector==='#cache-notification'?cache:update;
+ const active=()=>{h.c.syncProgressWaves();return h.c.progressWaves.length;};
+ h.classes.add('hidden');
+ assert.equal(active(),3);assert.equal(h.c.progressWaves[0].fill,cacheFill);
+ h.classes.clear();
+ assert.equal(active(),3);assert.equal(h.c.progressWaves[0].fill,h.fill);
+ assert.ok(h.animations.slice(0,3).every(a=>a.cancelled));
+ h.classes.add('hidden');
+ assert.equal(active(),3);assert.equal(h.c.progressWaves[0].fill,cacheFill);
+ for(const phase of ['paused','cancelling','complete']){
+  cache.dataset.phase=phase;assert.equal(active(),0);
+  cache.dataset.phase='running';assert.equal(active(),3);
+ }
+ cache.hidden=true;assert.equal(active(),0);assert.equal(cacheFill.style.width,'43%');
+ assert.ok(h.children.every(child=>child.removed));
+});

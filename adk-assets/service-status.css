@@ -28,7 +28,7 @@ body.settings-open .service-status-icon{opacity:1;background:#080a0d;border-colo
 .service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))::before,.service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
 .service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))::before{inset:auto;left:50%;top:12px;width:var(--service-origin-width);height:64px;transform:translateX(-50%);border-radius:999px;background:#080a0d;box-shadow:0 0 18px 8px rgba(8,10,13,.86),0 0 48px 32px rgba(8,10,13,.58),0 0 96px 64px rgba(8,10,13,.26),0 0 152px 104px rgba(8,10,13,.08)}
 .service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))::after{background:radial-gradient(ellipse 90% 72% at 50% 115%,rgba(135,96,255,.26) 0%,rgba(109,76,222,.18) 40%,rgba(96,73,182,.06) 65%,transparent 85%);opacity:0;transition:opacity .4s ease}
-.service-status-zone:not([data-history-open="true"]):has(>#update-notification:not(.hidden))::after,.service-status-zone:not([data-history-open="true"]):has(>.service-update-preview:not([hidden]):not(.hidden))::after{opacity:var(--service-open)}
+.service-status-zone:not([data-history-open="true"]):has(>.service-operation:not([hidden]):not(.hidden))::after,.service-status-zone:not([data-history-open="true"]):has(>.service-update-preview:not([hidden]):not(.hidden))::after{opacity:var(--service-open)}
 .service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))>.service-status-icon{grid-column:1;grid-row:1;justify-self:center;align-self:center;opacity:1;filter:none;background:#080a0d;border-color:transparent}
 .service-liquid-lens{display:none;position:absolute;inset:0;z-index:-2;overflow:hidden;border:0;border-radius:inherit;pointer-events:none;backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(158deg,rgba(255,255,255,.06),transparent 40%,rgba(255,255,255,.025)),rgba(12,16,24,.28);box-shadow:none}
 .service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden))>.service-liquid-lens{display:block}
@@ -42,29 +42,37 @@ body.settings-open .service-status-icon{opacity:1;background:#080a0d;border-colo
 #service-status>#custom-notification-pill .notification-preview-message{grid-column:2;grid-row:2;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;min-width:0;max-width:100%;margin:0;overflow:hidden;white-space:normal!important;font-size:14px;line-height:1.55;color:rgba(255,255,255,.82)!important}
 #service-status>#custom-notification-pill .notification-preview-icon{color:#fff!important}
 
-#service-status>#update-notification{grid-column:1;grid-row:3;position:static!important;inset:auto!important;transform:none!important;translate:none!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;min-width:0;margin:0!important;padding:0 24px 22px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#fff;overflow:visible!important;transition:none!important}
+#service-status>:is(#update-notification,#cache-notification){grid-column:1;grid-row:3;position:static!important;inset:auto!important;transform:none!important;translate:none!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;min-width:0;margin:0!important;padding:0 24px 22px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#fff;overflow:visible!important;transition:none!important}
 #service-status>#update-notification.hidden{display:none!important}
 #service-status>#update-notification>div{padding:0!important}
-#service-status #update-notification-header{height:auto;min-height:30px;padding:0;white-space:normal}
-#service-status #update-notification-header>.font-semibold{font-size:16px;line-height:1.4;white-space:normal;text-align:center}
-#service-status #update-notification-progress{padding:0;margin-top:12px}
 #service-status>#update-notification>div>div:last-child{opacity:1!important;margin-top:14px;gap:8px}
-#service-status #go-to-update-btn,#service-status #remind-later-btn{min-height:38px;padding:8px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.1);font-size:13px;color:#fff}
+#service-status #go-to-update-btn,#service-status #remind-later-btn,#service-status .service-cache-actions>button{min-height:38px;padding:8px 14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.1);font-size:13px;color:#fff}
 #service-status:has(>#update-notification:not(.hidden))>#custom-notification-pill.service-update-preview{display:none!important}
+
+/* A pending update owns the header and the waves until its banner closes. */
+#cache-notification[hidden],#service-status:has(>#update-notification:not(.hidden))>#cache-notification{display:none!important}
+#service-status #cache-notification .service-operation-value,#service-status #cache-notification .service-operation-progress{display:block!important}
+#service-status #cache-notification .service-update-status{display:flex!important}
+#service-status #cache-notification:is([data-phase="paused"],[data-phase="complete"]) .service-loader-slot{display:none}
+#service-status .service-cache-actions{display:flex;gap:8px;margin-top:14px}
+#service-status .service-cache-actions[hidden]{display:none}
+#service-status .service-cache-actions>button{flex:1;min-width:0;border-radius:999px;cursor:pointer;font-weight:600}
+#service-status .service-cache-actions>button:hover:enabled{background:rgba(255,255,255,.19)}
+#service-status .service-cache-actions>button:disabled{opacity:.55;cursor:default}
 
 /* A single reversible progress value moves the dark field, tint and lens together.
    Geometry is laid out once; an interrupted close continues from its current shape. */
-.service-status-zone:not([data-history-open="true"]):has(>.service-notification-preview:not([hidden]):not(.hidden):not(.notification-preview-closing)),.service-status-zone:not([data-history-open="true"]):has(>#update-notification:not(.hidden)){--service-open:1}
-.service-status-zone:not(:has(>#update-notification:not(.hidden))):has(>.notification-preview-closing){transition-duration:.42s}
+.service-status-zone:not([data-history-open="true"]):has(>.service-notification-preview:not([hidden]):not(.hidden):not(.notification-preview-closing)),.service-status-zone:not([data-history-open="true"]):has(>.service-operation:not([hidden]):not(.hidden)){--service-open:1}
+.service-status-zone:not(:has(>.service-operation:not([hidden]):not(.hidden))):has(>.notification-preview-closing){transition-duration:.42s}
 .service-status-zone:not([data-history-open="true"]):has(>.service-surface:not([hidden]):not(.hidden)){clip-path:var(--service-clip)}
 #service-status>#custom-notification-pill.service-notification-preview{opacity:var(--service-content)!important;animation:none!important}
-#service-status>#custom-notification-pill.service-notification-preview>svg,#service-status>#custom-notification-pill.service-notification-preview>span,#service-status>#update-notification>div{translate:0 calc(-8px * (1 - var(--service-content)))}
-#service-status>#update-notification>div{opacity:var(--service-content)}
+#service-status>#custom-notification-pill.service-notification-preview>svg,#service-status>#custom-notification-pill.service-notification-preview>span,#service-status>#update-notification>div,#service-status .service-cache-actions{translate:0 calc(-8px * (1 - var(--service-content)))}
+#service-status>#update-notification>div,#service-status .service-cache-actions{opacity:var(--service-content)}
 #service-status>#custom-notification-pill.notification-preview-entering>svg,#service-status>#custom-notification-pill.notification-preview-entering>span{animation:serviceTextReplace .26s ease both}
 #service-status>#custom-notification-pill.notification-preview-closing{opacity:0!important;transition:opacity .2s ease;pointer-events:none}
 @keyframes serviceTextReplace{from{opacity:0}to{opacity:1}}
 body.low-performance-mode #service-status:has(>.service-surface:not([hidden]):not(.hidden)){backdrop-filter:blur(3px) saturate(1.1)!important;-webkit-backdrop-filter:blur(3px) saturate(1.1)!important}
-@media(max-width:640px){.service-status-zone{top:calc(var(--safe-top,0px) - 6px)}#service-status>#custom-notification-pill.service-notification-preview{padding:0 20px 22px!important}#service-status>#update-notification{padding:0 20px 20px!important}}
+@media(max-width:640px){.service-status-zone{top:calc(var(--safe-top,0px) - 6px)}#service-status>#custom-notification-pill.service-notification-preview{padding:0 20px 22px!important}#service-status>:is(#update-notification,#cache-notification){padding:0 20px 20px!important}}
 @media(max-width:720px){body.settings-open .service-status-zone{top:calc(var(--safe-top,0px) - 6px)}#settings-modal #settings-header{position:relative;flex:0 0 104px!important;min-height:104px;align-items:flex-start!important;margin-bottom:8px!important}#settings-modal #settings-title{position:absolute;left:8px;right:8px;top:68px;margin:0!important;font-size:18px!important;line-height:24px;text-align:left!important}#settings-modal #back-settings-btn{margin-right:auto!important}#settings-modal #close-settings-btn{margin-left:auto!important}}
 @media(prefers-reduced-motion:reduce){.service-status-zone{transition:none}.service-status-icon,.service-alert-dot,.service-update-dot,[data-service-ring]{transition:none}#service-status::before,#service-status::after,#service-status>.service-liquid-lens,#service-status>#custom-notification-pill,#service-status>#custom-notification-pill>svg,#service-status>#custom-notification-pill>span{animation:none!important}}
 
@@ -81,25 +89,28 @@ body.low-performance-mode #service-status:has(>.service-surface:not([hidden]):no
 /* The collapsed host clips its reserved row as well as its real button. This
    also drops the old expanded backdrop's compositor residue below the pill. */
 #service-status:not(:has(>.service-surface:not([hidden]):not(.hidden)))::before,#service-status:not(:has(>.service-surface:not([hidden]):not(.hidden)))::after{content:none;display:none}
-#service-status #update-notification-remaining{display:none!important;position:absolute;left:auto;right:24px;top:44px;transform:translateY(-50%);min-width:0;max-width:calc(50% - 78px);margin:0;font-family:inherit;font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.035em;text-align:right;white-space:nowrap;color:#fff;text-shadow:none;pointer-events:none}
+#service-status .service-operation-value{display:none!important;position:absolute;left:auto;right:24px;top:44px;transform:translateY(-50%);min-width:0;max-width:calc(50% - 78px);margin:0;font-family:inherit;font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.035em;text-align:right;white-space:nowrap;color:#fff;text-shadow:none;pointer-events:none}
 #service-status:not([data-history-open="true"]):has(>#update-notification:not(.hidden)):has(>#update-notification-progress:not(.hidden)) #update-notification-remaining{display:block!important}
 /* The left arc is already lit at zero. The countdown covers the rest of the panel. */
-#service-status>#update-notification-progress{
+#service-status .service-operation-progress{
  display:none!important;position:absolute;inset:auto 0 0!important;width:auto;height:var(--service-panel-radius);
  margin:0!important;padding:0!important;border:0;overflow:hidden;pointer-events:none;z-index:0
 }
 #service-status:not([data-history-open="true"]):has(>#update-notification:not(.hidden))>#update-notification-progress:not(.hidden){display:block!important}
 #service-status #update-notification-time{display:none!important}
-#service-status #update-notification-track{width:calc(100% - var(--service-panel-radius));height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
-#service-status #update-notification-fill{
+#service-status .service-operation-track{width:calc(100% - var(--service-panel-radius));height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+#service-status .service-operation-fill{
  --progress-softness:12px;
  position:relative;overflow:hidden;box-sizing:content-box;padding:0 var(--progress-softness) 0 var(--service-panel-radius);
  height:100%;border-radius:0;background:none;box-shadow:none;transition:width .8s linear;
  --progress-fade:linear-gradient(90deg,#000 calc(100% - var(--progress-softness)),transparent);
  -webkit-mask-image:var(--progress-fade);mask-image:var(--progress-fade)
 }
+@media(prefers-reduced-motion:no-preference){
+ #service-status #cache-notification .service-operation-fill{transition-duration:.15s}
+}
 /* Reveal a fixed light field so the curved ends stay aligned as the fill grows. */
-#service-status #update-notification-fill::before{
+#service-status .service-operation-fill::before{
  content:"";position:absolute;inset:0 auto 0 0;width:var(--service-expand-width);
  --light-stops:transparent,rgba(255,255,255,.21) 58%,rgba(255,255,255,.56) 84%,rgba(255,255,255,.94) calc(100% - 1.5px),#fff;
  background:
@@ -108,8 +119,8 @@ body.low-performance-mode #service-status:has(>.service-surface:not([hidden]):no
   radial-gradient(circle var(--service-panel-radius) at 0 0,var(--light-stops)) right / var(--service-panel-radius) 100% no-repeat;
  mask-image:linear-gradient(transparent,#000 56%)
 }
-@media(max-width:640px){#service-status #update-notification-remaining{right:20px;font-size:26px}}
-@media(prefers-reduced-motion:reduce){#service-status #update-notification-fill{transition:none}}
+@media(max-width:640px){#service-status .service-operation-value{right:20px;font-size:26px}}
+@media(prefers-reduced-motion:reduce){#service-status .service-operation-fill{transition:none}}
 
 /* Three small compositor layers vary the white wash; the original fill still owns progress. */
 #service-status .service-progress-wave{position:absolute;left:0;bottom:-12%;width:58%;height:110%;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 105%,rgba(255,255,255,.38),rgba(255,255,255,.12) 45%,transparent 74%);transform-origin:50% 100%;pointer-events:none}
@@ -117,21 +128,21 @@ body.low-performance-mode #service-status:has(>.service-surface:not([hidden]):no
 body.low-performance-mode #service-status .service-progress-wave{display:none}
 
 /* Mirror the countdown's inset and centreline while the icon retains the centre. */
-#service-status>#update-notification-header.service-update-status{display:none!important;position:absolute;inset:44px auto auto 24px;width:calc(50% - 78px);height:auto;min-height:32px;margin:0;padding:0;transform:translateY(-50%);justify-content:flex-start;align-items:center;gap:6px;z-index:1;color:#fff;opacity:var(--service-content);white-space:normal}
+#service-status .service-update-status{display:none!important;position:absolute;inset:44px auto auto 24px;width:calc(50% - 78px);height:auto;min-height:32px;margin:0;padding:0;transform:translateY(-50%);justify-content:flex-start;align-items:center;gap:6px;z-index:1;color:#fff;opacity:var(--service-content);white-space:normal}
 #service-status:not([data-history-open="true"]):has(>#update-notification:not(.hidden))>#update-notification-header.service-update-status{display:flex!important}
-#service-status>#update-notification-header.service-update-status>.font-semibold{min-width:0;font-size:16px;font-weight:750;line-height:1.3;text-align:left;white-space:normal!important;word-break:keep-all}
-#service-status>#update-notification-header.service-update-status>.update-notification-loader{flex:0 0 16px;width:16px;height:16px}
-@media(max-width:640px){#service-status>#update-notification-header.service-update-status{left:20px;min-height:26px;gap:5px}#service-status>#update-notification-header.service-update-status>.font-semibold{font-size:12px}#service-status>#update-notification-header.service-update-status>.update-notification-loader{flex-basis:12px;width:12px;height:12px}}
+#service-status .service-update-status>.font-semibold{min-width:0;font-size:16px;font-weight:750;line-height:1.3;text-align:left;white-space:normal!important;word-break:keep-all}
+#service-status .service-update-status>.update-notification-loader{flex:0 0 16px;width:16px;height:16px}
+@media(max-width:640px){#service-status .service-update-status{left:20px;min-height:26px;gap:5px}#service-status .service-update-status>.font-semibold{font-size:12px}#service-status .service-update-status>.update-notification-loader{flex-basis:12px;width:12px;height:12px}}
 
 /* Keep the original 42px loader geometry inside an honestly sized slot. */
-#service-status>#update-notification-header.service-update-status{gap:12px}
+#service-status .service-update-status{gap:12px}
 #service-status .service-loader-slot{position:relative;display:block;width:26px;height:26px;flex:0 0 26px;margin:0;padding:0}
 #service-status .service-loader-slot>.update-notification-loader{display:block;position:absolute;left:50%;top:50%;translate:-50% -50%;width:42px;height:42px;flex:none;margin:0;scale:.42;transform-origin:center}
-#service-status>#update-notification-header.service-update-status>.font-semibold{flex:0 1 auto;max-width:calc(100% - 38px)}
-@media(max-width:640px){#service-status>#update-notification-header.service-update-status{gap:8px}#service-status .service-loader-slot{width:20px;height:20px;flex-basis:20px}#service-status .service-loader-slot>.update-notification-loader{scale:.34}#service-status>#update-notification-header.service-update-status>.font-semibold{max-width:calc(100% - 28px)}}
+#service-status .service-update-status>.font-semibold{flex:0 1 auto;max-width:calc(100% - 38px)}
+@media(max-width:640px){#service-status .service-update-status{gap:8px}#service-status .service-loader-slot{width:20px;height:20px;flex-basis:20px}#service-status .service-loader-slot>.update-notification-loader{scale:.34}#service-status .service-update-status>.font-semibold{max-width:calc(100% - 28px)}}
 @media(max-width:480px){
- #service-status:has(>#update-notification:not(.hidden))>.service-liquid-lens{background-color:rgba(12,16,24,.55)}
- #service-status>#update-notification-header.service-update-status{left:4vw;width:calc(50% - 58px - 4vw);gap:4px}
- #service-status>#update-notification-header.service-update-status>.font-semibold{max-width:calc(100% - 24px);text-wrap:balance}
- #service-status #update-notification-remaining{right:4vw;max-width:calc(50% - 58px - 4vw);font-size:clamp(20px,6.5vw,26px)}
+ #service-status:has(>.service-operation:not([hidden]):not(.hidden))>.service-liquid-lens{background-color:rgba(12,16,24,.55)}
+ #service-status .service-update-status{left:4vw;width:calc(50% - 58px - 4vw);gap:4px}
+ #service-status .service-update-status>.font-semibold{max-width:calc(100% - 24px);text-wrap:balance}
+ #service-status .service-operation-value{right:4vw;max-width:calc(50% - 58px - 4vw);font-size:clamp(20px,6.5vw,26px)}
 }

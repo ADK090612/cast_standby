@@ -1009,13 +1009,24 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 </head>
 <body class="min-h-screen text-white overflow-hidden">
 
-    <div id="update-notification" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden bg-blue-600/80 backdrop-blur-md border border-blue-400 text-white rounded-[24px] shadow-lg transition-all duration-300 overflow-hidden group hover:bg-blue-600/95 max-h-[44px] hover:max-h-[100px] w-[230px] max-w-[calc(100vw-2rem)] hover:w-[300px]">
+    <div id="cache-notification" class="service-surface service-operation" hidden>
+        <div class="service-update-status flex items-center" role="status"><span class="font-semibold">캐시 다운로드 중</span></div>
+        <span class="service-operation-value" role="progressbar" aria-label="오프라인 캐시 다운로드" aria-valuemin="0" aria-valuemax="100"></span>
+        <div class="service-operation-progress" aria-hidden="true">
+            <div class="service-operation-track"><span class="operation-progress-fill service-operation-fill"></span></div>
+        </div>
+        <div class="service-cache-actions">
+            <button type="button" data-offline-cache-action="pause">일시 정지</button>
+            <button type="button" data-offline-cache-action="cancel">취소</button>
+        </div>
+    </div>
+    <div id="update-notification" class="service-operation fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden bg-blue-600/80 backdrop-blur-md border border-blue-400 text-white rounded-[24px] shadow-lg transition-all duration-300 overflow-hidden group hover:bg-blue-600/95 max-h-[44px] hover:max-h-[100px] w-[230px] max-w-[calc(100vw-2rem)] hover:w-[300px]">
         <div class="flex flex-col w-full h-full p-2">
             <div class="flex items-center justify-center gap-2 cursor-pointer w-full h-[28px] shrink-0 px-2 whitespace-nowrap" id="update-notification-header" role="status" aria-live="polite">
                 <span class="font-semibold text-sm whitespace-nowrap">업데이트 준비 중</span>
                 <span class="service-loader-slot" aria-hidden="true"><span class="region-loader-dots update-notification-loader" aria-hidden="true"><span class="region-loader-dot"></span><span class="region-loader-dot"></span><span class="region-loader-dot"></span><span class="region-loader-dot"></span></span></span>
             </div>
-            <div id="update-notification-progress" class="operation-progress hidden shrink-0" role="status" aria-live="polite"><div id="update-notification-time" class="operation-progress-time"><span>강제 업데이트까지 남은 시간</span><span id="update-notification-remaining" class="operation-progress-value">10:00</span></div><div id="update-notification-track" class="operation-progress-track"><span id="update-notification-fill" class="operation-progress-fill"></span></div></div>
+            <div id="update-notification-progress" class="operation-progress service-operation-progress hidden shrink-0" role="status" aria-live="polite"><div id="update-notification-time" class="operation-progress-time"><span>강제 업데이트까지 남은 시간</span><span id="update-notification-remaining" class="operation-progress-value service-operation-value">10:00</span></div><div id="update-notification-track" class="operation-progress-track service-operation-track"><span id="update-notification-fill" class="operation-progress-fill service-operation-fill"></span></div></div>
             <div class="flex justify-center gap-2 mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 delay-100 w-full">
                 <button id="go-to-update-btn" class="flex-1 bg-white/20 hover:bg-white/30 text-white text-xs py-1.5 px-2 rounded-full transition-colors whitespace-nowrap">업데이트로 이동</button>
                 <button id="remind-later-btn" class="flex-1 bg-black/20 hover:bg-black/30 text-white text-xs py-1.5 px-2 rounded-full transition-colors whitespace-nowrap">나중에 다시 알림</button>
@@ -7207,6 +7218,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
     function showNotificationPill(notification) {
         if(!notification||!appNotifications.some(item=>item.id===notification.id))return;
+        if(notification.offlineBanner){showAllNotifications();return;}
         if(notificationListIsOpen()){notification.read=true;updateNotificationUI();return;}
         closeNotificationList(true);
         const pill=document.getElementById('custom-notification-pill');
@@ -7236,7 +7248,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(expired.developerTest&&typeof developerNotificationIds!=='undefined')developerNotificationIds.delete(expired.id);
         }
         appNotifications.push(notification);
-        updateNotificationUI();if(!notificationListIsOpen())showNotificationPill(notification);
+        updateNotificationUI();if(!options.suppressPreview&&!notificationListIsOpen())showNotificationPill(notification);
         return notification;
     }
 
@@ -7250,6 +7262,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         const badge=document.getElementById('notification-badge');
         const unread=appNotifications.filter(item=>!item.read).length;
         window.ADKServiceStatus?.setUnread(unread);
+        if(window.ADKOfflineCache?.state&&!appNotifications.some(item=>item.offlineCache))window.ADKServiceStatus?.setCacheProgress?.(null);
         badge.textContent=String(unread);
         badge.classList.toggle('has-notifications',unread>0);
         badge.setAttribute('aria-label','새 알림 '+unread+'개');
@@ -7356,6 +7369,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         }
         const pill=document.getElementById('custom-notification-pill');
         if(notificationPillId===notification.id&&!pill.hidden&&pill.dataset.dismissing!=='true'){
+            if(notification.offlineBanner){hideNotificationPill(true);return;}
             pill.querySelector('.notification-preview-message').textContent=notification.message;
             pill.setAttribute('aria-label',notification.title+' · '+notification.message+' · 전체 알림 열기');
         }

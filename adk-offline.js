@@ -33,7 +33,7 @@
         if(done<total&&label===lastProgressLabel&&now-lastProgressAt<150)return;
         lastProgressAt=now;lastProgressLabel=label;setStatus(label,{done,total});
     }
-    let busy=false,operationController=null,operationPromise=null,shuttingDown=false;
+    let busy=false,operationController=null,operationPromise=null,shuttingDown=false,cacheChecking=false;
     const resetKey='dashboardOfflineReset:'+new URL('./',location.href).pathname;
     function requestSignal(milliseconds){return operationController?AbortSignal.any([operationController.signal,AbortSignal.timeout(milliseconds)]):AbortSignal.timeout(milliseconds);}
     window.addEventListener('storage',event=>{
@@ -69,6 +69,15 @@
         const state=cacheControlState();if(!state||state.cancelling||state.committing)return false;
         operationController.abort();syncOperationControls();setStatus('캐싱을 취소하고 있습니다…',lastStatusProgress);return true;
     }
+    function cachePhase(state,progress){
+        if(state==='complete')return 'complete';
+        if(state!=='running'&&state!=='paused')return null;
+        if(operationController?.signal.aborted)return 'cancelling';
+        if(operationPaused)return 'paused';
+        if(operationCommitting)return 'committing';
+        if(!progress)return 'preparing';
+        return cacheChecking?'checking':'running';
+    }
     function notifyOffline(message,{progress=null,quiet=false,state='status'}={}){
         if(!message||typeof addCustomNotification!=='function')return;
         let item=appNotifications.find(item=>item.offlineCache===true);
@@ -76,21 +85,24 @@
         // A dismissed progress alert stays dismissed until the operation finishes.
         if(quiet&&!item)return;
         const percent=progressPercent(progress);
+        const cachePreview=operationKind==='cache'&&!!window.ADKServiceStatus?.setCacheProgress;
         const text=percent===null?message:message+' · '+percent+'% ('+progress.done+'/'+progress.total+')';
         const settingsView='offline';
         if(item){
             item.message=text;item.settingsView=settingsView;
         }else{
-            item=addCustomNotification('general','오프라인',text,undefined,settingsView);
+            item=addCustomNotification('general','오프라인',text,undefined,settingsView,{suppressPreview:cachePreview});
             if(item)item.offlineCache=true;
         }
         if(!item)return;
         item.offlineProgress=percent===null?null:{done:progress.done,total:progress.total,percent};item.offlineState=state;
         item.offlineOperation=state==='running'||state==='paused'?cacheControlState():null;
+        const banner=cachePreview&&window.ADKServiceStatus.setCacheProgress(cachePhase(state,progress),percent);
+        item.offlineBanner=banner&&!!item.offlineOperation;
         if(quiet){updateNotificationContent(item);return;}
         item.read=notificationListIsOpen();updateNotificationUI();
-        // New items already entered through addCustomNotification; only replacements need a preview.
-        if(existing&&!notificationListIsOpen())showNotificationPill(item);
+        // Fall back to the normal preview for errors, cancellation or a missing status host.
+        if((existing||cachePreview)&&!banner&&!notificationListIsOpen())showNotificationPill(item);
         else updateNotificationContent(item);
     }
 
@@ -288,7 +300,7 @@
             for(const image of document.images)if(/^https?:/.test(image.src)&&new URL(image.src).origin!==location.origin)additional.add(image.src);
             for(const node of [document.body,...document.querySelectorAll('[style*="url("]')])for(const match of getComputedStyle(node).backgroundImage.matchAll(/url\(["']?(https?:[^"')]+)["']?\)/g))if(new URL(match[1]).origin!==location.origin)additional.add(match[1]);
             for(const url of additional){await cacheCheckpoint();const response=(source&&await source.match(url))||await fetchWithRetry(url,{mode:'no-cors',cache:'reload'});if(!response.ok&&response.type!=='opaque')throw new Error('이미지 저장 실패: '+url);signal?.throwIfAborted();await cache.put(url,response)}
-            setStatus('캐시 확인 중',{done:resources.length,total:resources.length+2});
+            cacheChecking=true;setStatus('캐시 확인 중',{done:resources.length,total:resources.length+2});
             const pageFile=resourceSet.files.find(file=>file.name===resourceSet.pageName);
             let htmlResponse=null;
             if(source){const previous=await source.match(pageURL);if(previous)try{htmlResponse=await verifiedResponse(previous,pageFile);}catch{}}
@@ -310,7 +322,7 @@
     function perform(action,message,notify=true,kind='other') {
         if(busy||shuttingDown)return Promise.resolve();
         operationSettingsView='offline';
-        operationKind=kind;operationCommitting=false;releaseCachePause();
+        operationKind=kind;operationCommitting=false;cacheChecking=false;releaseCachePause();
         busy=true;operationController=new AbortController();const controller=operationController;
         controller.signal.addEventListener('abort',releaseCachePause,{once:true});syncOperationControls();setStatus(message);
         if(notify)notifyOffline(message,{state:'running'});
@@ -322,7 +334,7 @@
         })();
         return operationPromise;
     }
-    window.ADKOfflineCache={pause:pauseCache,resume:resumeCache,cancel:cancelCache,stop(){shuttingDown=true;operationNotifications=false;operationController?.abort();return operationPromise||Promise.resolve();},get state(){return cacheControlState();},clear(){
+    window.ADKOfflineCache={pause:pauseCache,resume:resumeCache,cancel:cancelCache,stop(){shuttingDown=true;operationNotifications=false;window.ADKServiceStatus?.setCacheProgress?.(null);operationController?.abort();return operationPromise||Promise.resolve();},get state(){return cacheControlState();},clear(){
         operationController?.abort();
         window.ADKUpdate.install({reset:'cache'});return Promise.resolve();
     }};

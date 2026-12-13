@@ -6,6 +6,8 @@
     const channels=new Map(),controller=new AbortController();
     let node=null,timer=null,stopped=false,simulation=null,lastKey='',unread=0,updateAvailable=false,historyOpen=false;
     let progressObserver=null;const progressWaves=[],progressMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const cacheLabels={preparing:'캐시 준비 중',running:'캐시 다운로드 중',paused:'캐시 일시 정지',checking:'캐시 확인 중',committing:'캐시 저장 중',cancelling:'캐시 취소 중',complete:'캐시 저장 완료'};
+    let cacheBanner=null,cacheCloseTimer=null;
     const allowed=()=>!stopped&&!window.ADKRuntime?.staged&&!window.ADKRuntime?.stopped;
     function snapshot(now=Date.now()){
         const online=simulation?.online??navigator.onLine!==false;
@@ -41,6 +43,30 @@
         }
         schedule();syncProgressWaves();
     }
+    function clearCacheBanner(){
+        if(cacheCloseTimer!==null)clearTimeout(cacheCloseTimer);
+        cacheCloseTimer=null;
+        if(cacheBanner)cacheBanner.hidden=true;
+    }
+    function setCacheProgress(phase,percent){
+        if(!cacheBanner||!allowed())return false;
+        if(!Object.hasOwn(cacheLabels,phase)){clearCacheBanner();return false;}
+        if(cacheCloseTimer!==null)clearCacheBanner();
+        if(cacheBanner.dataset.phase!==phase){
+            cacheBanner.dataset.phase=phase;
+            cacheBanner.querySelector('.font-semibold').textContent=cacheLabels[phase];
+        }
+        const value=cacheBanner.querySelector('.service-operation-value');
+        const amount=phase==='complete'?100:Math.min(99,Math.max(0,percent??0));
+        if(value.textContent!==amount+'%'){
+            value.textContent=amount+'%';
+            cacheBanner.querySelector('.service-operation-fill').style.width=amount+'%';
+            value.setAttribute('aria-valuenow',String(amount));
+        }
+        if(cacheBanner.hidden)cacheBanner.hidden=false;
+        if(phase==='complete')cacheCloseTimer=setTimeout(clearCacheBanner,1600);
+        return true;
+    }
     function stopProgressWaves(){
         for(const wave of progressWaves){wave.animation.onfinish=null;wave.animation.cancel();wave.element.remove();}
         progressWaves.length=0;
@@ -53,13 +79,19 @@
         animation.onfinish=()=>{if(!progressWaves.includes(wave))return;animation.onfinish=null;animateProgressWave(wave,last);animation.cancel();};
     }
     function syncProgressWaves(){
-        const banner=node?.querySelector('#update-notification'),progress=node?.querySelector('#update-notification-progress'),fill=progress?.querySelector('#update-notification-fill');
-        const visible=allowed()&&!document.hidden&&!historyOpen&&!progressMotion?.matches&&!document.body?.classList.contains('low-performance-mode')&&banner&&!banner.classList.contains('hidden')&&progress&&!progress.classList.contains('hidden')&&fill?.animate;
+        const banner=node?.querySelector('#update-notification'),progress=node?.querySelector('#update-notification-progress');
+        const updating=banner&&!banner.classList.contains('hidden');
+        const cache=node?.querySelector('#cache-notification');
+        const downloading=cache&&!cache.hidden&&['preparing','running','checking','committing'].includes(cache.dataset?.phase);
+        const fill=updating ? progress&&!progress.classList.contains('hidden')&&progress.querySelector('#update-notification-fill')
+                            : downloading&&cache.querySelector('.service-operation-fill');
+        const visible=allowed()&&!document.hidden&&!historyOpen&&!progressMotion?.matches&&!document.body?.classList.contains('low-performance-mode')&&fill?.animate;
         if(!visible){stopProgressWaves();return;}
-        if(progressWaves.length)return;
+        if(progressWaves.length&&progressWaves[0].fill===fill)return;
+        stopProgressWaves();
         for(let index=0;index<3;index++){
             const element=document.createElement('span');element.className='service-progress-wave';element.setAttribute('aria-hidden','true');fill.appendChild(element);
-            const wave={element,animation:null};progressWaves.push(wave);animateProgressWave(wave);
+            const wave={element,fill,animation:null};progressWaves.push(wave);animateProgressWave(wave);
         }
     }
     function report(service,ok,{channel=service,at=Date.now(),cached=false}={}){
@@ -103,12 +135,18 @@
         const progress=document.getElementById('update-notification-progress'),remaining=document.getElementById('update-notification-remaining');
         if(progress){progress.setAttribute('aria-hidden','true');progress.setAttribute('aria-live','off');node.appendChild(progress);}
         if(remaining){remaining.setAttribute('role','timer');remaining.setAttribute('aria-live','off');remaining.setAttribute('aria-label','강제 업데이트까지 남은 시간');node.appendChild(remaining);button.setAttribute('aria-describedby',remaining.id);}
-        if(typeof MutationObserver!=='undefined'){progressObserver=new MutationObserver(syncProgressWaves);for(const target of [banner,progress,document.body])if(target)progressObserver.observe(target,{attributes:true,attributeFilter:['class','hidden']});}
+        cacheBanner=document.getElementById('cache-notification');
+        if(cacheBanner){
+            const loader=header?.querySelector('.service-loader-slot');
+            if(loader)cacheBanner.querySelector('.service-update-status').appendChild(loader.cloneNode(true));
+            node.appendChild(cacheBanner);
+        }
+        if(typeof MutationObserver!=='undefined'){progressObserver=new MutationObserver(syncProgressWaves);for(const target of [banner,progress,cacheBanner,document.body])if(target)progressObserver.observe(target,{attributes:true,attributeFilter:['class','hidden','data-phase']});}
         progressMotion?.addEventListener?.('change',syncProgressWaves,{signal:controller.signal});
         button.addEventListener('click',()=>{if(typeof window.activateServiceStatus==='function')window.activateServiceStatus();else document.getElementById('notification-toggle')?.click();},{signal:controller.signal});
         render();
     }
-    function stop(){stopProgressWaves();progressObserver?.disconnect();progressObserver=null;const banner=node?.querySelector('#update-notification'),progress=node?.querySelector('#update-notification-progress'),remaining=node?.querySelector('#update-notification-remaining');const header=node?.querySelector('#update-notification-header');if(header&&banner?.firstElementChild)banner.firstElementChild.prepend(header);if(remaining)progress?.querySelector('#update-notification-time')?.appendChild(remaining);if(progress&&banner?.firstElementChild)banner.firstElementChild.insertBefore(progress,banner.firstElementChild.lastElementChild);stopped=true;if(timer!==null)clearTimeout(timer);timer=null;controller.abort();for(const id of ['custom-notification-pill','update-notification']){const surface=node?.querySelector('#'+id);if(surface)document.body.appendChild(surface);}node?.remove();node=null;channels.clear();}
+    function stop(){clearCacheBanner();cacheBanner=null;stopProgressWaves();progressObserver?.disconnect();progressObserver=null;const banner=node?.querySelector('#update-notification'),progress=node?.querySelector('#update-notification-progress'),remaining=node?.querySelector('#update-notification-remaining');const header=node?.querySelector('#update-notification-header');if(header&&banner?.firstElementChild)banner.firstElementChild.prepend(header);if(remaining)progress?.querySelector('#update-notification-time')?.appendChild(remaining);if(progress&&banner?.firstElementChild)banner.firstElementChild.insertBefore(progress,banner.firstElementChild.lastElementChild);stopped=true;if(timer!==null)clearTimeout(timer);timer=null;controller.abort();for(const id of ['custom-notification-pill','update-notification','cache-notification']){const surface=node?.querySelector('#'+id);if(surface)document.body.appendChild(surface);}node?.remove();node=null;channels.clear();}
     const listen=(type,fn)=>window.addEventListener(type,fn,{signal:controller.signal});
     for(const type of ['online','offline'])listen(type,()=>{simulation=null;if(type==='offline')for(const value of channels.values()){value.ok=false;value.until=0;}render();});
     const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
@@ -117,6 +155,6 @@
     listen('standby-developer-options-change',event=>{if(!event.detail?.enabled){simulation=null;render();}});
     listen('standby-runtime-stop',stop);listen('standby-stage-activated',mount);
     document.addEventListener('DOMContentLoaded',mount,{once:true,signal:controller.signal});
-    window.ADKServiceStatus=Object.freeze({report,snapshot,simulate,setUnread,setUpdateAvailable,setHistoryOpen,presentNotification,clearSimulation:()=>{simulation=null;render();}});
+    window.ADKServiceStatus=Object.freeze({report,snapshot,simulate,setUnread,setUpdateAvailable,setHistoryOpen,setCacheProgress,presentNotification,clearSimulation:()=>{simulation=null;render();}});
     if(document.readyState!=='loading')mount();
 })();
