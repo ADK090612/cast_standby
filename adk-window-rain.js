@@ -176,12 +176,18 @@
    const offsetX=light?Math.round(light.offsetX*.24):-4,offsetY=light?Math.round(light.offsetY*.24):-5;
    const shine=light?Math.round(light.shine*16)/16:daylight?.72:.46;
    const key=[daylight,offsetX,offsetY,shine,light?.color].join(':');if(atlas&&atlasKey===key)return;
-   const angle=Math.atan2(offsetY,offsetX),color=light?.color||'rgb(235 246 255)';
+   const color=light?.color||'rgb(235 246 255)';
    if(!atlas)atlas=document.createElement('canvas');atlas.width=128;atlas.height=32;const c=atlas.getContext('2d');
    for(let i=0;i<4;i++){
     const x=i*32+16,y=16,cy=i<2?16:19;
-    const g=c.createRadialGradient(x-1,cy+6,1,x,cy,13);
-    g.addColorStop(0,color.replace(')',' / '+(daylight?.48:.19)+')'));g.addColorStop(.42,'rgba(199,220,240,.15)');g.addColorStop(.6,'rgba(32,47,57,.14)');g.addColorStop(.84,'rgba(8,22,32,.43)');g.addColorStop(1,'rgba(223,238,248,.31)');
+    // Fade to clear before the silhouette. A bright final stop also floods
+    // the stretched tip because the canvas extends that stop beyond the radius.
+    const g=c.createRadialGradient(x-offsetX*.4,cy+5,1,x,cy,i<2?12:11);
+    g.addColorStop(0,color.replace(')',' / '+(daylight?.42:.24)+')'));
+    g.addColorStop(.27,'rgba(199,220,240,.09)');
+    g.addColorStop(.48,'rgba(12,28,43,.19)');
+    g.addColorStop(.69,'rgba(5,16,27,.29)');
+    g.addColorStop(1,'rgba(5,16,27,0)');
     c.fillStyle=g;c.beginPath();
     if(i<2)c.ellipse(x,y,12-i*.9,12.6+i*.7,i?.21:-.12,0,Math.PI*2);
     else{
@@ -189,8 +195,12 @@
      c.quadraticCurveTo(x,31,x-6,28);c.quadraticCurveTo(x-17,22,x-8,11);c.quadraticCurveTo(x-2,6,x,1);
     }
     c.fill();
-    c.fillStyle=color;c.globalAlpha=Math.min(.95,.33+shine);c.beginPath();c.ellipse(x+offsetX,cy+offsetY,1.4,2.1,angle,0,Math.PI*2);c.fill();
-    c.strokeStyle=color;c.globalAlpha=.22+shine*.65;c.lineWidth=1;c.beginPath();c.ellipse(x+offsetX*.16,cy+offsetY*.16,10,10,0,angle-.57,angle+.57);c.stroke();c.globalAlpha=1;
+    const hx=x+offsetX*.82,hy=cy+offsetY*.82;
+    const reflection=c.createRadialGradient(hx,hy,0,hx,hy,4.5);
+    reflection.addColorStop(0,color);
+    reflection.addColorStop(.4,color.replace(')',' / .36)'));
+    reflection.addColorStop(1,color.replace(')',' / 0)'));
+    c.fillStyle=reflection;c.globalAlpha=Math.min(.96,.35+shine);c.fill();c.globalAlpha=1;
    }atlasKey=key;
   }
   function draw(input,now){

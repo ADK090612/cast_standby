@@ -16,13 +16,14 @@
     const geometryTransitions=new Set(['width','height','min-width','max-width','max-height','padding-left','padding-right','padding-top','padding-bottom','margin-left','margin-right','gap','column-gap','row-gap','flex-basis']);
     function read(){try{return core.preferences(JSON.parse(localStorage.getItem(KEY)||'{}'));}catch{return core.preferences();}}
     function reduced(){return document.body.classList.contains('low-performance-mode')||motion.matches||transparency.matches||contrast.matches||moreContrast.matches;}
-    function eligible(){return started&&!stopped&&!window.ADKRuntime?.stopped&&!window.ADKRuntime?.staged&&!document.hidden&&prefs.enabled&&(root.dataset.theme==='weather'||document.body.classList.contains('settings-open'));}
+    function eligible(){return started&&!stopped&&!window.ADKRuntime?.stopped&&!window.ADKRuntime?.staged&&!document.hidden&&(prefs.enabled||prefs.clock===true)&&(root.dataset.theme==='weather'||document.body.classList.contains('settings-open'));}
     const bind=(target,event,handler)=>{if(target){target.addEventListener(event,handler);listeners.push([target,event,handler]);}};
     const attr=(node,name,value)=>{if(node.getAttribute(name)!==String(value))node.setAttribute(name,String(value));};
     function svgNode(tag,values={}){const node=document.createElementNS(NS,tag);for(const [key,value]of Object.entries(values))node.setAttribute(key,value);return node;}
     function definitions(){if(defs)return;svg=svgNode('svg',{'aria-hidden':'true',focusable:'false',class:'adk-lg-definitions'});defs=svgNode('defs');svg.append(defs);document.body.append(svg);}
     function tuneFilter(entry,scale,dispersion=entry.dispersion||1){
-        const index=entry.water?core.waterIndex(550):1.333+.187*prefs.distortion/100,level=Number.isFinite(prefs.dispersion)?prefs.dispersion:50;
+        const glass=entry.glyph&&prefs.clockGlass||prefs;
+        const index=entry.water?core.waterIndex(550):1.333+.187*glass.distortion/100,level=Number.isFinite(glass.dispersion)?glass.dispersion:50;
         const reflect=!!scale&&!!entry.rim&&!(entry.adaptive&&limitReflections);
         if(entry.scale===scale&&entry.index===index&&entry.dispersion===dispersion&&entry.dispersionLevel===level&&entry.reflect===reflect)return;
         const spectrum=core.spectralRefraction(scale,index,entry.water),centre=spectrum.scales[1],scales=spectrum.scales.map(value=>centre+(value-centre)*dispersion*level/50);
@@ -127,7 +128,8 @@
         const entering=node.matches?.('.simple-schedule-pill.is-entering')===true;
         if(node.checkVisibility){if(!node.checkVisibility({checkOpacity:!entering,checkVisibilityCSS:true}))return false;}
         else for(let parent=node;parent;parent=parent.parentElement){const s=getComputedStyle(parent);if(s.display==='none'||s.visibility==='hidden'||Number(s.opacity)<=.03&&(!entering||parent!==node))return false;}
-        const style=getComputedStyle(node),r=node.getBoundingClientRect(),shown=style.display!=='none'&&style.visibility!=='hidden'&&(entering||Number(style.opacity)>.03)&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;
+        const style=getComputedStyle(node),r=node.getBoundingClientRect(),preview=node.id==='liquid-glass-clock-preview'||node.id==='liquid-glass-preview';
+        const shown=style.display!=='none'&&style.visibility!=='hidden'&&(entering||Number(style.opacity)>.03)&&(preview||r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth);
         if(shown)geometry.set(node,r);return shown;
     }
     function pillTransition(event){
@@ -162,6 +164,10 @@
             if(clockSet.has(node)){
                 m.style={fontFamily:style.fontFamily,fontSize:style.fontSize,fontWeight:style.fontWeight,fontStyle:style.fontStyle,letterSpacing:style.letterSpacing};
                 const range=document.createRange();range.selectNodeContents(node);m.textRect=range.getBoundingClientRect();const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget,.aux-clock');m.opacity=Number(getComputedStyle(owner||node).opacity);
+                if(node.id==='liquid-glass-clock-preview'){
+                    const stage=node.parentElement,bounds=stage.getBoundingClientRect();
+                    m.left=m.textRect.left-bounds.left-stage.clientLeft;m.top=m.textRect.top-bounds.top-stage.clientTop;
+                }
             }
         }
         return measured;
@@ -244,7 +250,7 @@
             if(!current()){releaseGlyphURLs(glyph);return;}
             glyph.filterKey=entry.key+'-glyph-'+glyph.id;
             const size=parseFloat(glyph.style.fontSize),isDate=node.id.includes('date')||node.classList?.contains('aux-date')===true;
-            makeFilter(glyph.filterKey,glyph.w,glyph.h,glyph.normal,core.glyphMaterial(prefs,size,isDate).scale);
+            makeFilter(glyph.filterKey,glyph.w,glyph.h,glyph.normal,core.glyphMaterial(prefs.clockGlass||prefs,size,isDate).scale);
             if(glyph.w*glyph.h<=360000){
                 const gloss=specularFilter({key:glyph.filterKey,mask:glyph.mask,heightMask:glyph.height,volumeDepth:Math.max(1.2,Math.min(12,size*.095))},glyph.w,glyph.h),previous=filters.get('gloss-'+(entry.opticalKey||entry.key));
                 if(previous){for(const axis of ['x','y','z'])attr(gloss.point,axis,previous.point.getAttribute(axis));attr(gloss.shine,'specularConstant',previous.shine.getAttribute('specularConstant'));}
@@ -260,7 +266,7 @@
         for(const entry of clocks.values()){entry.requestSignature='';releaseGlyphURLs(entry.readyGlyph);releaseGlyphURLs(entry.loadingGlyph);entry.readyGlyph=entry.loadingGlyph=null;}
     }
     function failClockWorker(){clockWorkerFailed=true;stopClockWorker();if(eligible())queue();}
-    function workerClocks(){return !clockWorkerFailed&&svgBackdrops&&prefs.distortion>0&&typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&typeof createImageBitmap==='function';}
+    function workerClocks(){return !clockWorkerFailed&&svgBackdrops&&prefs.clockGlass.distortion>0&&typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&typeof createImageBitmap==='function';}
     function dispatchClockJob(){
         if(clockWorkerBusy||!clockJobs.size||!eligible())return;
         if(!clockWorker){
@@ -300,15 +306,22 @@
     }
     function clock(node,used,measurement){
         let entry=clocks.get(node);
+        const glass=prefs.clockGlass||prefs,preview=node.id==='liquid-glass-clock-preview';
         if(!prefs.clock||reduced()||!maskSupported||!(measurement?measurement.visible:visible(node))){clearClock(node,entry);return;}
         const text=node.textContent.trim(),isDate=node.id.includes('date')||node.classList?.contains('aux-date')===true;if(!text||text.length>80){clearClock(node,entry);return;}
         const style=measurement?measurement.style:getComputedStyle(node);let rect;if(measurement)rect=measurement.textRect;else{const range=document.createRange();range.selectNodeContents(node);rect=range.getBoundingClientRect();}
         if(!rect.width||!rect.height||rect.width>2000||rect.height>700){clearClock(node,entry);return;}
-        if(!entry){const layer=document.createElement('div'),fill=document.createElement('div'),specular=document.createElement('div');layer.className='adk-lg-clock';layer.setAttribute('aria-hidden','true');fill.className='adk-lg-clock-fill';specular.className='adk-lg-clock-specular';layer.append(fill,specular);document.body.append(layer);entry={layer,fill,specular,signature:'',key:'clock-'+(node.id||(node.closest('.aux-clock')?.id||'aux')+'-'+(isDate?'date':'time'))};clocks.set(node,entry);}
+        if(!entry){
+            const layer=document.createElement('div'),fill=document.createElement('div'),specular=document.createElement('div');
+            layer.className=preview?'adk-lg-clock adk-lg-clock-preview':'adk-lg-clock';layer.setAttribute('aria-hidden','true');
+            fill.className='adk-lg-clock-fill';specular.className='adk-lg-clock-specular';layer.append(fill,specular);
+            (preview?node.parentElement:document.body).append(layer);
+            entry={layer,fill,specular,signature:'',key:'clock-'+(node.id||(node.closest('.aux-clock')?.id||'aux')+'-'+(isDate?'date':'time'))};clocks.set(node,entry);
+        }
         const pad=3,w=Math.ceil(rect.width)+pad*2,h=Math.ceil(rect.height)+pad*2,pixelRatio=Math.min(2,devicePixelRatio||1,Math.sqrt(524288/(w*h)));
-        const signature=[text,w,h,style.fontFamily,style.fontSize,style.fontWeight,style.fontStyle,style.letterSpacing,pixelRatio,svgBackdrops&&prefs.distortion>0].join('|');
+        const signature=[text,w,h,style.fontFamily,style.fontSize,style.fontWeight,style.fontStyle,style.letterSpacing,pixelRatio,svgBackdrops&&glass.distortion>0].join('|');
         const fontSize=parseFloat(style.fontSize);
-        if(entry.materialPrefs!==prefs||entry.materialSize!==fontSize||entry.materialDate!==isDate){entry.material=core.glyphMaterial(prefs,fontSize,isDate);entry.materialPrefs=prefs;entry.materialSize=fontSize;entry.materialDate=isDate;}
+        if(entry.materialPrefs!==glass||entry.materialSize!==fontSize||entry.materialDate!==isDate){entry.material=core.glyphMaterial(glass,fontSize,isDate);entry.materialPrefs=glass;entry.materialSize=fontSize;entry.materialDate=isDate;}
         const m=entry.material;entry.volumeDepth=Math.max(1.2,Math.min(12,fontSize*.095));
         if(signature!==entry.signature){
             if(workerClocks()||entry.readyGlyph?.signature===signature||entry.loadingGlyph?.signature===signature){
@@ -329,32 +342,136 @@
             // Keep the visible boundary vector-based at every size/font/DPR. The
             // bounded bitmap is only the cached optical normal/height field.
             ctx.fillStyle='#fff';ctx.fillText(text,x,y);entry.mask=canvas.toDataURL();
-            if(svgBackdrops&&prefs.distortion>0){const volume=glyphNormals(canvas,w,h);entry.requestSignature=signature;stageClockGlyph({id:++clockJobSequence,node,entry,signature,text,style,rect,pad,w,h,pixelRatio,sx,sy,ascent,mask:entry.mask,normal:volume.normal,height:volume.height,urls:[]});canvas.width=canvas.height=0;const key=entry.opticalKey||entry.key;for(const value of [key,'gloss-'+key])if(filters.has(value))used.add(value);return;}
+            if(svgBackdrops&&glass.distortion>0){const volume=glyphNormals(canvas,w,h);entry.requestSignature=signature;stageClockGlyph({id:++clockJobSequence,node,entry,signature,text,style,rect,pad,w,h,pixelRatio,sx,sy,ascent,mask:entry.mask,normal:volume.normal,height:volume.height,urls:[]});canvas.width=canvas.height=0;const key=entry.opticalKey||entry.key;for(const value of [key,'gloss-'+key])if(filters.has(value))used.add(value);return;}
             glyphClip(entry,text,style,sx,sy,ascent,pad);
             canvas.width=canvas.height=0;entry.signature=signature;masksBuilt++;
             }
         }
-        let optics='blur(.45px) saturate(1.12)';if(svgBackdrops&&prefs.distortion>0){if(!entry.normal){entry.signature='';queue();return;}const key=entry.opticalKey||entry.key,filter=makeFilter(key,w,h,entry.normal,m.scale);used.add(key);optics='url("#'+filter.id+'") '+optics;}
+        if(preview&&entry.previewMask!==entry.mask){
+            entry.fill.style.maskImage='url("'+entry.mask+'")';entry.previewMask=entry.mask;
+        }
+        let optics='blur(.45px) saturate(1.12)';if(svgBackdrops&&glass.distortion>0){if(!entry.normal){entry.signature='';queue();return;}const key=entry.opticalKey||entry.key,filter=makeFilter(key,w,h,entry.normal,m.scale);used.add(key);optics='url("#'+filter.id+'") '+optics;}
         if(entry.optics!==optics){entry.fill.style.setProperty('--lg-clock-optics',optics);entry.optics=optics;}
-        const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget,.aux-clock'),tint=owner?.dataset.lgColorMode==='auto'?'var(--lg-ink,#fff)':node.style.getPropertyValue('color')||'#ffffff';
+        const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget,.aux-clock'),tint=preview?'var(--settings-text,#fff)':owner?.dataset.lgColorMode==='auto'?'var(--lg-ink,#fff)':node.style.getPropertyValue('color')||'#ffffff';
         // Clock opacity affects only the coloured/frosted face. Applying opacity
         // to the lens host would also fade the live refraction and dispersion.
         const opacity=measurement?measurement.opacity:Number(getComputedStyle(owner||node).opacity),cover=m.cover*(Number.isFinite(opacity)?Math.max(0,Math.min(1,opacity)):1);
         if(entry.tint!==tint){entry.fill.style.setProperty('--lg-clock-tint',tint);entry.tint=tint;}
         if(entry.cover!==cover){entry.fill.style.setProperty('--lg-clock-cover',String(cover));entry.cover=cover;}
-        if(entry.left!==rect.left||entry.top!==rect.top||entry.width!==w||entry.height!==h){
-            Object.assign(entry.layer.style,{left:rect.left-pad+'px',top:rect.top-pad+'px',width:w+'px',height:h+'px',opacity:'1'});
-            entry.left=rect.left;entry.top=rect.top;entry.width=w;entry.height=h;
+        const left=measurement?.left??rect.left,top=measurement?.top??rect.top;
+        if(entry.left!==left||entry.top!==top||entry.width!==w||entry.height!==h){
+            Object.assign(entry.layer.style,{left:left-pad+'px',top:top-pad+'px',width:w+'px',height:h+'px',opacity:'1'});
+            entry.left=left;entry.top=top;entry.width=w;entry.height=h;
         }
         if(svgBackdrops&&w*h<=360000){const gloss=specularFilter(entry,w,h);used.add(gloss.key);if(entry.glossId!==gloss.id){entry.specular.style.filter='url("#'+gloss.id+'")';entry.glossId=gloss.id;}if(entry.specular.hidden)entry.specular.hidden=false;}else if(!entry.specular.hidden)entry.specular.hidden=true;
         geometry.set(entry.layer,rect);if(entry.layer.hidden)entry.layer.hidden=false;if(!node.hasAttribute('data-lg-clock-source'))node.setAttribute('data-lg-clock-source','');
     }
-    function syncControls(){for(const [id,key]of [['liquid-glass-enabled','enabled'],['liquid-glass-clock','clock']]){const node=document.getElementById(id);if(node)node.checked=prefs[key];}for(const key of ['transparency','distortion','dispersion']){const input=document.getElementById('liquid-glass-'+key),out=document.getElementById('liquid-glass-'+key+'-value');if(input){input.value=prefs[key];input.style?.setProperty('--range-fill',prefs[key]+'%');}if(out)out.textContent=prefs[key]+'%';}}
+    const controls=['transparency','distortion','dispersion'];
+    let clockTab=false,editorControls=null,editStart=null;
+    function syncGroup(prefix,isClock){
+        const enabled=document.getElementById(prefix+'enabled'),values=isClock?prefs.clockGlass:prefs;
+        if(!enabled)return;
+        enabled.checked=isClock?prefs.clock:prefs.enabled;
+        enabled.setAttribute('aria-label',isClock?'시계 및 날짜 리퀴드 글래스 사용':'일반 리퀴드 글래스 사용');
+        for(const key of controls){
+            const input=document.getElementById(prefix+key),output=document.getElementById(prefix+key+'-value');
+            input.value=values[key];input.style.setProperty('--range-fill',values[key]+'%');
+            output.textContent=values[key]+'%';
+        }
+    }
+    function syncControls(){
+        syncGroup('liquid-glass-',clockTab);
+        if(editorControls)syncGroup('clock-glass-',true);
+    }
+    function persist(){try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}}
+    function changeGroup(isClock,key,value,draft){
+        const reset=key==='reset',defaults=reset?core.preferences():null;
+        if(isClock){
+            const clock=reset?true:key==='enabled'?value:prefs.clock;
+            const clockGlass=reset?defaults.clockGlass:key==='enabled'?prefs.clockGlass:{...prefs.clockGlass,[key]:value};
+            prefs=core.preferences({...prefs,clock,clockGlass});
+        }else{
+            const general=reset?defaults:{...prefs,[key]:value};
+            prefs=core.preferences({...general,clock:prefs.clock,clockGlass:prefs.clockGlass});
+        }
+        if(!draft)persist();
+        syncControls();sync();
+    }
+    function bindGroup(prefix,editor=false){
+        for(const key of ['enabled',...controls]){
+            const input=document.getElementById(prefix+key);
+            bind(input,'input',()=>changeGroup(editor||clockTab,key,key==='enabled'?input.checked:Number(input.value),editor));
+        }
+        bind(document.getElementById(prefix+'reset'),'click',()=>changeGroup(editor||clockTab,'reset',null,editor));
+    }
+    function beginClockEdit(panel,position){
+        if(!panel||stopped)return;
+        if(!editorControls){
+            const sections=document.createElement('div');
+            sections.className='liquid-glass-tabs';sections.setAttribute('role','group');sections.setAttribute('aria-label','시계 편집 항목');
+            sections.innerHTML='<button type="button" aria-pressed="true">시계 스타일</button><button type="button" aria-pressed="false">리퀴드 글래스</button>';
+            panel.prepend(sections);
+            const header=document.querySelector('.liquid-glass-setting-header').cloneNode(true);
+            const ranges=document.querySelector('#liquid-glass-panel .liquid-glass-controls').cloneNode(true);
+            editorControls=document.createElement('section');editorControls.className='clock-glass-settings';
+            header.querySelector('h5').textContent='시계 및 날짜';
+            header.querySelector('[data-glass-use]').textContent='사용';
+            editorControls.append(header,ranges);
+            for(const element of editorControls.querySelectorAll('[id],[for]')){
+                for(const attr of ['id','for'])if(element.hasAttribute(attr))element.setAttribute(attr,element.getAttribute(attr).replace('liquid-glass-','clock-glass-'));
+            }
+            editorControls.setAttribute('aria-labelledby','clock-glass-settings-title');
+            panel.append(editorControls);bindGroup('clock-glass-',true);
+            const buttons=[...sections.children];
+            buttons.forEach((button,i)=>bind(button,'click',()=>{
+                buttons.forEach((item,index)=>item.setAttribute('aria-pressed',String(index===i)));
+                panel.classList.toggle('editing-clock-glass',i===1);
+                panel.scrollTop=0;position();
+            }));
+        }
+        editStart=prefs;syncControls();
+    }
+    function finishClockEdit(save){
+        if(!editStart)return;
+        if(save){if(editStart!==prefs)persist();}
+        else{prefs=editStart;syncControls();sync();}
+        editStart=null;
+    }
+    function setupTabs(){
+        const tabs=['general','clock'].map(key=>document.getElementById('liquid-glass-tab-'+key));
+        if(!tabs.every(Boolean))return;
+        const panel=document.getElementById('liquid-glass-panel');
+        function select(index){
+            clockTab=index===1;
+            tabs.forEach((tab,i)=>{tab.tabIndex=i===index?0:-1;tab.setAttribute('aria-selected',String(i===index));});
+            panel.setAttribute('aria-labelledby',tabs[index].id);
+            document.querySelector('#liquid-glass-settings [data-glass-use]').textContent=clockTab?'시계 사용':'일반 사용';
+            panel.querySelector('.liquid-glass-preview-stage').setAttribute('aria-label',clockTab?'시계 리퀴드 글래스 미리보기 10:08':'일반 리퀴드 글래스 미리보기');
+            document.getElementById('liquid-glass-preview').hidden=clockTab;
+            document.getElementById('liquid-glass-clock-preview').hidden=!clockTab;
+            syncControls();sync();
+        }
+        tabs.forEach((tab,i)=>{
+            bind(tab,'click',()=>select(i));
+            bind(tab,'keydown',event=>{
+                if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+                event.preventDefault();
+                const index=event.key==='Home'?0:event.key==='End'?1:1-i;
+                tabs[index].focus();select(index);
+            });
+        });
+    }
     function paint(){
         frame=null;if(!eligible())return;needsRainPaint=false;const startedAt=performance.now();passes++;
-        const clockNodes=settingsScope?[]:[...document.querySelectorAll(clockSelector)],measured=measureContent(clockNodes),used=new Set();root.dataset.liquidGlass='true';root.dataset.liquidReduced=String(reduced());root.dataset.liquidClock=String(!settingsScope&&prefs.clock&&!reduced()&&maskSupported);
-        for(const node of surfaces)surface(node,used,measured.get(node));
-        if(!settingsScope)rainSurfaces(used);
+        const clockNodes=settingsScope
+            ?(root.dataset.liquidPreviewClock==='true'?[document.getElementById('liquid-glass-clock-preview')]:[])
+            :(prefs.clock?[...document.querySelectorAll(clockSelector)]:[]);
+        const measured=measureContent(clockNodes),used=new Set();
+        root.dataset.liquidGlass=String(prefs.enabled);root.dataset.liquidReduced=String(reduced());root.dataset.liquidClock=String(!settingsScope&&prefs.clock&&!reduced()&&maskSupported);
+        if(prefs.enabled){
+            for(const node of surfaces)surface(node,used,measured.get(node));
+            if(!settingsScope)rainSurfaces(used);
+        }
         for(const node of clockNodes)clock(node,used,measured.get(node));
         for(const entry of clocks.values())for(const glyph of [entry.loadingGlyph,entry.readyGlyph])if(glyph?.filterKey){used.add(glyph.filterKey);used.add('gloss-'+glyph.filterKey);}
         for(const [key,entry]of filters)if(!used.has(key)){entry.filter.remove();filters.delete(key);}
@@ -382,7 +499,7 @@
         const running=started&&!stopped&&!window.ADKRuntime?.staged&&!window.ADKRuntime?.stopped&&!document.hidden&&!reduced()&&document.body.classList.contains('settings-open')&&document.getElementById('display-view')?.classList.contains('hidden')===false;
         const value=String(running);if(root.dataset.liquidPreviewMotion!==value)root.dataset.liquidPreviewMotion=value;
     }
-    function refresh(){if(stopped)return;syncPreviewMotion();queue();}
+    function refresh(){if(stopped)return;sync();}
 
     function paintRainDrops(){
         const before=performance.now();
@@ -390,7 +507,7 @@
         for(const [key,entry]of filters)if(key.startsWith('window-drop:')&&!used.has(key)){entry.filter.remove();filters.delete(key);}
         const cost=performance.now()-before;rainPasses++;rainCostMs+=cost;rainMaxCostMs=Math.max(rainMaxCostMs,cost);
     }
-    function refreshRainDrops(replaced=false){if(settingsScope)return;needsRainPaint=true;requestFrame(false,replaced);}
+    function refreshRainDrops(replaced=false){if(settingsScope||!prefs.enabled)return;needsRainPaint=true;requestFrame(false,replaced);}
     let paneLight=null,lastSampleAt=-Infinity;
     function acceptsLight(){
         if(!eligible()||settingsScope||reduced())return false;
@@ -401,7 +518,7 @@
     }
     function applyLighting(){
         if(!eligible()||reduced())return;const source=(settingsScope?null:light)||{kind:'ambient',x:innerWidth*.25,y:innerHeight*.06,strength:.12,color:'rgb(235 244 255)',environment:core.environment()};
-        if(!settingsScope&&rainDrops.size){
+        if(!settingsScope&&rainDrops.size&&prefs.enabled){
             // Distant incident light is shared across the pane. No per-drop
             // geometry reads or extra light-update loop are needed.
             const pane=rainDrops.values().next().value?.parentElement;
@@ -416,7 +533,7 @@
                 '--lg-rain-light':paneLight.color,'--lg-rain-shine':reflection.shine.toFixed(2)
             }))if(pane.style.getPropertyValue(key)!==value)pane.style.setProperty(key,value);
         }
-        for(const node of settingsScope?surfaces:[...surfaces,...[...clocks.values()].filter(e=>!e.layer.hidden).map(e=>e.layer)]){
+        for(const node of [...surfaces,...[...clocks.values()].filter(e=>!e.layer.hidden).map(e=>e.layer)]){
             const rect=geometry.get(node);if(!rect)continue;const values=core.lightAt(rect,source),previous=Number.parseFloat(node.style.getPropertyValue('--lg-light-angle'));if(Number.isFinite(previous))values.angle=core.unwrapAngle(previous,values.angle);
             for(const [key,value]of Object.entries({'--lg-tint':node.matches('.info-card')&&node.style.backgroundColor?'color-mix(in srgb,'+(source.environment?.tint||core.environment().tint)+' 80%,'+node.style.backgroundColor+' 20%)':source.environment?.tint||core.environment().tint,'--lg-ink':source.environment?.ink||'#fff','--lg-light-color':source.color||'#fff','--lg-light-angle':values.angle.toFixed(1)+'deg','--lg-light-x':values.focusX.toFixed(1)+'%','--lg-light-y':values.focusY.toFixed(1)+'%','--lg-rim-x':values.rimX.toFixed(1)+'%','--lg-rim-y':values.rimY.toFixed(1)+'%','--lg-shine':values.shine.toFixed(2),'--lg-glint':values.glint.toFixed(3)}))if(node.style.getPropertyValue(key)!==value)node.style.setProperty(key,value);
         }
@@ -425,7 +542,7 @@
         for(const [node,entry]of clocks){
             const rect=geometry.get(entry.layer);if(!rect||entry.layer.hidden)continue;
             const group=node.closest?.('#simple-weather-clock,#weather-modern-clock,#default-clock-widget,.aux-clock')||node;
-            const base=source.backgroundSky||source.skyColor,background=window.ADKWeatherAtmosphere?.sampleBackground(base,(rect.y+rect.height/2)/innerHeight)??base;
+            const base=source.backgroundSky||source.skyColor,background=settingsScope?null:window.ADKWeatherAtmosphere?.sampleBackground(base,(rect.y+rect.height/2)/innerHeight)??base;
             entry.tintGroup=group;clockTints.set(group,Math.max(clockTints.get(group)||0,core.clockTintMix(background)));
         }
         for(const entry of clocks.values()){
@@ -457,11 +574,15 @@
     }
     function observeContent(){
         content?.disconnect();surfaces.clear();const nextResizeNodes=new Set();
-        for(const node of document.querySelectorAll(settingsScope?'#service-status,#liquid-glass-preview':surfaceSelector)){surfaces.add(node);nextResizeNodes.add(node);}
-        for(const node of settingsScope?[]:document.querySelectorAll(clockSelector)){nextResizeNodes.add(node);content?.observe(node,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class','hidden']});const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget,.aux-clock');if(owner)content?.observe(owner,{attributes:true,attributeFilter:['style','class']});const screen=node.closest('.screen');if(screen)content?.observe(screen,{attributes:true,attributeFilter:['style','class']});}
+        if(prefs.enabled)for(const node of document.querySelectorAll(settingsScope?'#service-status,#liquid-glass-preview':surfaceSelector)){surfaces.add(node);nextResizeNodes.add(node);}
+        if(settingsScope&&prefs.clock){
+            const preview=document.getElementById('liquid-glass-clock-preview');
+            if(preview)nextResizeNodes.add(preview);
+        }
+        for(const node of settingsScope||!prefs.clock?[]:document.querySelectorAll(clockSelector)){nextResizeNodes.add(node);content?.observe(node,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class','hidden']});const owner=node.closest('#simple-weather-clock,#weather-modern-clock,#default-clock-widget,.aux-clock');if(owner)content?.observe(owner,{attributes:true,attributeFilter:['style','class']});const screen=node.closest('.screen');if(screen)content?.observe(screen,{attributes:true,attributeFilter:['style','class']});}
         for(const node of resizeNodes)if(!nextResizeNodes.has(node)){resize?.unobserve(node);resizeNodes.delete(node);}
         for(const node of nextResizeNodes)if(!resizeNodes.has(node)){resize?.observe(node);resizeNodes.add(node);}
-        if(settingsScope)return;
+        if(settingsScope||!prefs.enabled)return;
         const pills=document.getElementById('simple-schedule-pills');if(pills)content?.observe(pills,{childList:true,subtree:true});
         const bottom=document.getElementById('dynamic-bottom-bar');if(bottom)content?.observe(bottom,{attributes:true,attributeFilter:['class'],childList:true});
         content?.observe(document.getElementById('transit-info'),{attributes:true,attributeFilter:['hidden']});
@@ -474,32 +595,42 @@
         if(!rainDrops.size)for(const [key,entry]of filters)if(key.startsWith('window-drop:')){entry.filter.remove();filters.delete(key);}
         refreshRainDrops(true);
     }
+    let observedGroups='';
     function sync(){
-        if(stopped||!started)return;syncPreviewMotion();const enabled=eligible();root.dataset.liquidGlass=String(enabled);root.dataset.liquidReduced=String(reduced());
+        if(stopped||!started)return;syncPreviewMotion();
+        const enabled=eligible(),nextScope=document.body.classList.contains('settings-open');
+        const preview=enabled&&nextScope&&clockTab&&prefs.clock&&root.dataset.liquidPreviewMotion==='true'&&maskSupported;
+        root.dataset.liquidPreviewClock=String(preview);
+        root.dataset.liquidGlass=String(enabled&&prefs.enabled);root.dataset.liquidReduced=String(reduced());
         if(enabled){
-            const nextScope=document.body.classList.contains('settings-open');
-            if(nextScope||!prefs.clock||!workerClocks())stopClockWorker();
-            if(nextScope){root.dataset.liquidClock='false';for(const [node,entry]of clocks)clearClock(node,entry);}
-            if(!active||settingsScope!==nextScope){for(const node of [...surfaces,...rainDrops])node.style.removeProperty('--lg-optics');settingsScope=nextScope;observeContent();}
+            const showClock=prefs.clock&&!reduced()&&maskSupported&&(!nextScope||preview);
+            if(!showClock||settingsScope!==nextScope||!workerClocks())stopClockWorker();
+            if(nextScope||!showClock)root.dataset.liquidClock='false';
+            for(const [node,entry]of clocks){
+                if(!showClock||preview!==(node.id==='liquid-glass-clock-preview'))clearClock(node,entry);
+            }
+            const groups=String(prefs.enabled)+':'+prefs.clock;
+            if(!active||settingsScope!==nextScope||groups!==observedGroups){
+                for(const node of [...surfaces,...rainDrops])node.style.removeProperty('--lg-optics');
+                settingsScope=nextScope;observedGroups=groups;observeContent();
+            }
             active=true;queue();
         }
         else{active=false;stopClockWorker();resize?.disconnect();resizeNodes.clear();content?.disconnect();if(frame!==null)cancelAnimationFrame(frame);frame=null;root.dataset.liquidClock='false';for(const [node,entry]of clocks)clearClock(node,entry);for(const node of [...surfaces,...rainDrops])node.style.removeProperty('--lg-optics');}
     }
-    function changed(event){if(stopped)return;const node=event.target,key=node.id.replace('liquid-glass-','');prefs=core.preferences({...prefs,[key]:node.type==='checkbox'?node.checked:Number(node.value)});try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}syncControls();sync();}
     function start(){
         if(started||stopped||window.ADKRuntime?.staged)return;started=true;syncControls();
         resize=window.ResizeObserver?new ResizeObserver(resized):null;
         const pill=document.getElementById('dynamic-bottom-bar');for(const event of ['transitionrun','transitionend','transitioncancel'])bind(pill,event,pillTransition);
         content=new MutationObserver(records=>{if(records.some(r=>r.type==='childList'&&r.target.closest?.('#simple-schedule-pills')&&[...r.addedNodes].some(n=>n.nodeType===1)))observeContent();queue();});
         watcher=new MutationObserver(sync);watcher.observe(root,{attributes:true,attributeFilter:['data-theme','data-weather-design','data-transit-layout']});watcher.observe(document.body,{attributes:true,attributeFilter:['class']});
-        for(const id of ['liquid-glass-enabled','liquid-glass-clock','liquid-glass-transparency','liquid-glass-distortion','liquid-glass-dispersion'])bind(document.getElementById(id),'input',changed);
-        bind(document.getElementById('liquid-glass-reset'),'click',()=>{prefs=core.preferences();try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}syncControls();sync();});
+        setupTabs();bindGroup('liquid-glass-');
         bind(document.fonts,'loadingdone',queue);document.fonts?.ready.then(()=>{if(!stopped)queue();});sync();
     }
     function stop(){if(stopped)return;stopped=true;stopClockWorker();resizeNodes.clear();active=false;if(frame!==null)cancelAnimationFrame(frame);frame=null;resize?.disconnect();content?.disconnect();watcher?.disconnect();for(const [target,type,handler]of listeners)target.removeEventListener(type,handler);for(const [node,entry]of clocks){clearClock(node,entry);entry.layer.remove();}for(const node of surfaces){node.style.removeProperty('--lg-optics');node.style.removeProperty('--lg-cover');node.style.removeProperty('--lg-caustic-mask');}rainDrops.clear();pillMotion.clear();document.getElementById('dynamic-bottom-bar')?.removeAttribute('data-lg-resizing');clocks.clear();surfaces.clear();filters.clear();opticalImages.clear();svg?.remove();defs=svg=null;root.dataset.liquidGlass='false';root.dataset.liquidClock='false';root.dataset.liquidPreviewMotion='false';}
     bind(window,'load',start);bind(window,'standby-stage-activated',start);bind(window,'standby-runtime-stop',stop);bind(window,'pagehide',stop);bind(window,'resize',queue);bind(window,'info-cards-updated',()=>{if(eligible()){observeContent();queue();}});bind(window,'fullscreenchange',queue);bind(document,'visibilitychange',sync);bind(window,'standby-settings-visibility-change',sync);
-    bind(window,'storage',event=>{if(event.key===KEY||event.key===null){prefs=read();syncControls();sync();}});
+    bind(window,'storage',event=>{if(event.key===KEY||event.key===null){prefs=read();if(editStart)editStart=prefs;syncControls();sync();}});
     for(const media of [motion,transparency,contrast,moreContrast])bind(media,'change',sync);
-    window.ADKLiquidGlass=Object.freeze({refresh,setWeatherLoad,acceptsLight,setLight,paneLight:()=>active&&!settingsScope?paneLight:null,setRainDrops,refreshRainDrops,snapshot:()=>({active,stopped,scope:settingsScope?'settings-popup':'dashboard',reduced:reduced(),backend:svgBackdrops?'svg-backdrop':'css-backdrop',preferences:{...prefs},surfaces:surfaces.size,rainDrops:rainDrops.size,limitReflections,rainPasses,rainMeanCostMs:rainPasses?rainCostMs/rainPasses:0,rainMaxCostMs,cachedMaps:opticalImages.size,filters:filters.size,refractionFilters:[...filters.values()].filter(e=>e.bend).length,chromaticFilters:[...filters.values()].filter(e=>e.bends?.length===3).length,specularFilters:[...filters.values()].filter(e=>e.point).length,clocks:[...clocks.values()].filter(e=>!e.layer.hidden).length,pendingFrame:frame!==null,light:light?{...light}:null,lightUpdates,clockWorker:!!clockWorker,clockWorkerBusy:!!clockWorkerBusy,clockJobs:clockJobs.size,clockWorkerJobs,clockWorkerFailed,mapsBuilt,masksBuilt,passes,lastCostMs:lastCost})});
+    window.ADKLiquidGlass=Object.freeze({refresh,beginClockEdit,finishClockEdit,setWeatherLoad,acceptsLight,setLight,paneLight:()=>active&&prefs.enabled&&!settingsScope?paneLight:null,setRainDrops,refreshRainDrops,snapshot:()=>({active,stopped,scope:settingsScope?'settings-popup':'dashboard',reduced:reduced(),backend:svgBackdrops?'svg-backdrop':'css-backdrop',preferences:{...prefs,clockGlass:{...prefs.clockGlass}},surfaces:surfaces.size,rainDrops:rainDrops.size,limitReflections,rainPasses,rainMeanCostMs:rainPasses?rainCostMs/rainPasses:0,rainMaxCostMs,cachedMaps:opticalImages.size,filters:filters.size,refractionFilters:[...filters.values()].filter(e=>e.bend).length,chromaticFilters:[...filters.values()].filter(e=>e.bends?.length===3).length,specularFilters:[...filters.values()].filter(e=>e.point).length,clocks:[...clocks.values()].filter(e=>!e.layer.hidden).length,pendingFrame:frame!==null,light:light?{...light}:null,lightUpdates,clockWorker:!!clockWorker,clockWorkerBusy:!!clockWorkerBusy,clockJobs:clockJobs.size,clockWorkerJobs,clockWorkerFailed,mapsBuilt,masksBuilt,passes,lastCostMs:lastCost})});
     if(document.readyState==='complete')start();
 })();

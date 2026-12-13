@@ -1,12 +1,19 @@
 (() => {
     'use strict';
     const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+    const defaults={transparency:62,distortion:38,dispersion:50};
+    const percent=(v,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.round(clamp(v,0,100)):fallback;
+    function levels(value,fallback=defaults){
+        return {transparency:percent(value?.transparency,fallback.transparency),distortion:percent(value?.distortion,fallback.distortion),dispersion:percent(value?.dispersion,fallback.dispersion)};
+    }
     function preferences(value={}) {
-        const percent=(v,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.round(clamp(v,0,100)):fallback;
-        return {enabled:value?.enabled!==false,transparency:percent(value?.transparency,62),distortion:percent(value?.distortion,38),dispersion:percent(value?.dispersion,50),clock:value?.clock!==false};
+        const enabled=value?.enabled!==false,general=levels(value);
+        const separate=value?.clockGlass&&typeof value.clockGlass==='object'&&!Array.isArray(value.clockGlass);
+        const clock=value?.clock!==false&&(enabled||!!separate);
+        return {enabled,...general,clock,clockGlass:levels(separate?value.clockGlass:null,general)};
     }
     function material(p,kind='pill',reduced=false) {
-        p=preferences(p);const card=kind==='card',clock=kind==='clock';
+        p=levels(p);const card=kind==='card',clock=kind==='clock';
         return {blur:reduced?0:clock?.65:card?3.6:1.6,scale:reduced?0:p.distortion*(clock?.19:card?.26:.18),
             cover:(clock?.24:card?.18:.08)+(clock?.76:card?.82:.92)*Math.pow(1-p.transparency/100,clock?.8:1.5)};
     }
@@ -118,7 +125,7 @@
     // A separate clear material keeps the existing clock and other screens intact.
     // The continuously curved cap bends the backdrop while foreground text stays crisp.
     function clearMaterial(value,kind='pill',reduced=false){
-        const p=preferences(value),card=kind==='card';if(reduced)return material(p,kind,true);
+        const p=levels(value),card=kind==='card';if(reduced)return material(p,kind,true);
         const floor=card?.09:.035;
         return {blur:card?2.8:1.5,scale:p.distortion*(card?.8:.62),cover:floor+(1-floor)*Math.pow(1-p.transparency/100,2.6)};
     }

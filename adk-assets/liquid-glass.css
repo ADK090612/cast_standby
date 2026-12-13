@@ -57,7 +57,7 @@
 /* Keep the selected typeface/weight while giving its numerals stable, crisp metrics. */
 :root[data-theme="weather"][data-liquid-clock="true"] body:not(.settings-open) :is(#current-time,#simple-weather-time,#weather-modern-time,#weather-modern-seconds){font-variant-numeric:lining-nums tabular-nums;font-kerning:normal;font-optical-sizing:auto}
 :root[data-theme="weather"][data-liquid-clock="true"] body:not(.settings-open) [data-lg-clock-source]{-webkit-text-fill-color:transparent!important;color:transparent!important;text-shadow:none!important;}
-:root:not([data-theme="weather"]) .adk-lg-clock,body.settings-open .adk-lg-clock{display:none!important}
+:root:not([data-theme="weather"]) .adk-lg-clock:not(.adk-lg-clock-preview),body.settings-open .adk-lg-clock:not(.adk-lg-clock-preview){display:none!important}
 :root[data-theme="weather"][data-liquid-reduced="true"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar:not(.broadcast-active),#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(25,44,58,.78)!important;box-shadow:inset 0 1px rgba(255,255,255,.35),0 4px 12px rgba(0,0,0,.12)!important}
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){
  :root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar:not(.broadcast-active),#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:Canvas!important;color:CanvasText!important;outline:1px solid CanvasText!important}
@@ -95,6 +95,24 @@
 
 /* The editor previews the same cached optical material against a static grid. */
 .liquid-glass-setting-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+:is(#settings-modal,#clock-layout-editor) .liquid-glass-tabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:5px;background:var(--settings-card-2);border-radius:999px}
+:is(#settings-modal,#clock-layout-editor) .liquid-glass-tabs button{min-height:40px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--settings-muted);font:inherit;font-size:var(--settings-font-body,14px);font-weight:600;cursor:pointer}
+:is(#settings-modal,#clock-layout-editor) .liquid-glass-tabs button:is([aria-selected="true"],[aria-pressed="true"]){background:color-mix(in srgb,var(--settings-accent) 20%,var(--settings-card));border-color:color-mix(in srgb,var(--settings-accent) 35%,transparent);color:var(--settings-text);box-shadow:0 1px 4px #0001}
+:is(#settings-modal,#clock-layout-editor) .liquid-glass-tabs button:focus-visible{outline:2px solid var(--settings-accent);outline-offset:1px}
+.liquid-glass-preview-stage{display:grid;place-items:center;container-type:inline-size}
+#settings-modal #liquid-glass-clock-preview{position:relative;font-size:clamp(32px,29cqi,98px);font-weight:800;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.045em;line-height:1.12;white-space:nowrap;color:var(--settings-text);text-shadow:none;pointer-events:none}
+#settings-modal #liquid-glass-clock-preview[data-lg-clock-source]{-webkit-text-fill-color:transparent!important;color:transparent!important}
+#settings-modal .liquid-glass-preview-stage [hidden]{display:none!important}
+#settings-modal .adk-lg-clock-preview{position:absolute;z-index:1}
+#settings-modal .adk-lg-clock-preview .adk-lg-clock-fill{mask-size:100% 100%;mask-repeat:no-repeat}
+#clock-layout-editor .clock-editor-settings:not(.editing-clock-glass)>.clock-glass-settings,
+#clock-layout-editor:not(.info-card-editing) .clock-editor-settings.editing-clock-glass>:not(.liquid-glass-tabs,.clock-glass-settings){display:none!important}
+#clock-layout-editor .clock-editor-settings>.liquid-glass-tabs{margin-bottom:12px}
+#clock-layout-editor .clock-glass-settings{grid-column:1/-1;min-width:0;padding:2px 0}
+#clock-layout-editor .clock-glass-settings h5{font-size:14px;font-weight:600;white-space:nowrap}
+#clock-layout-editor .clock-glass-settings .liquid-glass-controls{margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(144px,100%),1fr));gap:10px 18px;font-size:13px}
+#clock-layout-editor .clock-glass-settings .liquid-glass-controls label{min-width:0;font-size:inherit}
+#clock-layout-editor .clock-glass-settings .liquid-glass-controls .glass-button{grid-column:1/-1;padding:8px 14px;background:var(--settings-card-2);border:1px solid var(--settings-border);border-radius:999px;color:var(--settings-text);font:inherit;cursor:pointer;box-shadow:none}
 #settings-modal .liquid-glass-setting-header .glass-checkbox-label{margin:0!important;width:auto!important;flex:0 0 auto!important}
 #settings-modal .liquid-glass-setting-header h5{flex:1 1 auto;min-width:0;white-space:nowrap}
 .liquid-glass-editor{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:24px}

@@ -6,7 +6,11 @@ const source=await readFile(new URL('../adk-window-rain.js',import.meta.url),'ut
 const html=await readFile(new URL('../adk-app.html',import.meta.url),'utf8');
 function harness(){
  const canvases=[],nodes=[],svgNodes=[],registrations=[];let refreshes=0;
- const context=()=>({globalAlpha:1,createRadialGradient:()=>({addColorStop(){}}),beginPath(){},ellipse(){},fill(){},stroke(){},moveTo(){},lineTo(){},quadraticCurveTo(){},setTransform(){},clearRect(){},drawImage(){}});
+ const context=()=>({
+  globalAlpha:1,gradients:[],strokes:0,
+  createRadialGradient(){const stops=[];this.gradients.push(stops);return {addColorStop:(offset,color)=>stops.push([offset,color])};},
+  stroke(){this.strokes++;},beginPath(){},ellipse(){},fill(){},moveTo(){},lineTo(){},quadraticCurveTo(){},setTransform(){},clearRect(){},drawImage(){}
+ });
  const document={createElement(tag){const n={width:0,height:0,hidden:false,style:{setProperty(k,v){this[k]=v;},removeProperty(k){delete this[k];}},setAttribute(){},remove(){this.removed=true;},getContext:()=>n.ctx||(n.ctx=context())};(tag==='canvas'?canvases:nodes).push(n);return n;},createElementNS(_ns,tag){const attributes={},n={tag,style:{},children:[],setAttribute(k,v){attributes[k]=String(v);},getAttribute:k=>attributes[k]??null,appendChild(child){this.children.push(child);},remove(){this.removed=true;}};svgNodes.push(n);return n;}};
  const window={ADKLiquidGlass:{setRainDrops:n=>registrations.push(n.length),refresh:()=>refreshes++}},c={window,document,performance:{now:()=>0},encodeURIComponent};vm.runInNewContext(source,c);
  return {api:window.ADKWindowRain,document,canvases,nodes,svgNodes,registrations,get refreshes(){return refreshes;}};
@@ -47,6 +51,24 @@ test('contact conserves volume and momentum and keeps a finite bridge before rel
  m.step(.001,{kind:'none'});assert.equal(m.drops.length,1);assert.ok(Math.abs(m.drops[0].mass-mass)<1e-10);assert.ok(Math.abs(m.drops[0].r-Math.cbrt(mass))<1e-10);
  const d=m.drops[0],first=h.api.mergeShape(d);assert.ok(first);assert.match(first.svg,/feGaussianBlur/);assert.match(first.svg,/18 -8/);assert.equal((first.svg.match(/<circle/g)||[]).length,2);
  for(let i=0;i<8;i++)m.step(.1,{kind:'none'});assert.equal(h.api.mergeShape(d),null);assert.equal(m.snapshot().merges,1);
+});
+test('pane lenses and cached beads feather out without a painted contact ring',()=>{
+ const lens=html.match(/#weather-scene \.weather-window-drop\{([^}]+)\}/)[1];
+ const shoulder=lens.split('\n').find(line=>line.includes('var(--pool-height) at'));
+ assert.match(shoulder,/transparent(?: \d+%)?\),/);
+ assert.doesNotMatch(shoulder,/rgba\(2\d\d,/);
+ const h=harness(),canvas=h.document.createElement('canvas'),r=h.api.createRenderer(canvas,{appendChild(){}},seeded());
+ r.model.resize(640,360);
+ r.model.add(100,100,2,1e6);
+ r.render({kind:'none',sky:[16,28,24]},100,640,360);
+ const {gradients,strokes}=h.canvases.find(c=>c!==canvas).ctx;
+ assert.equal(strokes,0,'the small-drop atlas must not stroke the rim');
+ assert.ok(gradients.length>=4);
+ for(const stops of gradients){
+  const [offset,color]=stops.at(-1);
+  assert.equal(offset,1);
+  assert.match(color,/(?:,|\/ )0\)$/);
+ }
 });
 test('sliding drops stretch at the top and leave a tapered track that fades from the tail',()=>{
  const h=harness(),canvas=h.document.createElement('canvas'),r=h.api.createRenderer(canvas,{appendChild(){}},seeded());

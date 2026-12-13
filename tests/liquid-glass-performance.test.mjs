@@ -118,6 +118,12 @@ test('subpixel dispersion coalesces to one live sample and visible dispersion re
   assert.equal(rimmed.filter.children.at(-1),rimmed.rim.over);
   const pill=c.makeFilter('pill',220,54,'normal',23.56);assert.equal(pill.bends.length,3,'normal-size pills now show the stronger dispersion');
   const signal=c.makeFilter('signal-pill',220,54,'normal',23.56,3),clock=c.makeFilter('clock-time',220,54,'normal',23.56);
+  const clockBend=clock.bend.getAttribute('scale'),signalBend=signal.bend.getAttribute('scale');
+  c.prefs.clockGlass={distortion:88,dispersion:0};c.tuneFilter(clock,23.56);c.tuneFilter(signal,23.56);
+  assert.equal(clock.bends.length,1);assert.notEqual(clock.bend.getAttribute('scale'),clockBend);
+  assert.equal(signal.bends.length,3);assert.equal(signal.bend.getAttribute('scale'),signalBend);
+  c.prefs.clockGlass={distortion:38,dispersion:50};c.tuneFilter(clock,23.56);
+  assert.equal(clock.bends.length,3);assert.equal(clock.bend.getAttribute('scale'),clockBend);
   const spread=entry=>Number(entry.blue.getAttribute('scale'))-Number(entry.red.getAttribute('scale'));
   for(const [entry,multiplier] of [[signal,3],[clock,12]]){assert.equal(entry.bend.getAttribute('scale'),pill.bend.getAttribute('scale'),'central refraction remains unchanged');assert.ok(Math.abs(spread(entry)/spread(pill)-multiplier)<.001,'clock and notification dispersion use their separate strengths');assert.equal(entry.bends.length,pill.bends.length,'dispersion strength adds no ray samples');}
   assert.ok(Math.abs(spread(clock)/spread(signal)-4)<.001,'clock colour separation is boosted independently of the unchanged notification strength');
@@ -229,7 +235,7 @@ test('clear material preserves reduced-effects and explicit off endpoints withou
 test('rain-only updates coalesce without relighting every card or losing simultaneous light changes',()=>{
  const pending=[];
  let rain=0,lights=0;
- const context={eligible:()=>true,settingsScope:false,frame:null,needsPaint:false,needsRainPaint:false,
+ const context={prefs:{enabled:true},eligible:()=>true,settingsScope:false,frame:null,needsPaint:false,needsRainPaint:false,
   requestAnimationFrame:callback=>pending.push(callback),applyLighting:()=>lights++,paintRainDrops:()=>rain++};
  const schedule=runtime.slice(runtime.indexOf('    let needsLighting='),runtime.indexOf('    function queue()'));
  const refresh=runtime.slice(runtime.indexOf('    function refreshRainDrops('),runtime.indexOf('    let paneLight='));

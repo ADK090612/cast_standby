@@ -18,6 +18,46 @@ test('capillary refraction bends inner pixels and preserves exact bilateral symm
  for(let y=0;y<m.height;y++)for(let x=0;x<m.width;x++){assert.equal(at(x,y,0)+at(m.width-1-x,y,0),256);assert.equal(at(x,y,1)+at(x,m.height-1-y,1),256);}
 });
 
+test('기존 공통 설정은 처음에만 시계와 공유하고 전체를 껐던 상태도 유지한다',()=>{
+ const previous={enabled:true,clock:true,transparency:28,distortion:72,dispersion:0};
+ const migrated=core.preferences(previous);
+ assert.deepEqual(migrated.clockGlass,{transparency:28,distortion:72,dispersion:0});
+ assert.equal(core.preferences({...previous,enabled:false}).clock,false);
+ assert.equal(core.preferences({...previous,clock:false}).clock,false);
+ const clockOnly=core.preferences({...migrated,enabled:false,distortion:10});
+ assert.equal(clockOnly.clock,true);
+ assert.equal(clockOnly.clockGlass.distortion,72);
+ assert.equal(clockOnly.distortion,10);
+ assert.deepEqual(core.preferences(JSON.parse(JSON.stringify(clockOnly))),clockOnly);
+ assert.deepEqual(core.preferences({...previous,clockGlass:{distortion:-10,dispersion:150}}).clockGlass,{transparency:28,distortion:0,dispersion:100});
+});
+
+test('일반과 시계의 사용 여부, 슬라이더, 기본값 복원과 시계 편집 취소를 분리한다',()=>{
+ const saves=[],c={KEY:'test',core,prefs:core.preferences(),document:{getElementById(){return null;}},sync(){},localStorage:{setItem(k,v){saves.push(JSON.parse(v));}}};
+ vm.createContext(c);
+ vm.runInContext(part('    const controls=','    function setupTabs()')+'\nfunction edit(){editStart=prefs;}',c);
+ c.changeGroup(false,'transparency',81);
+ c.changeGroup(false,'enabled',false);
+ c.changeGroup(true,'distortion',90);
+ c.changeGroup(true,'dispersion',0);
+ assert.equal(c.prefs.enabled,false);
+ assert.equal(c.prefs.clock,true);
+ assert.equal(c.prefs.transparency,81);
+ assert.deepEqual(c.prefs.clockGlass,{transparency:62,distortion:90,dispersion:0});
+ c.edit();c.changeGroup(true,'enabled',false,true);c.changeGroup(true,'reset',null,true);
+ assert.deepEqual(c.prefs.clockGlass,core.preferences().clockGlass);
+ assert.equal(saves.length,4);
+ c.finishClockEdit(false);
+ assert.equal(c.prefs.clockGlass.distortion,90);assert.equal(saves.length,4);
+ c.edit();c.changeGroup(true,'transparency',33,true);c.finishClockEdit(true);
+ assert.equal(saves.length,5);assert.equal(saves.at(-1).clockGlass.transparency,33);
+ c.changeGroup(false,'reset');
+ assert.equal(c.prefs.enabled,true);assert.equal(c.prefs.transparency,62);
+ assert.equal(c.prefs.clockGlass.transparency,33);
+ c.changeGroup(true,'enabled',false);
+ assert.equal(c.prefs.clock,false);assert.equal(c.prefs.enabled,true);
+});
+
 test('popup optics remain eligible in settings for every theme while lifecycle and user switches still govern them',()=>{
  let settings=false;const c={started:true,stopped:false,prefs:{enabled:true},window:{ADKRuntime:{}},document:{hidden:false,body:{classList:{contains:()=>settings}}},root:{dataset:{theme:'weather'}}};vm.createContext(c);vm.runInContext(part('    function eligible(){','    const bind='),c);
  for(const theme of ['weather','dark','light']){c.root.dataset.theme=theme;settings=false;assert.equal(c.eligible(),theme==='weather');settings=true;assert.equal(c.eligible(),true);}
@@ -25,13 +65,13 @@ test('popup optics remain eligible in settings for every theme while lifecycle a
 });
 
 test('settings observes its popup and editor preview while detaching dashboard geometry and text observers',()=>{
- const old={},lens={},preview={},observed=[],unobserved=[];let disconnected=0;
- const c={settingsScope:true,surfaceSelector:'home-surfaces',clockSelector:'home-clocks',surfaces:new Set([old]),resizeNodes:new Set([old]),content:{disconnect(){disconnected++;},observe(){throw Error('Hidden dashboard text must stay unobserved');}},resize:{observe:n=>observed.push(n),unobserve:n=>unobserved.push(n)},document:{querySelectorAll(selector){assert.equal(selector,'#service-status,#liquid-glass-preview');return [lens,preview];}}};
- vm.createContext(c);vm.runInContext(part('    function observeContent(){','    function setRainDrops('),c);c.observeContent();assert.equal(disconnected,1);assert.deepEqual([...c.surfaces],[lens,preview]);assert.deepEqual(observed,[lens,preview]);assert.deepEqual(unobserved,[old]);
+ const old={},lens={},preview={},sample={},observed=[],unobserved=[];let disconnected=0;
+ const c={prefs:{enabled:true,clock:true},settingsScope:true,surfaceSelector:'home-surfaces',clockSelector:'home-clocks',surfaces:new Set([old]),resizeNodes:new Set([old]),content:{disconnect(){disconnected++;},observe(){throw Error('Hidden dashboard text must stay unobserved');}},resize:{observe:n=>observed.push(n),unobserve:n=>unobserved.push(n)},document:{getElementById(id){assert.equal(id,'liquid-glass-clock-preview');return sample;},querySelectorAll(selector){assert.equal(selector,'#service-status,#liquid-glass-preview');return [lens,preview];}}};
+ vm.createContext(c);vm.runInContext(part('    function observeContent(){','    function setRainDrops('),c);c.observeContent();assert.equal(disconnected,1);assert.deepEqual([...c.surfaces],[lens,preview]);assert.deepEqual(observed,[lens,preview,sample]);assert.deepEqual(unobserved,[old]);
 });
 
 test('settings painting retains popup refraction while leaving clocks and rain optics suspended',()=>{
- const lens={},usedSurfaces=[],removed=[],c={settingsScope:true,frame:1,eligible:()=>true,needsRainPaint:true,passes:0,root:{dataset:{}},prefs:{clock:true},maskSupported:true,reduced:()=>false,performance:{now:()=>1},window:{},surfaces:new Set([lens]),clocks:new Map(),filters:new Map([['notice',{filter:{remove(){}}}],['home',{filter:{remove:()=>removed.push('home')}}]]),measureContent(nodes){assert.equal(nodes.length,0);return new Map([[lens,{visible:true}]]);},surface(node,used){usedSurfaces.push(node);used.add('notice');},rainSurfaces(){throw Error('No hidden rain optics');},clock(){throw Error('No hidden clock glyph generation');},applyLighting(){}};
+ const lens={},usedSurfaces=[],removed=[],c={settingsScope:true,frame:1,eligible:()=>true,needsRainPaint:true,passes:0,root:{dataset:{}},prefs:{clock:true,enabled:true},maskSupported:true,reduced:()=>false,performance:{now:()=>1},window:{},surfaces:new Set([lens]),clocks:new Map(),filters:new Map([['notice',{filter:{remove(){}}}],['home',{filter:{remove:()=>removed.push('home')}}]]),measureContent(nodes){assert.equal(nodes.length,0);return new Map([[lens,{visible:true}]]);},surface(node,used){usedSurfaces.push(node);used.add('notice');},rainSurfaces(){throw Error('No hidden rain optics');},clock(){throw Error('No hidden clock glyph generation');},applyLighting(){}};
  vm.createContext(c);vm.runInContext(part('    function paint(){','    function requestFrame('),c);c.paint();assert.deepEqual(usedSurfaces,[lens]);assert.deepEqual(removed,['home']);assert.equal(c.root.dataset.liquidClock,'false');assert.equal(c.filters.size,1);
 });
 
