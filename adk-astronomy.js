@@ -16,6 +16,8 @@
     function boundedSet(map,key,value,limit){if(map.size>=limit)map.delete(map.keys().next().value);map.set(key,value);return value;}
     function create(){
         const formatters=new Map(),days=new Map(),ephemerides=new Map(),timelineDays=new Map();
+        // Manual scenes alternate between wall time and a fixed sunrise, sunset or transit.
+        let recentParts=null,otherParts=null,weatherStamp=null;
         let timelineBaseKey='',timelineBaseParts=null;
         let observer=null,observerKey='',lastTimestamp=NaN,lastSample=null;
         let discGeometryKey='',discGeometry=null;
@@ -26,10 +28,16 @@
             return observer;
         }
         function parts(date,timeZone){
+            // The formatter reports whole seconds. hour() still adds the original milliseconds.
+            const second=Math.floor(Number(date)/1000);
+            if(recentParts?.second===second&&recentParts.zone===timeZone)return recentParts.values;
+            if(otherParts?.second===second&&otherParts.zone===timeZone)return otherParts.values;
             let formatter=formatters.get(timeZone);
             if(!formatter){formatter=new Intl.DateTimeFormat('en-GB',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});boundedSet(formatters,timeZone,formatter,8);}
             const values={};for(const part of formatter.formatToParts(date))if(part.type!=='literal')values[part.type]=Number(part.value);
-            values.hour=mod(values.hour,24);return values;
+            values.hour=mod(values.hour,24);
+            otherParts=recentParts;recentParts={second,zone:timeZone,values};
+            return values;
         }
         function localDate(year,month,day,hour,timeZone){
             const target=Date.UTC(year,month-1,day)+hour*3600000;
@@ -50,6 +58,15 @@
             counters.solarDays++;
             return boundedSet(days,key,{key,start,end,rise:event(+1),set:event(-1),transit},8);
         }
+        function weatherTimestamp(value,timeZone,offset){
+            if(weatherStamp?.value===value&&weatherStamp.timeZone===timeZone&&weatherStamp.offset===offset)return weatherStamp.stamp;
+            let stamp;
+            if(/(?:Z|[+-]\d\d:\d\d)$/i.test(value))stamp=Date.parse(value);
+            else if(Number.isFinite(offset))stamp=Date.parse(value+'Z')-offset*1000;
+            else {const m=value.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d))?/);if(m)stamp=localDate(+m[1],+m[2],+m[3],+m[4]+m[5]/60+(+m[6]||0)/3600,timeZone).getTime();}
+            weatherStamp={value,timeZone,offset,stamp};
+            return stamp;
+        }
         function sceneDate(options){
             const {lat,lon,timeZone}=options,now=Number(options.now)||Date.now();
             if(options.developerDate&&!options.overridePhase)return new Date(options.developerDate);
@@ -64,11 +81,7 @@
                 return new Date(lerp(span.start,span.end,cycles-day));
             }
             if(!options.developerDate&&options.mode==='live'&&options.weatherTime){
-                const value=options.weatherTime;
-                let stamp;
-                if(/(?:Z|[+-]\d\d:\d\d)$/i.test(value))stamp=Date.parse(value);
-                else if(Number.isFinite(options.utcOffsetSeconds))stamp=Date.parse(value+'Z')-options.utcOffsetSeconds*1000;
-                else {const m=value.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d))?/);if(m)stamp=localDate(+m[1],+m[2],+m[3],+m[4]+m[5]/60+(+m[6]||0)/3600,timeZone).getTime();}
+                const stamp=weatherTimestamp(options.weatherTime,timeZone,options.utcOffsetSeconds);
                 if(Number.isFinite(stamp))date=new Date(stamp+Math.max(0,now-(Number(options.weatherFetchedAt)||now)));
             }
             const automatic=options.developerDate||(options.time==='auto'&&options.reflectTime);
@@ -113,8 +126,8 @@
             // One rigid rotation for the entire star plate; never remap individual stars to a panorama.
             return {...discGeometry,angle,cos:Math.cos(angle),sin:Math.sin(angle),siderealHours,pole:{azimuth:lat>=0?0:180,apparentAltitude:Math.abs(lat)}};
         }
-        function clear(){days.clear();ephemerides.clear();formatters.clear();timelineDays.clear();timelineBaseKey='';timelineBaseParts=null;lastSample=null;lastTimestamp=NaN;observer=null;observerKey='';discGeometry=null;discGeometryKey='';}
-        return {parts,hour,localDate,solarDay,sceneDate,positions,starDiscFrame,clear,stats:()=>({...counters,ephemerisEntries:ephemerides.size,dayEntries:days.size,formatterEntries:formatters.size,timelineEntries:timelineDays.size})};
+        function clear(){recentParts=otherParts=weatherStamp=null;days.clear();ephemerides.clear();formatters.clear();timelineDays.clear();timelineBaseKey='';timelineBaseParts=null;lastSample=null;lastTimestamp=NaN;observer=null;observerKey='';discGeometry=null;discGeometryKey='';}
+        return {parts:(date,timeZone)=>({...parts(date,timeZone)}),hour,localDate,solarDay,sceneDate,positions,starDiscFrame,clear,stats:()=>({...counters,ephemerisEntries:ephemerides.size,dayEntries:days.size,formatterEntries:formatters.size,timelineEntries:timelineDays.size})};
     }
     function starDiscGeometry(width,height,lat){
         const centerX=width*.5,centerY=height*(.42-.34*Math.sin(Math.abs(lat)*RAD));

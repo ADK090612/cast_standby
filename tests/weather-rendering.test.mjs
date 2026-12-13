@@ -451,3 +451,24 @@ test('weather collision eligibility checks visibility and geometry, and stable s
   meal.rect.top=901;assert.equal(c.weatherCardSurface(meal),null);meal.rect.top=550;
   c.scanSurfaces(1000);const reads=h.reads;for(let t=1016;t<1600;t+=16)c.scanSurfaces(t);assert.equal(h.reads,reads);c.scanSurfaces(1600);assert.ok(h.reads>reads);
 });
+
+test('precipitation reuses a stable pill and follows motion, resize, safe margins and shutdown',()=>{
+ let reads=0,disconnected=0,resize,moving=false;
+ const rect={left:100,top:800,bottom:850,width:500,height:50};
+ const pill={className:'glass-card',hasAttribute:name=>name==='data-lg-resizing'&&moving,getBoundingClientRect(){reads++;return rect;}};
+ class ResizeObserver{constructor(fn){resize=fn;}observe(target,opts){assert.equal(target,pill);assert.equal(opts.box,'border-box');}disconnect(){disconnected++;}}
+ const window=new EventTarget();window.ResizeObserver=ResizeObserver;
+ const c={window,ResizeObserver,$:()=>pill,bottomPillId:'dynamic-bottom-bar',getComputedStyle:()=>({opacity:1,borderTopLeftRadius:'999px'}),
+  height:900,shelves:[],snowBeds:new Map(),beads:[],splashes:[],snowPatches:[],snowClumps:[],surfaceIndexDirty:false,surfaceKey:s=>s.id,nextSafeInsetsRefresh:5};
+ vm.createContext(c);vm.runInContext(sourceBetween('  let pillResizeObserver=', '  function scanInfoCardSurfaces('),c);
+ c.scanBottomPill(true);for(let i=0;i<35;i++)c.scanBottomPill(false);
+ assert.equal(reads,1);
+ pill.className+=' broadcast-active';rect.width=600;c.scanBottomPill(false);assert.equal(c.shelves[0].w,600);
+ moving=true;rect.width=700;c.scanBottomPill(false);rect.width=800;c.scanBottomPill(false);assert.equal(c.shelves[0].w,800);
+ moving=false;rect.width=900;resize();c.scanBottomPill(false);assert.equal(c.shelves[0].w,900);
+ rect.left=80;window.dispatchEvent(new Event('standby-safe-margins-change'));c.scanBottomPill(false);assert.equal(c.shelves[0].x,80);
+ rect.top=790;c.scanBottomPill(true);assert.equal(c.shelves[0].y,790);
+ rect.width=0;resize();c.scanBottomPill(false);assert.equal(c.shelves.length,0);
+ c.stopPillSurfaceObserver();assert.equal(disconnected,1);
+ rect.width=300;c.scanBottomPill(false);assert.equal(c.shelves[0].w,300);
+});

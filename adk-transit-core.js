@@ -47,14 +47,16 @@
     function busPage(saved,now,page=0,online=true){
         if(!saved)return {rows:[],page:0,pages:1,stale:true};
         const age=now-saved.fetchedAt,stale=!online||age<0||age>MAX_AGE;
-        const rows=saved.rows.flatMap(row=>{
-            const seconds=row.arrivals.map(n=>n-Math.floor(Math.max(0,age)/1000)).find(n=>n>=0);
-            if(!stale&&seconds===undefined)return [];
+        // Pagination needs the active routes, but only the two visible rows need formatting.
+        const elapsed=Math.floor(Math.max(0,age)/1000),pending=arrival=>arrival>=elapsed;
+        const active=stale?saved.rows:saved.rows.filter(row=>row.arrivals.some(pending));
+        const pages=Math.max(1,Math.ceil(active.length/2)),selected=((page%pages)+pages)%pages;
+        const rows=active.slice(selected*2,selected*2+2).map(row=>{
+            const seconds=stale?0:row.arrivals.find(pending)-elapsed;
             const kind=row.kind||routeInfo('',row.route).kind;
-            return [{route:row.route,kind,label:routeLabels[kind],time:stale?'정보 없음':seconds<=30?'곧 도착':Math.ceil(seconds/60)+'분',arrivalStatus:stale?'unknown':seconds<=30?'soon':seconds<=300?'within-five':'later'}];
+            return {route:row.route,kind,label:routeLabels[kind],time:stale?'정보 없음':seconds<=30?'곧 도착':Math.ceil(seconds/60)+'분',arrivalStatus:stale?'unknown':seconds<=30?'soon':seconds<=300?'within-five':'later'};
         });
-        const pages=Math.max(1,Math.ceil(rows.length/2)),selected=((page%pages)+pages)%pages;
-        return {rows:rows.slice(selected*2,selected*2+2),page:selected,pages,stale};
+        return {rows,page:selected,pages,stale};
     }
     function koreanDate(now){
         const date=new Date(now+9*3600000),year=date.getUTCFullYear(),seconds=date.getUTCHours()*3600+date.getUTCMinutes()*60+date.getUTCSeconds();

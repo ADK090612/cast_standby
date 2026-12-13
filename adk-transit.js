@@ -39,7 +39,7 @@
             const prefix='transit-bus-'+stop.id;
             for(let index=0;index<2;index++){
                 const node=document.getElementById(prefix+'-'+index),row=view.rows[index];
-                if(node){node.hidden=!row;if(row){
+                if(node){node.toggleAttribute('hidden',!row);if(row){
                     text(prefix+'-'+index+'-route',row.route);text(prefix+'-'+index+'-time',row.time);
                     if(node.dataset.routeKind!==row.kind)node.dataset.routeKind=row.kind;
                     if(node.dataset.arrivalStatus!==row.arrivalStatus)node.dataset.arrivalStatus=row.arrivalStatus;
@@ -57,7 +57,7 @@
             const result=core.nextTrains(window.ADKTransitData,now,direction);
             for(let index=0;index<2;index++){
                 const id='transit-subway-'+direction+'-'+index,node=document.getElementById(id),train=result.trains[index];
-                if(node){node.hidden=!train;if(train){text(id+'-at',core.time(train.seconds));text(id+'-left',core.countdown(train.remaining));text(id+'-destination',train.destination===terminal?'':' · '+train.destination+'행');}}
+                if(node){node.toggleAttribute('hidden',!train);if(train){text(id+'-at',core.time(train.seconds));text(id+'-left',core.countdown(train.remaining));text(id+'-destination',train.destination===terminal?'':' · '+train.destination+'행');}}
             }
             const message=result.state==='calendar-missing'?'공휴일 자료 갱신 필요':result.state==='unavailable'?'시간표를 불러오지 못함':result.state==='ended'?'운행 종료':'';
             text('transit-subway-'+direction+'-status',message);document.getElementById('transit-subway-'+direction+'-status')?.toggleAttribute('hidden',!message);

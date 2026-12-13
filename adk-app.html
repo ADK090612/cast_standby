@@ -851,9 +851,53 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
         /* 긴급·예약 방송 및 타임라인 */
         #dynamic-bottom-bar { position:relative;interpolate-size:allow-keywords;transition:width .62s cubic-bezier(.2,.75,.22,1),padding .45s ease,background .45s ease,border-color .45s ease,box-shadow .45s ease; }
-        #dynamic-bottom-bar.broadcast-active { display:flex!important;width:min(88vw,900px);max-width:calc(100vw - 24px)!important;min-width:0!important;justify-content:center;padding:.82rem 1rem;gap:.75rem;overflow:hidden;cursor:default;background:var(--broadcast-pill-color,#dc2626)!important;background-image:none!important;border:1px solid color-mix(in srgb,var(--broadcast-text-color,#fff) 28%,transparent)!important;box-shadow:0 14px 38px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.2)!important; }
+        #dynamic-bottom-bar.broadcast-active { display:flex!important;width:min(88vw,900px);max-width:calc(100vw - 24px)!important;min-width:0!important;justify-content:center;padding:.82rem 1rem;gap:.75rem;overflow:hidden;cursor:default;background:var(--broadcast-pill-color,#dc2626)!important;background-image:none!important;border:0!important;box-shadow:0 14px 38px rgba(0,0,0,.34)!important; }
+        #broadcast-wave { display:none;position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;container-type:size; }
+        #dynamic-bottom-bar.broadcast-active #broadcast-wave {
+            display:block;
+            --wave-color:var(--broadcast-pill-color,#dc2626);
+        }
+        /* Both notification surfaces share the same six slow swells. Only the edge masks differ. */
+        .notification-wave {
+            position:absolute;inset:0;pointer-events:none;
+            display:grid;grid-template:repeat(2,1fr) / repeat(3,1fr);
+            --wave-light:color-mix(in srgb,var(--wave-color) 78%,white);
+            --light-stops:transparent,#0003 58%,#0008 84%,#000e calc(100% - 1.5px),#000;
+            background:color-mix(in srgb,var(--wave-color) 10%,transparent);
+        }
+        #broadcast-wave > div {
+            --radius:50cqh;
+            --radius:round(nearest,50cqh,1px);
+            mask:
+                radial-gradient(circle var(--radius) at 100% 50%,var(--light-stops)) left / var(--radius) 100% no-repeat,
+                linear-gradient(to top,var(--light-stops)) top / calc(100% - 2 * var(--radius)) 50% no-repeat,
+                linear-gradient(to bottom,var(--light-stops)) bottom / calc(100% - 2 * var(--radius)) 50% no-repeat,
+                radial-gradient(circle var(--radius) at 0 50%,var(--light-stops)) right / var(--radius) 100% no-repeat;
+        }
+        .notification-wave span {
+            --edge:top;
+            place-self:start center;width:205%;height:150%;
+            background:radial-gradient(ellipse 50% 100% at center var(--edge),var(--wave-light),var(--wave-color) 38%,transparent);
+            transform-origin:center var(--edge);
+            animation:notificationSwell 19s ease-in-out -5s infinite;
+        }
+        .notification-wave span:nth-child(n+4) { --edge:bottom;align-self:end; }
+        .notification-wave span:nth-child(even) { animation-direction:reverse; }
+        .notification-wave span:nth-child(2) { animation-duration:23s;animation-delay:-11s; }
+        .notification-wave span:nth-child(3) { animation-duration:17s;animation-delay:-1s; }
+        .notification-wave span:nth-child(4) { animation-duration:21s;animation-delay:-2s; }
+        .notification-wave span:nth-child(5) { animation-duration:18s;animation-delay:-13s; }
+        .notification-wave span:nth-child(6) { animation-duration:25s;animation-delay:-16s; }
+        @keyframes notificationSwell {
+            0%,100% { opacity:.16;transform:translateX(-3%) scale(.92,.6); }
+            28% { opacity:.7;transform:translateX(4%) scale(1.08,1.12); }
+            51% { opacity:.28;transform:translateX(1%) scale(.96,.72); }
+            73% { opacity:.55;transform:translateX(-5%) scale(1.04,1); }
+        }
+        @media (prefers-reduced-motion:reduce) { .notification-wave span { animation-play-state:paused; } }
+        body.low-performance-mode .notification-wave span { animation-play-state:paused; }
         #dynamic-bottom-bar.broadcast-active #school-view,#dynamic-bottom-bar.broadcast-active #music-view { display:none!important; }
-        #broadcast-view { display:flex;flex:1 1 auto;align-items:center;gap:.7rem;min-width:0;width:100%; }
+        #broadcast-view { position:relative;display:flex;flex:1 1 auto;align-items:center;gap:.7rem;min-width:0;width:100%; }
         #broadcast-view[hidden] { display:none!important; }
         #broadcast-text-viewport { flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;color:var(--broadcast-text-color,#fff)!important;font-size:clamp(1rem,2vw,1.35rem);font-weight:700;line-height:1.35; }
         #broadcast-text-viewport .broadcast-copy { display:inline-block;flex:0 0 auto;white-space:nowrap;color:var(--broadcast-text-color,#fff)!important; }
@@ -1304,7 +1348,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">3.0.7</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">3.0.8</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1348,6 +1392,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
+                                <!-- release-v3.0.8-start -->
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.8</h5><p class="text-xs text-gray-400 mt-1">2026.12.14 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.8-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>급식·수업 알림 테두리에 포인트 색상이 천천히 일렁이는 효과를 추가했습니다.</li><li>일반 알림도 발신 기능별 색상으로 빛나며, 상단 검은 pill과 겹치지 않도록 배치했습니다.</li><li>최신 버전 안내가 남아 있어도 수동 업데이트 확인 결과를 다시 표시합니다.</li><li>날짜 변환과 강수 충돌 위치 측정, 교통 정보의 반복 연산을 줄였습니다.</li></ul></div>
+<!-- release-v3.0.8-end -->
                                 <!-- release-v3.0.7-start -->
 <div><h5 class="font-bold text-blue-300 text-lg">v3.0.7</h5><p class="text-xs text-gray-400 mt-1">2026.12.13 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.7-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>유리의 격자무늬를 없애고 광원에 따른 반사와 가장자리 색 번짐을 다듬었습니다.</li><li>구름과 안개, 빗줄기와 창문에 흐르는 물방울을 자연스럽게 바꿨습니다.</li><li>장시간 실행 시 부하를 줄이고 자정과 재연결 때 데이터를 갱신합니다.</li><li>개인 API 키 설정과 발급 안내를 추가하고 수성구 재난 문자 조회를 복구했습니다.</li></ul></div>
 <!-- release-v3.0.7-end -->
@@ -2142,13 +2189,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.7</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.8</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.7">3.0.7</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.7-1">Ko-Kr-Daeryun-hs-v.3.0.7-1</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.8">3.0.8</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.8-1">Ko-Kr-Daeryun-hs-v.3.0.8-1</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -2560,6 +2607,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             <button id="school-pill-broadcast-fallback" class="hidden" type="button" aria-label="ADK · 긴급 방송 메뉴 열기"><img class="adk-logo-dark" src="./adk-assets/adk-logo.svg" alt="ADK" width="568" height="226"><img class="adk-logo-light" src="./adk-assets/adk-logo-light.svg" alt="ADK" width="568" height="226"></button>
         </div>
 
+        <div id="broadcast-wave" aria-hidden="true"><div class="notification-wave">
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+        </div></div>
         <div id="broadcast-view" class="hidden items-center" hidden><div id="broadcast-text-viewport" class="font-family-notosanskr" role="status" aria-live="assertive" aria-atomic="true"><div id="broadcast-marquee-track"><span class="broadcast-copy"></span><span class="broadcast-copy" aria-hidden="true"></span></div></div></div>
         <div id="broadcast-menu" class="glass-section" aria-label="긴급·기타 방송 목록"><h3>긴급 방송</h3><div id="broadcast-menu-list"><div id="broadcast-menu-hint">긴급 방송을 설정에서 등록하세요.</div></div><div class="broadcast-quick-compose"><label for="broadcast-quick-message">기타 메시지 바로 방송</label><div class="broadcast-quick-compose-row"><input id="broadcast-quick-message" type="text" maxlength="180" autocomplete="off" placeholder="방송할 내용을 입력하세요"><button id="broadcast-quick-send-btn" type="button">송출</button></div></div><button id="broadcast-open-settings-btn" type="button">긴급·예약 방송 설정</button></div>
         <div id="music-view" class="hidden items-center gap-4 transition-all duration-300">
@@ -3504,7 +3555,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             }
             if(stopHostedAutoUpdate(true))return false;
             if(window.location.protocol==='file:'&&!simulation&&!reset){
-                ADKDialog.notify('파일 직접 실행에서는 자동 덮어쓰기를 지원하지 않습니다. 새 ZIP 패키지를 다운로드해 주세요.');return false;
+                ADKDialog.notify('파일 직접 실행에서는 자동 덮어쓰기를 지원하지 않습니다. 새 ZIP 패키지를 다운로드해 주세요.',{source:'update'});return false;
             }
             if(reset==='all'&&window.location.protocol==='file:')localStorage.clear();
             const url=new URL('./adk-update.html',window.location.href);
@@ -3594,7 +3645,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     updateNotification?.classList.add('hidden');updateNotification?.classList.remove('flex');
                     refreshUpdateNotificationActions();
                     if(statusText) statusText.textContent = `현재 최신 버전(${localLabel})을 사용 중입니다.`;
-                    if (manual) ADKDialog.notify(`현재 최신 버전(${localLabel})을 사용 중입니다.`);
+                    if (manual) ADKDialog.notify(`현재 최신 버전(${localLabel})을 사용 중입니다.`,{source:'update',repeatPreview:true});
                 }
             } catch (error) {
                 if(generation!==updateCheckGeneration||request?.controller.signal.aborted)return;
@@ -3669,7 +3720,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             } else {
                 localStorage.setItem('dashboardUpdateSnooze', Date.now() + (mode * 24 * 60 * 60 * 1000));
             }
-            ADKDialog.notify("알림 설정이 저장되었습니다.");
+            ADKDialog.notify("알림 설정이 저장되었습니다.",{source:'settings'});
         });
 
         viewReleaseNotesBtn.addEventListener('click', () => {
@@ -3956,12 +4007,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         async function fetchYoutubeInfoAndAdd(url) {
             const videoIdMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^&]{11})/);
             if (!videoIdMatch) {
-                ADKDialog.notify('유효한 YouTube 영상 링크가 아닙니다.');
+                ADKDialog.notify('유효한 YouTube 영상 링크가 아닙니다.',{source:'music'});
                 return;
             }
             const videoId = videoIdMatch[1];
             if(ytMusicPlaylist.some(item => item.id === videoId)){
-                ADKDialog.notify('이미 플레이리스트에 있는 곡입니다.');
+                ADKDialog.notify('이미 플레이리스트에 있는 곡입니다.',{source:'music'});
                 return;
             }
 
@@ -4137,7 +4188,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         function saveBellSchedule(){try{bellScheduleSets[activeBellScheduleName]=bellSchedule;localStorage.setItem('dashboardBellSchedules',JSON.stringify(bellScheduleSets));localStorage.setItem('dashboardActiveBellSchedule',activeBellScheduleName);localStorage.setItem('dashboardBellSchedule',JSON.stringify(bellSchedule))}catch(e){console.warn('교시·급식 설정 저장 실패',e)}if(typeof window!=='undefined')window.ADKTransit?.settingsChanged?.();scheduleNextBroadcastScan()}
         function renderBellScheduleChoices(){const select=document.getElementById('bell-schedule-select');if(!select)return;select.innerHTML=Object.keys(bellScheduleSets).map(name=>'<option value="'+broadcastEscape(name)+'" '+(name===activeBellScheduleName?'selected':'')+'>'+broadcastEscape(name)+'</option>').join('')}
         function switchBellSchedule(name){if(!bellScheduleSets[name])return;captureBellSchedule();activeBellScheduleName=name;bellSchedule=normalizeBellSchedule(bellScheduleSets[name]);localStorage.setItem('dashboardActiveBellSchedule',name);renderBellScheduleChoices();renderBellSettings();saveBellSchedule();renderBroadcastTimeline()}
-        async function addBellSchedule(duplicate=true){captureBellSchedule();const proposed=await ADKDialog.prompt('새 시정 이름을 입력하세요.',duplicate?'단축 시정':'새 시정');if(!proposed)return;const name=proposed.trim();if(!name)return;if(bellScheduleSets[name]){ADKDialog.notify('같은 이름의 시정이 이미 있습니다.');return}bellScheduleSets[name]=normalizeBellSchedule(duplicate?JSON.parse(JSON.stringify(bellSchedule)):defaultBellSchedule());activeBellScheduleName=name;bellSchedule=bellScheduleSets[name];renderBellScheduleChoices();renderBellSettings();saveBellSchedule();renderBroadcastTimeline()}
+        async function addBellSchedule(duplicate=true){captureBellSchedule();const proposed=await ADKDialog.prompt('새 시정 이름을 입력하세요.',duplicate?'단축 시정':'새 시정');if(!proposed)return;const name=proposed.trim();if(!name)return;if(bellScheduleSets[name]){ADKDialog.notify('같은 이름의 시정이 이미 있습니다.',{source:'schedule'});return}bellScheduleSets[name]=normalizeBellSchedule(duplicate?JSON.parse(JSON.stringify(bellSchedule)):defaultBellSchedule());activeBellScheduleName=name;bellSchedule=bellScheduleSets[name];renderBellScheduleChoices();renderBellSettings();saveBellSchedule();renderBroadcastTimeline()}
         function saveTimelineOrder(){try{localStorage.setItem('dashboardBroadcastTimelineOrder',JSON.stringify(broadcastTimelineOrder))}catch{}}
         function bellTimeValue(v){return /^([01]\d|2[0-3]):[0-5]\d$/.test(v||'')}
         function bellEventEditor(event,kind,label){
@@ -6161,9 +6212,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const videoIdMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^&]{11})/);
             if (videoIdMatch) {
                 pipState.src = videoIdMatch[1];
-                ADKDialog.notify('유튜브 영상이 PiP 소스로 등록되었습니다.');
+                ADKDialog.notify('유튜브 영상이 PiP 소스로 등록되었습니다.',{source:'pip'});
             } else {
-                ADKDialog.notify('올바른 유튜브 영상 링크를 입력하세요.');
+                ADKDialog.notify('올바른 유튜브 영상 링크를 입력하세요.',{source:'pip'});
             }
         });
 
@@ -6204,7 +6255,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
               console.error("PiP 전환 중 예외 처리 보호:", e);
          }
 
-         ADKDialog.notify('PiP 설정이 저장되었습니다.');
+         ADKDialog.notify('PiP 설정이 저장되었습니다.',{source:'pip'});
          switchSettingsView('main-menu');
         });
 
@@ -6735,13 +6786,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     localStorage.setItem('dashboardBackground', imgDataUrl); 
                 } catch (error) { 
                     console.error("배경화면 저장 실패:", error);
-                    ADKDialog.notify("이미지 저장 중 오류가 발생했습니다. 브라우저 저장 공간이 부족할 수 있습니다.");
+                    ADKDialog.notify("이미지 저장 중 오류가 발생했습니다. 브라우저 저장 공간이 부족할 수 있습니다.",{source:'display'});
                 }
                 
                 try { checkBackgroundBrightnessAndApply(); } catch (err) { console.warn(err); }
                 e.target.value = '';
             }, (message) => {
-                ADKDialog.notify(message);
+                ADKDialog.notify(message,{source:'display'});
                 e.target.value = '';
             });
         }
@@ -6902,7 +6953,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     pendingProfileLogoDataUrl = null;
                 }
                 
-                ADKDialog.notify("학교 계정 및 시스템 정보가 저장되었습니다. 연동 정보를 업데이트합니다.");
+                ADKDialog.notify("학교 계정 및 시스템 정보가 저장되었습니다. 연동 정보를 업데이트합니다.",{source:'school'});
                 fetchTodayMeal();
                 fetchApiSchedules();
                 switchSettingsView('main-menu');
@@ -6938,7 +6989,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                         localStorage.removeItem('daeryunSchedules');
                         loadSchedules();
                         renderModalSchedules();
-                        ADKDialog.notify("수동 일정이 초기화되었습니다.");
+                        ADKDialog.notify("수동 일정이 초기화되었습니다.",{source:'schedule'});
                     }
                 });
             }
@@ -6953,7 +7004,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                         localStorage.removeItem('dashboardFontWeight');
                         localStorage.removeItem('dashboardFontFamily');
                         loadSettings();
-                        ADKDialog.notify("메시지가 초기화되었습니다.");
+                        ADKDialog.notify("메시지가 초기화되었습니다.",{source:'broadcast'});
                     }
                 });
             }
@@ -6966,7 +7017,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     try {
                         startUpdateInstallation({reset:'all'});
                     } catch(error) {
-                        resetAllBtn.disabled=false;console.error('설정 초기화 실패:',error);ADKDialog.notify('초기화하지 못했습니다. 다시 시도해 주세요.');
+                        resetAllBtn.disabled=false;console.error('설정 초기화 실패:',error);ADKDialog.notify('초기화하지 못했습니다. 다시 시도해 주세요.',{source:'settings'});
                     }
                 });
             }
@@ -7009,10 +7060,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 await ADKDialog.alert("데이터 복원이 완료되었습니다. 새로고침합니다.");
                                 location.reload();
                             } else {
-                                ADKDialog.notify("올바른 백업 파일이 아닙니다.");
+                                ADKDialog.notify("올바른 백업 파일이 아닙니다.",{source:'backup'});
                             }
                         } catch (err) {
-                            ADKDialog.notify("유효하지 않은 .json 파일입니다.");
+                            ADKDialog.notify("유효하지 않은 .json 파일입니다.",{source:'backup'});
                         }
                     };
                     reader.readAsText(file);
@@ -7226,7 +7277,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         window.clearTimeout(notificationPillTimer);window.clearTimeout(notificationPillCloseTimer);notificationPillCloseTimer=null;
         notificationPillId=notification.id;isPillHidden=false;
         pill.classList.remove('notification-preview-entering','notification-preview-closing','notification-swiping','notification-swipe-dismiss-left','notification-swipe-dismiss-right');delete pill.dataset.dismissing;pill.style.removeProperty('translate');pill.style.removeProperty('opacity');
-        if(window.ADKServiceStatus?.presentNotification(pill,notification.type)===false){hideNotificationPill(true);return;}
+        if(window.ADKServiceStatus?.presentNotification(pill,notification.type,notification.source)===false){hideNotificationPill(true);return;}
         pill.querySelector('.notification-preview-title').textContent=notification.title;
         pill.querySelector('.notification-preview-message').textContent=notification.message;
         pill.setAttribute('aria-label',notification.title+' · '+notification.message+' · 전체 알림 열기');
@@ -7238,9 +7289,21 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     }
 
     function addCustomNotification(type,title,message,githubUrl='https://github.com/adk090612/cast_standby',settingsView=null,options={}) {
-        const duplicate=appNotifications.find(item=>item.type===type&&item.title===title&&item.message===message);
-        if(duplicate){if(options.previewDurationMs){duplicate.previewDurationMs=options.previewDurationMs;if(!notificationListIsOpen())showNotificationPill(duplicate);}return duplicate;}
-        const notification={id:'notif-'+Date.now()+'-'+Math.random().toString(36).slice(2,11),type,title:String(title),message:String(message),githubUrl,settingsView,read:notificationListIsOpen(),updateRelease:options.updateRelease||null,previewDurationMs:options.previewDurationMs||3000};
+        const source=options.source||type;
+        const duplicateIndex=appNotifications.findIndex(item=>item.type===type&&(item.source||item.type)===source&&item.title===title&&item.message===message);
+        if(duplicateIndex>=0){
+            const duplicate=appNotifications[duplicateIndex];
+            if(!options.repeatPreview){
+                if(options.previewDurationMs){
+                    duplicate.previewDurationMs=options.previewDurationMs;
+                    if(!options.suppressPreview&&!notificationListIsOpen())showNotificationPill(duplicate);
+                }
+                return duplicate;
+            }
+            // Each manual check is a fresh result. Replace its older row before publishing it.
+            appNotifications.splice(duplicateIndex,1);
+        }
+        const notification={id:'notif-'+Date.now()+'-'+Math.random().toString(36).slice(2,11),type,source,title:String(title),message:String(message),githubUrl,settingsView,read:notificationListIsOpen(),updateRelease:options.updateRelease||null,previewDurationMs:options.previewDurationMs||3000};
         if(appNotifications.length>=100){
             const oldestRead=appNotifications.findIndex(item=>item.read&&item.id!==notificationPillId);
             const oldestOther=oldestRead<0?appNotifications.findIndex(item=>item.id!==notificationPillId):oldestRead;
@@ -7559,7 +7622,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     low:{altitude:1.5,span:1.05,thickness:.22,puffs:20,rows:3,alpha:.9,drift:1}
   };
   let cloudCoverageSignature='', precipitationProfileCache=null;
-  let lastBackdropAt=0,lastAtmosphereAt=0,lastCelestialAt=0,backdropSignature='',atmosphereSignature='';
+  let lastBackdropAt=0,lastAtmosphereAt=0,lastCelestialAt=0,atmosphereSignature='';
   let snowAtlas=null,snowAtlasKey='';
   let infoCardSurfacesDirty=true,lastInfoCardScan=0,surfaceIndexDirty=true,lastSurfaceLayout='';
   const surfacesByKey=new Map(),surfaceBuckets=new Map(),surfaceBucketWidth=128;
@@ -7609,13 +7672,14 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
   const starCanvas = $('weather-stars'), celestialCanvas = $('weather-celestial'), cloudCanvas = $('weather-clouds'), mountainCanvas = $('weather-mountains'), grassCanvas = $('weather-grass'), effectCanvas = $('weather-precip');
   if (!scene || !sky || !ground || !starCanvas || !celestialCanvas || !cloudCanvas || !mountainCanvas || !grassCanvas || !effectCanvas) return;
   const starCtx = starCanvas.getContext('2d'), celestialCtx = celestialCanvas.getContext('2d'), cloudCtx = cloudCanvas.getContext('2d'), mountainCtx = mountainCanvas.getContext('2d',{willReadFrequently:false}), grassCtx = grassCanvas.getContext('2d'), effectCtx = effectCanvas.getContext('2d');
+  const windowRainCanvas=$('weather-window-rain');
   const pillCanvas = $('weather-pill-precip'), pillCtx = pillCanvas.getContext('2d'), bottomPillId = 'dynamic-bottom-bar';
   const state = {
     mode: 'live', kind: 'none', amount: 0, cloud: 20, rotationSpeed: 10, time: 'auto', timelineDuration: 120, timelineStartedAt: 0, timelinePrecipitation: 'auto', reflectWeather: true, reflectTime: true, aurora: true, weatherBackup: null, sunrise: '06:00', sunset: '18:00',
     lat: 35.8555, lon: 128.6506, windSpeed: 8, windDir: 240, temperature: null, weatherTime: null, weatherFetchedAt: 0, weatherTimeZone: '', weatherUtcOffsetSeconds: null,
     location: '대구', detail: '', isDay: null, cloudLow: 20, cloudMid: 20, cloudHigh: 20, radiation: null, precipitationData: null
   };
-  let width = 0, height = 0, dpr = 1, sunVisibleArea = 0, sunDiscCheckAt = 0, sunDiscCheckX = NaN, clouds = [], cloudLayers = {high:[],mid:[],low:[]}, stars = [], shootingStars = [], nextShootingStarAt = 0, starRotation = 0, starMotion = null, rain = [], splashes = [], flakes = [], beads = [], snowPatches = [], snowClumps = [], shelves = [], snowBeds = new Map(), lastShelfScan = 0, lastFrame = 0, lastGrassPhase = '', lastSkyPaint = 0, lastSkyValue = '', lastWeatherVisualSignature = '', weatherRequestId = 0, frameErrorNotified = false, starVisibility = 0, visualPrecipitation = 0, visualPrecipitationKind = 'none', precipitationFadeRemaining = 0;
+  let width = 0, height = 0, dpr = 1, sunVisibleArea = 0, sunDiscCheckAt = 0, sunDiscCheckX = NaN, clouds = [], cloudLayers = {high:[],mid:[],low:[]}, stars = [], shootingStars = [], nextShootingStarAt = 0, starRotation = 0, starMotion = null, rain = [], splashes = [], flakes = [], beads = [], snowPatches = [], snowClumps = [], shelves = [], snowBeds = new Map(), lastShelfScan = 0, lastFrame = 0, lastGrassPhase = '', lastSkyPaint = 0, lastSkyValue = '', weatherRequestId = 0, frameErrorNotified = false, starVisibility = 0, visualPrecipitation = 0, visualPrecipitationKind = 'none', precipitationFadeRemaining = 0;
   // A lower render cadence cuts repeated canvas and particle work while keeping motion time-based.
   let nextFrameAt = 0, previousFrameCost = 0, weatherFrameRunning = false, weatherFrameRequestId = null, weatherFrameTimerId = 0, weatherFrameGeneration = 0, weatherFrameWatchdogId = 0, weatherFrameStartedAt = 0, weatherFetchIntervalId = 0;
   let grassGeometryCache={key:'',paths:null},grassDpr=1;
@@ -7727,7 +7791,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
   function nextLightningDelay() { return -Math.log1p(-Math.random())*1000; }
   function drawLightning(now,weather) {
     if(lightningMotion.matches){if(lightning.active.length||lightning.pending)resetLightning();return;}
-    lightning.active=lightning.active.filter(active=>{if(now-active.start<active.grow+active.fade)return true;active.slot.ctx.clearRect(0,0,lightningTileWidth,lightningTileHeight);active.slot.canvas.hidden=true;return false;});
+    if(lightning.active.length)lightning.active=lightning.active.filter(active=>{if(now-active.start<active.grow+active.fade)return true;active.slot.ctx.clearRect(0,0,lightningTileWidth,lightningTileHeight);active.slot.canvas.hidden=true;return false;});
     const preview=lightning.pending;
     const strength=lightningStrength(weather);
     if(lightning.kind!==weather.kind){lightning.nextAt=0;lightning.kind=weather.kind;}
@@ -8377,8 +8441,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     setCanvasSize(mountainCanvas,mountainCtx);
     setCanvasSize(grassCanvas,grassCtx,grassDpr);
     document.querySelectorAll('.weather-water-lens').forEach(el=>el.remove()); weatherLensCount=0; nextSafeInsetsRefresh=0;
-    lastBackdropAt=0;lastAtmosphereAt=0;lastCelestialAt=0;backdropSignature='';atmosphereSignature='';
-    infoCardSurfacesDirty=true;surfaceIndexDirty=true;lastCelestialSignature='';
+    lastBackdropAt=0;lastAtmosphereAt=0;lastCelestialAt=0;atmosphereSignature='';
+    invalidatePillSurface();infoCardSurfacesDirty=true;surfaceIndexDirty=true;lastCelestialSignature='';
     buildClouds();
     if(previousWidth>0&&previousHeight>0&&previousClouds.length){
       clouds.forEach((cloud,index)=>{const previous=previousClouds[index];if(!previous)return;cloud.size=previous.size;cloud.seed=previous.seed;const band=cloudBandRanges[cloud.level],previousBand=cloudBandRanges[previous.level],ratio=clamp((previous.baseY/previousHeight-previousBand[0])/(previousBand[1]-previousBand[0]),0,1);cloud.baseY=height*(band[0]+ratio*(band[1]-band[0]));cloud.y=cloud.baseY;cloud.x=previous.x/previousWidth*width;cloud.opacity=previous.opacity;cloud.targetOpacity=previous.targetOpacity;cloudProjection(cloud)});
@@ -8654,8 +8718,27 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
   function windVector() { const override=window.__dashboardDeveloperSceneOverride, speed=override?.active?override.windSpeed:state.windSpeed, direction=override?.active?override.windDir:state.windDir, a = (direction + 180) * Math.PI / 180, s = clamp(speed / 16, .08, 1.25); return { x: Math.sin(a) * s, y: Math.cos(a) * s }; }
   function isForegroundSurface(key) { return key===bottomPillId||key?.startsWith('info-card:'); }
   function surfaceEffectContext(key) { return isForegroundSurface(key)?pillCtx:effectCtx; }
-  function scanBottomPill() {
-    const element=$(bottomPillId), previous=shelves.find(s=>s.id===bottomPillId);
+  // Only observe the pill while precipitation can land on it. Read through
+  // transitions and share the regular shelf scan as a fallback for position changes.
+  let pillResizeObserver=null,pillSurfaceDirty=true,pillSurfaceClass='';
+  function invalidatePillSurface(){pillSurfaceDirty=true;}
+  function stopPillSurfaceObserver(){
+    pillResizeObserver?.disconnect();pillResizeObserver=null;pillSurfaceDirty=true;
+  }
+  window.addEventListener('standby-safe-margins-change',()=>{invalidatePillSurface();nextSafeInsetsRefresh=0;});
+  window.addEventListener('standby-pill-resize-settled',invalidatePillSurface);
+  function scanBottomPill(refresh) {
+    const element=$(bottomPillId);
+    if(element&&window.ResizeObserver){
+      if(!pillResizeObserver){
+        pillResizeObserver=new ResizeObserver(invalidatePillSurface);
+        pillResizeObserver.observe(element,{box:'border-box'});
+      }
+      if(!refresh&&!pillSurfaceDirty&&element.className===pillSurfaceClass&&!element.hasAttribute('data-lg-resizing'))return;
+      pillSurfaceClass=element.className;
+      pillSurfaceDirty=false;
+    }
+    const previous=shelves.find(s=>s.id===bottomPillId);
     const style=element?getComputedStyle(element):null, rect=element?.getBoundingClientRect();
     const visible=rect&&rect.width>0&&rect.height>0&&rect.bottom>0&&rect.top<height&&style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity)>.03;
     if(!visible) {
@@ -8743,10 +8826,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     return {x:rect.left,y:rect.top,w:rect.width,h:rect.height,id:element.id||element.className,element,radius:parseFloat(style.borderTopLeftRadius)||0};
   }
   function scanSurfaces(now) {
-    scanBottomPill();
-    scanInfoCardSurfaces(now);
     const root=document.documentElement,layout=[root.dataset.theme,root.dataset.weatherDesign,root.dataset.transitLayout,width,height].join(':');
-    if(now-lastShelfScan<600&&layout===lastSurfaceLayout){indexSurfaces();return;}lastShelfScan=now;lastSurfaceLayout=layout;surfaceIndexDirty=true;
+    const refresh=now-lastShelfScan>=600||layout!==lastSurfaceLayout;
+    scanBottomPill(refresh);
+    scanInfoCardSurfaces(now);
+    if(!refresh){indexSurfaces();return;}
+    lastShelfScan=now;lastSurfaceLayout=layout;surfaceIndexDirty=true;
     const foregroundSurfaces=shelves.filter(surface=>isForegroundSurface(surfaceKey(surface)));
     if(document.documentElement.dataset.theme==='weather'&&document.documentElement.dataset.weatherDesign==='simple') {
       const meal=weatherCardSurface(document.getElementById('simple-meal')),transit=weatherCardSurface(document.getElementById('transit-info'));
@@ -9845,7 +9930,6 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       if(lastScale!==rainBudget.scale)window.ADKLiquidGlass?.setWeatherLoad?.(rainBudget.scale<1);
     }
     const dt = clamp(lastFrame?(now-lastFrame)/16.67:1, .1, 3.1); lastFrame = now;
-    let precipitationFadeCompleted=false;
     try {
     frameVisualContext={hour:NaN,weather:null,phase:null,clouds:null,astronomy:null};
     frameVisualContext.astronomy=computeAstronomyContext();
@@ -9861,15 +9945,11 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       if(precipitationFadeRemaining<=0) { precipitationFadeRemaining=12000; precipitationFadeStart=visualPrecipitation; }
       precipitationFadeRemaining=Math.max(0,precipitationFadeRemaining-dt*16.67);
       visualPrecipitation=precipitationFadeStart*precipitationFadeRemaining/12000;
-      if(precipitationFadeRemaining===0) { precipitationFadeCompleted=true;clearAccumulatedWeather(true);visualPrecipitationKind='none';visualPrecipitation=0; }
+      if(precipitationFadeRemaining===0) { clearAccumulatedWeather(true);visualPrecipitationKind='none';visualPrecipitation=0; }
     }
     const weather=visualPrecipitationKind!=='none'?{...requestedWeather,kind:visualPrecipitationKind,amount:visualPrecipitation}:{...requestedWeather,kind:'none',amount:0};
     frameVisualContext.weather=weather;
     frameVisualContext.phase=computeSolarPhase(frameVisualContext.hour);
-    const visualSignature=`${state.time==='timeline'?'timeline':solarPhase()}:${weather.kind}:${state.reflectTime}`;
-    // Avoid synchronous full-canvas snapshots during weather or time transitions; they can stall rendering on large displays.
-    // The live scene already animates continuously, so keep it running without a captured crossfade frame.
-    lastWeatherVisualSignature=visualSignature;
     const phase=solarPhase(),wind=windVector(),coverage=cloudVisualState(),cloudiness=clamp(coverage.cloud/100,0,1);
     const atmosphereKey=phase+':'+weather.kind+':'+state.time+':'+state.reflectTime;
     // Read collision geometry before the sky/palette DOM writes to avoid forced layout in the effects pass.
@@ -9891,10 +9971,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     const targetStars=starVisibilityTarget();
     starVisibility=smoothStarVisibility(starVisibility,targetStars,dt*16.67);
     if(targetStars===0&&starVisibility<.001) { starVisibility=0; shootingStars=[]; nextShootingStarAt=0; }
-    const backgroundKey=phase+':'+weather.kind+':'+cloudiness+':'+coverage.cloudHigh+':'+coverage.cloudMid+':'+coverage.cloudLow;
     // Slow scenery is independent of the full-rate precipitation pass. Elapsed time preserves motion.
     const backdropInterval=Math.min(weatherWorkScale,rainBudget.scale)<.8?50:1000/30;
-    if(now-lastBackdropAt>=backdropInterval-.5||!backdropSignature) {
+    if(now-lastBackdropAt>=backdropInterval-.5||!lastBackdropAt) {
       const backdropDt=lastBackdropAt?clamp((now-lastBackdropAt)/16.67,.1,8):dt;
       if(starVisibility>.003){beginLayer(starCanvas,starCtx,dpr);drawNight(now,cloudiness,starVisibility);}
       else releaseLayer(starCanvas);
@@ -9904,7 +9983,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       if(window.ADKWeatherAtmosphere){
         window.ADKWeatherAtmosphere.render($('weather-fog'),weatherAtmosphereProfile(weather),skyAppearance.fogColor,backdropDt*16.67,now,width,height);
       }
-      lastBackdropAt=now;backdropSignature=backgroundKey;
+      lastBackdropAt=now;
     }
     if(now-lastCelestialAt>=100) {drawCelestial();lastCelestialAt=now;}
     drawLightning(now,{kind:requestedWeather.kind,amount:Math.min(requestedWeather.amount,visualPrecipitation)});
@@ -9922,11 +10001,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
       if(hasSnowDeposits())drawAccumulatedSnow(wind,visualPrecipitationKind==='snow'?intensity:0,dt);
       effectCtx.restore(); pillCtx.restore(); effectContextSaved=false;
     } else {
+      if(pillResizeObserver)stopPillSurfaceObserver();
       rain.length=0;flakes.length=0;beads.length=0;splashes.length=0;
       releaseLayer(effectCanvas);releaseLayer(pillCanvas);
     }
     if(window.__dashboardDeveloperSceneOverride?.active&&window.__dashboardDeveloperSceneOverride.windowRain===false)window.ADKWindowRain?.release();
-    else window.ADKWindowRain?.render($('weather-window-rain'),scene,{kind:visualPrecipitationKind,strength:visualPrecipitation/100,windX:clamp((window.__dashboardDeveloperSceneOverride?.active?window.__dashboardDeveloperSceneOverride.windSpeed:state.windSpeed||0)/70,0,1)*Math.sign(wind.x),reduced:lowPower,workScale:Math.min(weatherWorkScale,rainBudget.scale),sky:skyAppearance.current?.slice(6,9)},now,width,height);
+    // Keep rendering residual drops until the rain renderer releases its canvas.
+    else if(visualPrecipitationKind==='rain'||windowRainCanvas?.width)window.ADKWindowRain?.render(windowRainCanvas,scene,{kind:visualPrecipitationKind,strength:visualPrecipitation/100,windX:clamp((window.__dashboardDeveloperSceneOverride?.active?window.__dashboardDeveloperSceneOverride.windSpeed:state.windSpeed||0)/70,0,1)*Math.sign(wind.x),reduced:lowPower,workScale:Math.min(weatherWorkScale,rainBudget.scale),sky:skyAppearance.current?.slice(6,9)},now,width,height);
     if(visualPrecipitationKind!=='snow'&&snowAtlas){snowAtlas.width=0;snowAtlas.height=0;snowAtlas=null;snowAtlasKey='';}
     } catch(error) { if(!frameErrorNotified) { console.warn('날씨 애니메이션 렌더링을 복구합니다.',error); frameErrorNotified=true; } }
     finally { if(effectContextSaved) { try { effectCtx.restore(); pillCtx.restore(); } catch(error) {} } frameVisualContext=null; }
@@ -9952,6 +10033,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     weatherFrameRunning=true; weatherFrameGeneration++; lastFrame=0; weatherFrameStartedAt=performance.now(); nextFrameAt=0; scheduleWeatherFrame(weatherFrameGeneration);startWeatherFrameWatchdog();
   }
   function stopWeatherFrameLoop() {
+    stopPillSurfaceObserver();
     if(weatherFrameWatchdogId){window.clearInterval(weatherFrameWatchdogId);weatherFrameWatchdogId=0;}
     resetLightning();
     grassTransition.lastAt=0;

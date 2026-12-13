@@ -27,8 +27,12 @@
         });
         const result=queue.then(task);queue=result.catch(()=>{});return result;
     }
-    function notify(message){
-        if(typeof window.addCustomNotification==='function'){window.addCustomNotification('general','알림',String(message));return;}
+    function notify(message,options){
+        if(typeof window.addCustomNotification==='function'){
+            if(options)window.addCustomNotification('general','알림',String(message),undefined,null,options);
+            else window.addCustomNotification('general','알림',String(message));
+            return;
+        }
         return show('alert',message);
     }
     window.ADKDialog=Object.freeze({notify,alert:message=>show('alert',message),confirm:(message,options)=>show('confirm',message,'',options),prompt:(message,initial)=>show('prompt',message,initial)});

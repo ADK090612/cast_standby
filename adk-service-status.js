@@ -104,11 +104,12 @@
     function setUnread(value){if(!allowed()||!Number.isInteger(value)||value<0)return;unread=value;render();}
     function setUpdateAvailable(value){if(!allowed()||typeof value!=='boolean')return;updateAvailable=value;render();}
     function setHistoryOpen(value){if(!allowed()||typeof value!=='boolean')return;historyOpen=value;render();}
-    function presentNotification(pill,type){
+    function presentNotification(pill,type,source=type){
         if(!allowed()||!node||!pill)return;
         pill.classList.add('service-surface','service-notification-preview');
         pill.classList.toggle('service-update-preview',type==='update');
         node.dataset.previewType=type==='update'?'update':'notification';
+        node.dataset.previewSource=source;
         if(pill.parentElement!==node)node.appendChild(pill);
         const banner=document.getElementById('update-notification');
         return !(type==='update'&&banner?.parentElement===node&&!banner.classList.contains('hidden'));
@@ -123,7 +124,9 @@
         node=document.createElement('div');node.id='service-status';node.className='service-status-zone';
         node.innerHTML='<button type="button" class="service-status-icon" aria-label="연결 상태"><svg viewBox="0 0 80 88" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="service-ring-track" d="M11 62a32 32 0 1 1 58 0" stroke-width="5" pathLength="158"/><path data-service-ring d="M11 62a32 32 0 1 1 58 0" stroke-width="5" pathLength="158" stroke-dasharray="0 158"/><g class="service-wifi" stroke-width="4.5"><path d="M22 42a27 27 0 0 1 36 0M28 49a18 18 0 0 1 24 0M34 56a9 9 0 0 1 12 0"/><circle cx="40" cy="62" r="2.925" fill="currentColor" stroke="none"/></g><path data-wifi-slash d="m24 34 31 31" stroke-width="4.5" opacity="0"/><g fill="currentColor" stroke="none"><circle data-service-dot cx="22" cy="73" r="3.1"/><circle data-service-dot cx="34" cy="77" r="3.1"/><circle data-service-dot cx="46" cy="77" r="3.1"/><circle data-service-dot cx="58" cy="73" r="3.1"/></g></svg></button>';
         document.body.appendChild(node);
-        const lens=document.createElement('div');lens.className='service-liquid-lens';lens.setAttribute('aria-hidden','true');node.prepend(lens);
+        const lens=document.createElement('div');lens.className='service-liquid-lens';lens.setAttribute('aria-hidden','true');
+        lens.innerHTML='<div class="notification-wave">'+ '<span></span>'.repeat(6)+'</div>';
+        node.prepend(lens);
         const button=node.querySelector('button');
         button.setAttribute('aria-controls','custom-notification-pill custom-notification-container quick-settings-panel');
         const updateDot=document.createElement('span');updateDot.className='service-update-dot';updateDot.setAttribute('aria-hidden','true');button.prepend(updateDot);

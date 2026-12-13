@@ -91,7 +91,7 @@
         if(item){
             item.message=text;item.settingsView=settingsView;
         }else{
-            item=addCustomNotification('general','오프라인',text,undefined,settingsView,{suppressPreview:cachePreview});
+            item=addCustomNotification('general','오프라인',text,undefined,settingsView,{source:'offline',suppressPreview:cachePreview});
             if(item)item.offlineCache=true;
         }
         if(!item)return;

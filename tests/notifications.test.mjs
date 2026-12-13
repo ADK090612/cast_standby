@@ -24,7 +24,7 @@ function controller({reduced=false,lowPerformance=false}={}) {
   pill.querySelector=selector=>selector.includes('title')?title:message;
   const elements={'custom-notification-pill':pill,'custom-notification-container':list,'notification-badge':badge,'notification-toggle':toggle};
   const context={appNotifications:[],isPillHidden:true,notificationCloseTimer:null,notificationPillTimer:null,notificationPillCloseTimer:null,notificationIdleTimer:null,notificationPillId:null,notificationHandleDrag:null,notificationSwipeDrag:null,notificationSuppressClick:false,
-    window:{ADKServiceStatus:{unread:0,presentations:[],setUnread(value){this.unread=value;},presentNotification(node,type){this.presentations.push({node,type});}},setTimeout(fn,ms){const id=++nextId;timers.set(id,{fn,at:now+ms});return id;},clearTimeout:id=>timers.delete(id)},document:{getElementById:id=>elements[id],body:{classList:{contains:()=>lowPerformance}}},matchMedia:()=>({matches:reduced}),
+    window:{ADKServiceStatus:{unread:0,presentations:[],setUnread(value){this.unread=value;},presentNotification(node,type,source){this.presentations.push({node,type,source});}},setTimeout(fn,ms){const id=++nextId;timers.set(id,{fn,at:now+ms});return id;},clearTimeout:id=>timers.delete(id)},document:{getElementById:id=>elements[id],body:{classList:{contains:()=>lowPerformance}}},matchMedia:()=>({matches:reduced}),
     positionNotificationSurfaces(){},updateNotificationHandleVisibility(){},bringNotificationsToFront(){},renderNotificationList(){renders++;}};
   vm.createContext(context);
   const names=['notificationListIsOpen','syncNotificationToggle','resetNotificationIdleTimer','closeNotificationList','toggleNotificationList','hideNotificationPill','showNotificationPill','addCustomNotification','updateNotificationUI','notificationSettingsTarget','activateServiceStatus','showAllNotifications','clearAllNotifications'];
@@ -261,4 +261,30 @@ test('closed gesture zones leave the central status icon clickable on narrow dis
     const start=center-38+parseFloat(control.style.getPropertyValue('--surface-hit-left')),end=start+parseFloat(control.style.getPropertyValue('--surface-hit-width'));
     if(side==='left')assert.ok(end<=120);else assert.ok(start>=240);
   }
+});
+
+test('a repeated check renews the timer and keeps one current-version entry after expiry or reading',async()=>{
+  const {context:c,tick,pill,timers}=controller(),status=c.window.ADKServiceStatus;
+  c.window.addCustomNotification=c.addCustomNotification;
+  vm.runInContext(await readFile(new URL('../adk-dialog.js',import.meta.url),'utf8'),c);
+  const check=()=>c.window.ADKDialog.notify('현재 최신 버전입니다.',{source:'update',repeatPreview:true});
+  check();tick(3500);assert.equal(pill.hidden,true);
+  check();assert.equal(pill.hidden,false);assert.equal(status.presentations.at(-1).source,'update');
+  tick(3150);check();tick(450);
+  assert.equal(pill.hidden,false);assert.equal(timers.size,1);assert.equal(c.appNotifications.length,1);
+  c.addCustomNotification('network','연결','연결됨');
+  c.showAllNotifications();assert.equal(status.unread,0);
+  c.closeNotificationList(true);check();
+  assert.equal(pill.hidden,false);assert.equal(status.unread,1);
+  assert.deepEqual(Array.from(c.appNotifications,n=>n.source),['network','update']);
+  tick(3500);assert.equal(pill.hidden,true);assert.equal(timers.size,0);
+});
+
+test('general alerts preserve the sender independently from the settings target and deduplicate per source',()=>{
+  const {context:c}=controller(),status=c.window.ADKServiceStatus;
+  const send=source=>c.addCustomNotification('general','알림','저장되었습니다.',undefined,null,{source});
+  send('music');send('music');send('pip');
+  assert.deepEqual(status.presentations.map(p=>p.source),['music','pip']);
+  assert.equal(c.appNotifications.length,2);
+  assert.equal(c.notificationSettingsTarget(c.appNotifications[1]),'main-menu');
 });

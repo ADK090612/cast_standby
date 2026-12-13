@@ -117,3 +117,28 @@ test('manual phase previews select the same physical daily events without overri
  const developerDate=new Date('2026-06-21T03:00Z');assert.equal(model.sceneDate({...options,developerDate}).getTime(),developerDate.getTime());
  assert.equal(model.sceneDate({...options,time:'timeline',overridePhase:'sunset'}).getTime(),daily.set.getTime()-.12*3600000);
 });
+
+test('weather time reuse keeps milliseconds and invalidates by second, zone, offset and reading',t=>{
+ const model=scene.create(),format=t.mock.method(Intl.DateTimeFormat.prototype,'formatToParts');
+ const date=new Date('2026-12-13T14:59:59.000Z'),zone='Asia/Seoul';
+ for(let ms=0;ms<1000;ms+=10){
+  date.setUTCMilliseconds(ms);
+  assert.equal(model.hour(date,zone),23+59/60+59/3600+ms/3600000);
+ }
+ assert.equal(format.mock.callCount(),1);
+ model.parts(date,zone).hour=0;
+ assert.equal(model.parts(date,zone).hour,23);
+ assert.equal(model.parts(date,'UTC').hour,14);
+ date.setUTCMilliseconds(1000);
+ assert.equal(model.parts(date,zone).hour,0);
+ assert.equal(model.parts(date,zone).day,14);
+ const options={mode:'live',time:'auto',reflectTime:true,timeZone:zone,weatherTime:'2026-12-13T23:00',utcOffsetSeconds:32400,weatherFetchedAt:1000,now:1234};
+ const parse=t.mock.method(Date,'parse');
+ const stamp=model.sceneDate(options).getTime();
+ assert.equal(model.sceneDate({...options,now:1999}).getTime(),stamp+765);
+ assert.equal(parse.mock.callCount(),1);
+ assert.equal(model.sceneDate({...options,utcOffsetSeconds:28800}).getTime(),stamp+3600000);
+ assert.equal(model.sceneDate({...options,weatherTime:'2026-12-13T22:00'}).getTime(),stamp-3600000);
+ model.clear();model.sceneDate(options);
+ assert.equal(parse.mock.callCount(),4);
+});

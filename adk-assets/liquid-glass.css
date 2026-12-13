@@ -15,16 +15,16 @@
 }
 /* The rim is a separate optical layer, so the bright lip never washes out labels.
    Its wide, soft shoulder echoes the rounded lens in the supplied references. */
-:root[data-theme="weather"][data-liquid-glass="true"][data-liquid-reduced="false"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card)::before,
-:root[data-theme="weather"][data-liquid-glass="true"][data-liquid-reduced="false"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card)::after{
+:root[data-theme="weather"][data-liquid-glass="true"][data-liquid-reduced="false"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar:not(.broadcast-active),#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card)::before,
+:root[data-theme="weather"][data-liquid-glass="true"][data-liquid-reduced="false"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar:not(.broadcast-active),#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card)::after{
     content:"";position:absolute;inset:0;box-sizing:border-box;border-radius:inherit;pointer-events:none;
     -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
     -webkit-mask-composite:xor;mask-composite:exclude;
 }
-:root[data-theme="weather"][data-liquid-glass="true"][data-liquid-reduced="false"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card)::before{
+:root[data-theme="weather"][data-liquid-glass="true"][data-liquid-reduced="false"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar:not(.broadcast-active),#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card)::before{
     padding:.75px;background:radial-gradient(ellipse 40% 48% at var(--lg-rim-x,28%) var(--lg-rim-y,2%),color-mix(in srgb,var(--lg-light-color,#fff) calc(var(--lg-shine,.56)*84%),transparent),transparent 88%);
 }
-:root[data-theme="weather"][data-liquid-glass="true"][data-liquid-reduced="false"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar,#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card)::after{
+:root[data-theme="weather"][data-liquid-glass="true"][data-liquid-reduced="false"] body:not(.settings-open) :is(#simple-schedule-pills .simple-schedule-pill,#dynamic-bottom-bar:not(.broadcast-active),#simple-meal,#transit-info,#meal-screen .glass-card,#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card)::after{
     /* The cached mask is brightest where the refracted rays bend/focus, inside
        the shoulder, rather than on the corners. Its colour follows the scene's light. */
     padding:0;background:
@@ -45,7 +45,7 @@
     background:linear-gradient(var(--lg-light-angle,135deg),color-mix(in srgb,var(--lg-light-color,#fff) 4%,transparent),transparent 45%,rgba(0,0,0,.025)),color-mix(in srgb,var(--broadcast-pill-color,#dc2626) 8%,transparent)!important;
     backdrop-filter:var(--lg-optics,blur(1.6px) saturate(1.14))!important;
     -webkit-backdrop-filter:var(--lg-optics,blur(1.6px) saturate(1.14))!important;
-    box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1),inset 0 -.7px 1.2px rgba(3,12,21,.12),0 2px 5px rgba(0,9,22,.06),0 12px 30px rgba(0,9,22,.13)!important;
+    box-shadow:0 2px 5px rgba(0,9,22,.06),0 12px 30px rgba(0,9,22,.13)!important;
 }
 :root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) :is(#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card){transition:box-shadow .18s ease,background .18s ease;}
 :root[data-theme="weather"][data-liquid-glass="true"] body:not(.settings-open) :is(#clock-quick-edit-btn,#fullscreen-btn,#info-card-layer .info-card):hover{box-shadow:inset 0 1px 2px rgba(255,255,255,.85),inset 0 0 16px rgba(255,255,255,.1),0 8px 24px rgba(0,15,28,.22)!important}

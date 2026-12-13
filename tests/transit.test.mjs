@@ -205,3 +205,17 @@ test('UI scripts, official data and styles are packaged, and countdown uses the 
  const context={window:{}};vm.runInNewContext(await readFile(new URL('adk-assets/resource-list.js',root),'utf8'),context);for(const name of ['adk-transit.js','adk-transit-core.js','adk-transit-data.js','adk-assets/transit.css'])assert.ok(context.window.ADKOfflineResources.files.find(f=>f.name===name)?.sha256,name);
  assert.match(app,/문양 방면/);assert.match(app,/영남대 방면/);assert.match(app,/대륜중고등학교앞/);assert.match(app,/대륜중고등학교건너/);
 });
+
+test('pagination skips expired routes before formatting and touches only visible route labels',()=>{
+ let labels=0;
+ const rows=Array.from({length:12},(_,i)=>({get route(){labels++;return String(i);},kind:'trunk',arrivals:i%3?[5,90+i]:[1,2]}));
+ const saved={fetchedAt:now,rows};
+ const page=core.busPage(saved,now+10000,2);
+ assert.equal(page.pages,4);
+ assert.deepEqual(plain(page.rows.map(row=>row.route)),['7','8']);
+ assert.equal(labels,2);
+ const offline=core.busPage(saved,now+10000,2,false);
+ assert.equal(offline.pages,6);
+ assert.deepEqual(plain(offline.rows.map(row=>row.route)),['4','5']);
+ assert.equal(labels,4);
+});

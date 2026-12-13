@@ -226,3 +226,17 @@ test('enabling automatic updates keeps one five-minute poll and disabling cancel
   h.c.scheduleAutoUpdate('99.0.0','real');const stale=h.c.autoUpdateGeneration,controller=new AbortController();h.c.updateCheckRequest={controller,manual:false};h.c.configureAutoUpdate(false);
   assert.equal(controller.signal.aborted,true);assert.equal(h.timers.size,0);assert.equal(h.c.autoUpdateIntervalId,null);h.c.beginScheduledUpdate('99.0.0','real',stale);assert.equal(h.installations.length,0);
 });
+
+test('every manual current-version result requests a fresh update preview, automatic checks stay silent',async()=>{
+  const c=checkController({remote:remoteMarkup(local.version,local.build)}),results=[];
+  c.context.ADKDialog.notify=(message,options)=>results.push({message,...options});
+  await c.context.checkForUpdates(true);
+  await c.context.checkForUpdates();
+  await c.context.checkForUpdates(true);
+  assert.equal(results.length,2);
+  for(const result of results){
+    assert.match(result.message,/현재 최신 버전/);
+    assert.equal(result.source,'update');
+    assert.equal(result.repeatPreview,true);
+  }
+});
