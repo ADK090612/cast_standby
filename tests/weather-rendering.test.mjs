@@ -183,12 +183,46 @@ test('static mountain geometry is reused and identical colors cause no extra dra
   const context={width:1440,height:900,dpr:1,mountainGeometryCache:null,mountainCurrentColors:null,mountainPaintKey:'',
     solarPhase:()=> 'day',weatherVisualState:()=>({kind:'none',amount:0}),clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),document:{body:{classList:{contains:()=>lowPower}}},
     Path2D:class{constructor(){paths++;}moveTo(){}lineTo(){}closePath(){}rect(){}},
-    mountainCtx:{clearRect(){},save(){},restore(){},fill(){fills++;},getImageData(){throw Error('Unexpected synchronous terrain readback');}}};
+    mountainCtx:{reset(){},setTransform(){},save(){},restore(){},fill(){fills++;},getImageData(){throw Error('Unexpected synchronous terrain readback');}}};
   vm.createContext(context);vm.runInContext(sourceBetween('  function mountainCurvature(', '  let groundCurrentColors='),context);
   context.drawMountains();assert.equal(paths,4);assert.equal(fills,4);
   context.drawMountains();assert.equal(paths,4);assert.equal(fills,4);
   context.mountainCurrentColors[0][0]+=20;context.drawMountains();assert.equal(paths,4);assert.equal(fills,8);
   context.width=1280;context.drawMountains();assert.equal(paths,8);assert.equal(fills,12);
+  }
+});
+
+test('mountain repaints replace every old pixel at the current scale after context loss and long pauses',()=>{
+  for(const nativeReset of [true,false]) {
+    const pixels=[],stack=[],mountainCanvas={width:1253,height:643};
+    let scale=1,lost=false,fail=false;
+    const mountainCtx={
+      isContextLost:()=>lost,
+      setTransform(...matrix){scale=matrix[0];assert.deepEqual(matrix,[scale,0,0,scale,0,0]);},
+      clearRect(...rect){assert.equal(scale,1);assert.deepEqual(rect,[0,0,1253,643]);pixels.length=0;},
+      save(){stack.push(scale);},restore(){scale=stack.pop();},
+      fill(path){assert.equal(scale,1.25);pixels.push(path);if(fail)throw Error('Interrupted paint');}
+    };
+    if(nativeReset)mountainCtx.reset=()=>{scale=1;pixels.length=0;};
+    const c={width:1002,height:514,dpr:1.25,mountainCanvas,mountainCtx,document:{hidden:false},
+      mountainCurrentColors:null,mountainPaintKey:'',mountainGeometryCache:null,clamp:(n,a,b)=>Math.max(a,Math.min(b,n)),
+      solarPhase:()=>'day',weatherVisualState:()=>({kind:'none',amount:0}),
+      Path2D:class{moveTo(){}lineTo(){}closePath(){}rect(){}}};
+    vm.createContext(c);vm.runInContext(sourceBetween('  function mountainCurvature(', '  let groundCurrentColors='),c);
+    c.drawMountains();
+    const ridges=pixels.slice();assert.equal(ridges.length,4);
+    // A reset clears the pixels and device transform without a viewport or palette change.
+    pixels.length=0;scale=1;lost=true;c.restoreMountainLayer();assert.equal(pixels.length,0);
+    lost=false;c.restoreMountainLayer();assert.deepEqual(pixels,ridges);
+    c.document.hidden=true;pixels.length=0;c.restoreMountainLayer();assert.equal(pixels.length,0);
+    c.document.hidden=false;c.drawMountains();assert.deepEqual(pixels,ridges);
+    scale=.8;fail=true;
+    assert.throws(()=>c.updateMountainPalette('night',{kind:'rain',amount:70},3600000),/Interrupted paint/);
+    assert.equal(stack.length,0);fail=false;c.drawMountains();assert.deepEqual(pixels,ridges);
+    for(let i=0;i<200;i++){
+      c.updateMountainPalette(i%2?'day':'night',{kind:i%3?'snow':'rain',amount:80},100);
+      assert.deepEqual(pixels,ridges);
+    }
   }
 });
 

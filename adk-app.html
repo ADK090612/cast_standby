@@ -1393,7 +1393,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
                                 <!-- release-v3.0.8-start -->
-<div><h5 class="font-bold text-blue-300 text-lg">v3.0.8</h5><p class="text-xs text-gray-400 mt-1">2026.12.14 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.8-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>급식·수업 알림 테두리에 포인트 색상이 천천히 일렁이는 효과를 추가했습니다.</li><li>일반 알림도 발신 기능별 색상으로 빛나며, 상단 검은 pill과 겹치지 않도록 배치했습니다.</li><li>최신 버전 안내가 남아 있어도 수동 업데이트 확인 결과를 다시 표시합니다.</li><li>날짜 변환과 강수 충돌 위치 측정, 교통 정보의 반복 연산을 줄였습니다.</li></ul></div>
+<div><h5 class="font-bold text-blue-300 text-lg">v3.0.8</h5><p class="text-xs text-gray-400 mt-1">2026.12.15 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.8-2</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>장시간 실행하거나 화면을 다시 켰을 때 산 능선이 겹쳐 보이는 문제를 수정했습니다.</li><li>알림이 닫힌 뒤 상단 연결 상태 표시 오른쪽에 박스나 그림자가 남는 문제를 수정했습니다.</li><li>급식·수업 알림 테두리에 포인트 색상이 천천히 일렁이는 효과를 추가했습니다.</li><li>일반 알림도 발신 기능별 색상으로 빛나며, 상단 검은 pill과 겹치지 않도록 배치했습니다.</li><li>최신 버전 안내가 남아 있어도 수동 업데이트 확인 결과를 다시 표시합니다.</li><li>날짜 변환과 강수 충돌 위치 측정, 교통 정보의 반복 연산을 줄였습니다.</li></ul></div>
 <!-- release-v3.0.8-end -->
                                 <!-- release-v3.0.7-start -->
 <div><h5 class="font-bold text-blue-300 text-lg">v3.0.7</h5><p class="text-xs text-gray-400 mt-1">2026.12.13 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.7-1</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>유리의 격자무늬를 없애고 광원에 따른 반사와 가장자리 색 번짐을 다듬었습니다.</li><li>구름과 안개, 빗줄기와 창문에 흐르는 물방울을 자연스럽게 바꿨습니다.</li><li>장시간 실행 시 부하를 줄이고 자정과 재연결 때 데이터를 갱신합니다.</li><li>개인 API 키 설정과 발급 안내를 추가하고 수성구 재난 문자 조회를 복구했습니다.</li></ul></div>
@@ -2195,7 +2195,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
                                     <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.8">3.0.8</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.8-1">Ko-Kr-Daeryun-hs-v.3.0.8-1</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.8-2">Ko-Kr-Daeryun-hs-v.3.0.8-2</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -8194,8 +8194,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     if(!mountainCurrentColors)mountainCurrentColors=mountainPaletteFor(solarPhase(),weatherVisualState());
     const palette=mountainCurrentColors.map(row=>row.map(Math.round).join(','));
     const key=width+':'+height+':'+dpr+':'+palette.join(':');
-    if(key===mountainPaintKey)return;
-    mountainPaintKey=key;
+    if(key===mountainPaintKey||mountainCtx.isContextLost?.())return;
     const horizon=height*.42;
     if(!mountainGeometryCache||mountainGeometryCache.width!==width||mountainGeometryCache.height!==height) {
     const paths=Array.from({length:4},()=>new Path2D());
@@ -8243,14 +8242,27 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     }
     mountainGeometryCache={width,height,paths};
     }
-    mountainCtx.clearRect(0,0,width,height);
-    // Batch each ridge into one cached path; per-peak blur caused long synchronous raster flushes.
-    mountainCtx.save();
-    for(let i=0;i<4;i++) {
-      mountainCtx.filter=i===0?'blur(2.2px)':i===3?'blur(.45px)':'none';
-      mountainCtx.fillStyle='rgb('+palette[i]+')';mountainCtx.fill(mountainGeometryCache.paths[i]);
+    // A restored canvas can have an identity transform even when the viewport hasn't changed.
+    // Discard the entire previous raster before applying the current CSS-to-pixel scale.
+    mountainPaintKey='';
+    if(mountainCtx.reset)mountainCtx.reset();
+    else {
+      mountainCtx.setTransform(1,0,0,1,0,0);
+      mountainCtx.clearRect(0,0,mountainCanvas.width,mountainCanvas.height);
     }
-    mountainCtx.restore();
+    mountainCtx.setTransform(dpr,0,0,dpr,0,0);
+    mountainCtx.save();
+    try {
+      for(let i=0;i<4;i++) {
+        mountainCtx.filter=i===0?'blur(2.2px)':i===3?'blur(.45px)':'none';
+        mountainCtx.fillStyle='rgb('+palette[i]+')';mountainCtx.fill(mountainGeometryCache.paths[i]);
+      }
+      mountainPaintKey=key;
+    } finally { mountainCtx.restore(); }
+  }
+  function restoreMountainLayer() {
+    mountainPaintKey='';
+    if(!document.hidden)drawMountains();
   }
   let groundCurrentColors=null, lastGroundPalettePaint=0,groundPaletteSignature='';
   function groundPaletteFor(phase,weather) {
@@ -10241,9 +10253,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     });
     window.addEventListener('standby-settings-visibility-change',event=>{if(event.detail?.open)stopWeatherFrameLoop();else startWeatherFrameLoop();});
     window.addEventListener('standby-runtime-stop',()=>{cancelWeatherRequest();stopWeatherFrameLoop();stopWeatherDataRefresh();releaseWeatherResources();});
+    mountainCanvas.addEventListener('contextrestored',restoreMountainLayer);
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden)stopWeatherFrameLoop();
       else if(document.documentElement.dataset.theme==='weather'){
+        // A hidden display can miss resize events or resume with an empty backing store.
+        mountainPaintKey='';
+        resize();
         startWeatherFrameLoop();
         if(state.mode==='live'&&!weatherController&&navigator.onLine!==false&&Date.now()-(state.weatherFetchedAt||0)>=3600000)fetchWeather();
       }
