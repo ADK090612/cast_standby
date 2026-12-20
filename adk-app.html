@@ -408,8 +408,31 @@
         :root[data-theme="light"] .theme-picker { border-color: rgba(45,60,82,.14); background: rgba(255,255,255,.55); box-shadow: inset 0 1px 2px rgba(255,255,255,.8), 0 8px 24px rgba(28,39,57,.08); }
         :root[data-theme="light"] .theme-choice { color: rgba(32,43,61,.62); }
         :root[data-theme="light"] .theme-choice[aria-pressed="true"] { color: #202b3d; background: rgba(255,255,255,.9); box-shadow: 0 2px 8px rgba(28,39,57,.1); }
-        /* Disable media controls while retaining their hidden legacy hooks to avoid breaking saved settings. */
-        .sidebar-item[data-view="pip"], .sidebar-item[data-view="play"], #pip-view, #play-view, #pip-container, #music-view, #yt-player-container { display: none !important; }
+        /* Media remains dormant until explicitly enabled in Developer Options. */
+        body:not(.media-enabled) #settings-modal :is([data-view="pip"],[data-view="play"],#pip-view,#play-view),
+        body:not(.media-enabled) :is(#pip-container,#music-view,#dev-media-links),
+        :root[data-theme][data-weather-design] #pip-container.hidden { display:none!important; }
+        :root[data-theme][data-weather-design] body.media-enabled #pip-container:not(.hidden) { display:flex!important;z-index:65; }
+        body.media-enabled #music-view:not(.hidden) { min-width:0;max-width:calc(100vw - 72px);gap:10px; }
+        #music-view .music-controls { flex-shrink:0;gap:2px; }
+        #music-view #music-thumb { flex-shrink:0;cursor:pointer; }
+        #music-view .music-details { min-width:0;max-width:clamp(64px,16vw,190px); }
+        #pip-yt-display iframe { display:block;width:100%;height:100%;border:0; }
+        #pip-yt-display { min-height:200px;background:#111;color:white; }
+        #pip-yt-display .player-status { display:grid;place-content:center;min-height:200px;padding:14px;text-align:center; }
+        #pip-content-wrapper { overflow:hidden; }
+        #pip-drag-handle,#pip-resize-handle { touch-action:none; }
+        #settings-modal:has(:is(#play-view,#pip-view):not(.hidden)) .settings-details { overflow-y:auto!important; }
+        #settings-modal:has(:is(#play-view,#pip-view):not(.hidden)) .settings-details>.glass-section { height:auto!important;overflow:visible!important; }
+        #yt-music-url-input { min-width:0; }
+        #settings-modal #pip-view button[aria-pressed="true"] { box-shadow:inset 0 0 0 2px var(--settings-accent,#70c4df)!important; }
+        @media(max-width:520px) {
+            #playlist-container>div { flex-wrap:wrap; }
+            #playlist-container>div>div:first-of-type { min-width:100px; }
+            #playlist-container>div>div:last-of-type { margin-left:auto; }
+        }
+        #dev-media-links { display:flex;gap:8px;flex-wrap:wrap; }
+        #dev-media-links button { flex:1 1 120px; }
                 /* Match ADK Dash beta background and borderless icon/card treatment. */
         #default-animated-bg { background: #000000; }
         .glow-circle { filter: blur(80px); opacity: 0; animation: none; }
@@ -562,9 +585,7 @@
         :root[data-theme="weather"] #background-change-settings { display:none!important; }
                 #weather-modern-clock, #weather-modern-date, #simple-weather-clock, #simple-weather-time, #simple-weather-date, #simple-weather-temperature, #simple-meal { display:none; }
         :root[data-theme="weather"][data-weather-design="simple"] [data-view="custom-text"],
-        :root[data-theme="weather"][data-weather-design="simple"] [data-view="pip"],
         :root[data-theme="weather"][data-weather-design="simple"] #custom-text-view,
-        :root[data-theme="weather"][data-weather-design="simple"] #pip-view,
         :root[data-theme="weather"][data-weather-design="simple"] #open-custom-text-btn,
         :root[data-theme="weather"][data-weather-design="simple"] #screen-transition-title,
         :root[data-theme="weather"][data-weather-design="simple"] #screen-duration-options,
@@ -777,7 +798,6 @@
         #clock-layout-editor .clock-editor-actions button[data-action="save"] { color:#fff; background:rgba(70,115,235,.82); }
         @media(max-width:640px) { #clock-layout-editor .clock-editor-settings { top:auto; bottom:calc(var(--safe-bottom) + 78px); grid-template-columns:repeat(2,minmax(0,1fr)); width:calc(100vw - 24px); max-height:56vh; overflow:auto; } #clock-layout-editor .clock-editor-font-choices,#clock-layout-editor .clock-editor-color-choices { gap:8px; } #clock-layout-editor .clock-font-choice { flex-basis:52px; width:52px; height:52px; } #clock-layout-editor .clock-color-choice { flex-basis:44px; width:44px; height:44px; } #clock-layout-editor .clock-color-swatch { width:36px; height:36px; } #clock-layout-editor .clock-editor-actions { bottom:calc(var(--safe-bottom) + 14px); } }
 </style>
-    <!-- YouTube media integration disabled: video and music features are removed from the standby UI. -->
     <head>
     <link rel="icon" type="image/png" href="./icon.png">
     <link rel="apple-touch-icon" href="./icon.png">
@@ -906,6 +926,18 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         #dynamic-bottom-bar.broadcast-active #broadcast-text-viewport,#dynamic-bottom-bar.broadcast-active #broadcast-text-viewport .broadcast-copy,:root[data-theme="weather"] #broadcast-text-viewport,:root[data-theme="weather"] #broadcast-text-viewport .broadcast-copy { color:var(--broadcast-text-color,#fff)!important;text-shadow:0 1px 3px rgba(0,0,0,.28)!important; }
         #broadcast-menu { position:absolute;z-index:5;left:50%;bottom:calc(100% + .7rem);width:min(30rem,calc(100vw - 24px));max-height:min(30vh,18rem);overflow:auto;padding:.75rem;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,8px);transition:opacity .2s ease,transform .2s ease,visibility .2s;background:rgba(15,23,42,.94); }
         #dynamic-bottom-bar.menu-open #broadcast-menu { opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0); }
+        body.disaster-pill #dynamic-bottom-bar.broadcast-active.menu-open { overflow:visible; }
+        @media(min-width:641px) {
+            :root[data-theme][data-weather-design]:not([data-weather-design="modern"]) body.disaster-pill #dynamic-bottom-bar.broadcast-active {
+                max-width:calc(100vw - 2 * max(var(--safe-left),var(--safe-right)) - 240px)!important;
+            }
+            :root[data-theme][data-weather-design="simple"] body.disaster-pill #simple-meal {
+                bottom:calc(var(--safe-bottom) + 5.5rem);
+            }
+            :root[data-theme="weather"][data-transit-layout="replace"] body.disaster-pill #transit-info {
+                bottom:max(var(--transit-bottom,53vh),calc(var(--safe-bottom) + 5.5rem));
+            }
+        }
         #broadcast-menu h3 { margin:0 0 .55rem;color:#fff;font-size:.9rem;font-weight:700; }
         #broadcast-menu-list { display:grid;grid-template-columns:1fr;gap:.45rem; }
         .broadcast-choice { width:100%;display:flex;align-items:center;gap:.7rem;padding:.65rem .75rem;border:1px solid rgba(255,255,255,.12);border-left:3px solid var(--broadcast-choice-color,#60a5fa);border-radius:12px;color:#fff;text-align:left;background:rgba(255,255,255,.07);cursor:pointer;transition:background .18s,transform .18s; }
@@ -1132,7 +1164,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     <div id="pip-container" class="fixed z-[100] hidden shadow-2xl overflow-hidden group glass-card flex-col" style="width: 320px; top: 0; left: 0; padding: 0; backdrop-filter: blur(16px) saturate(180%); -webkit-backdrop-filter: blur(16px) saturate(180%); background: rgba(0,0,0,0.4); border-radius: 16px;">
         <div id="pip-drag-handle" class="w-full h-8 flex items-center justify-center cursor-move bg-white/10 hover:bg-white/20 transition-colors relative shrink-0">
             <div class="w-12 h-1 bg-white/40 rounded-full"></div>
-            <button id="pip-close-btn" class="absolute right-3 text-white/50 hover:text-red-400 w-5 h-5 flex items-center justify-center rounded-full transition-colors z-20">
+            <div id="pip-resize-handle" class="absolute left-3 w-6 h-6 cursor-nwse-resize flex items-center justify-center" title="크기 조절" aria-hidden="true">⤡</div>
+            <button id="pip-close-btn" aria-label="미디어 창 닫기" class="absolute right-3 text-white/50 hover:text-red-400 w-5 h-5 flex items-center justify-center rounded-full transition-colors z-20">
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -1143,9 +1176,6 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             <img id="pip-img-display" src="" class="w-full h-full object-contain hidden" />
             <div id="pip-yt-display" class="w-full h-full hidden"></div>
             
-            <div id="pip-resize-handle" class="absolute bottom-1 right-1 w-6 h-6 cursor-nwse-resize opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-20">
-                <div class="w-3 h-1 bg-white/80 rounded-full rotate-45 shadow-sm"></div>
-            </div>
         </div>
     </div>
 
@@ -1295,7 +1325,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     <div class="glass-section p-4 h-full overflow-hidden" style="min-height:320px;">
                         
                         <div id="pip-view" class="settings-view hidden space-y-4">
-                            <h4 class="text-xl font-semibold border-b border-white/30 pb-2">PiP (Picture-in-Picture) 설정</h4>
+                            <h4 class="text-xl font-semibold border-b border-white/30 pb-2">PiP 설정</h4>
                             
                             <div class="glass-section p-4 space-y-4">
                                 <label class="glass-checkbox-label">
@@ -1334,10 +1364,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                     <div id="pip-yt-config" class="mt-4 hidden space-y-2">
                                         <input type="text" id="pip-yt-url" class="glass-input w-full" placeholder="YouTube 영상 링크 입력...">
                                         <button id="pip-yt-apply-btn" class="glass-button w-full bg-blue-500/30">유튜브 영상 적용</button>
-                                        <div class="flex gap-2 mt-2">
-                                            <button id="pip-yt-play-btn" class="glass-button flex-1 text-xs">재생 / 일시정지</button>
-                                            <button id="pip-yt-mute-btn" class="glass-button flex-1 text-xs">음소거 토글</button>
-                                        </div>
+                                        <p class="text-xs text-gray-300">저장 후 영상 창에서 재생과 음량을 조절할 수 있습니다. 처음에는 음소거로 시작합니다.</p>
                                     </div>
                                 </div>
                             </div>
@@ -1348,7 +1375,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">3.0.8</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">3.0.9</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1392,6 +1419,19 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
+                                <!-- release-v3.0.9-start -->
+                                <div>
+                                    <h5 class="font-bold text-blue-300 text-lg">v3.0.9</h5>
+                                    <p class="text-xs text-gray-400 mt-1">2026.12.20 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.9-1</p>
+                                    <ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1">
+                                        <li>재난문자를 받으면 1시간 동안 하단 로고 자리에 표시합니다. 문장 끝에서 1.5초간 멈춘 뒤 오른쪽에서 다시 시작합니다.</li>
+                                        <li>교시·급식실 이동 안내와 예약 방송이 끝나면 효과음과 음성 안내 없이 재난문자로 돌아갑니다.</li>
+                                        <li>개발자 옵션의 콘텐츠 탭에서 음악·영상 재생을 켜면 플레이리스트와 PiP 모드를 사용할 수 있습니다.</li>
+                                        <li>방송 중에는 미디어 재생을 일시 정지하고 방송이 끝나면 재생 중이던 영상만 이어서 재생합니다.</li>
+                                        <li>같은 탭에서 새로고침하면 실제 재난문자를 남은 시간 동안 다시 표시합니다. 모의 문자는 저장하지 않습니다.</li>
+                                    </ul>
+                                </div>
+                                <!-- release-v3.0.9-end -->
                                 <!-- release-v3.0.8-start -->
 <div><h5 class="font-bold text-blue-300 text-lg">v3.0.8</h5><p class="text-xs text-gray-400 mt-1">2026.12.15 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.8-2</p><ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1"><li>장시간 실행하거나 화면을 다시 켰을 때 산 능선이 겹쳐 보이는 문제를 수정했습니다.</li><li>알림이 닫힌 뒤 상단 연결 상태 표시 오른쪽에 박스나 그림자가 남는 문제를 수정했습니다.</li><li>급식·수업 알림 테두리에 포인트 색상이 천천히 일렁이는 효과를 추가했습니다.</li><li>일반 알림도 발신 기능별 색상으로 빛나며, 상단 검은 pill과 겹치지 않도록 배치했습니다.</li><li>최신 버전 안내가 남아 있어도 수동 업데이트 확인 결과를 다시 표시합니다.</li><li>날짜 변환과 강수 충돌 위치 측정, 교통 정보의 반복 연산을 줄였습니다.</li></ul></div>
 <!-- release-v3.0.8-end -->
@@ -1981,6 +2021,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
                                 <div class="border-t border-white/10 pt-4 mt-4">
                                     <h5 class="text-lg font-semibold text-white mb-3">현재 플레이리스트</h5>
+                                    <p class="text-xs text-gray-300 mb-2">재생 버튼을 누르면 대기 화면에 YouTube 플레이어가 열립니다. 자동 재생이 차단되면 영상에서 재생을 누르세요.</p>
                                     <div id="playlist-container" class="space-y-2 max-h-[40vh] overflow-y-auto pr-2 rounded-xl bg-white/5 border border-white/10 p-2">
                                         </div>
                                 </div>
@@ -2189,13 +2230,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.8</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.9</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.8">3.0.8</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.8-2">Ko-Kr-Daeryun-hs-v.3.0.8-2</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.9">3.0.9</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.9-1">Ko-Kr-Daeryun-hs-v.3.0.9-1</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -2394,6 +2435,17 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             </section>
 </div>
 <div id="dev-panel-content" class="developer-panel" role="tabpanel" tabindex="0" aria-labelledby="dev-tab-content" hidden>
+<section id="dev-media-settings" class="glass-section p-4 space-y-3">
+    <label class="glass-checkbox-label">
+        <input type="checkbox" class="glass-checkbox-input" id="dev-media-enabled" aria-describedby="dev-media-help">
+        <span class="glass-checkbox-box"></span><span class="font-semibold">음악·영상 재생 활성화</span>
+    </label>
+    <p id="dev-media-help" class="text-xs text-white/60">이 탭에서 플레이리스트와 PiP 모드를 사용합니다. YouTube 영상은 인터넷 연결이 필요하며 방송 중에는 재생이 일시 정지됩니다.</p>
+    <div id="dev-media-links">
+        <button type="button" class="glass-button" id="dev-open-playlist">플레이리스트 열기</button>
+        <button type="button" class="glass-button" id="dev-open-pip">PiP 설정 열기</button>
+    </div>
+</section>
 <section id="dev-notification-tests" class="glass-section p-4 space-y-3"><h5 class="font-semibold">중앙 팝업 알림</h5><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="text-sm space-y-1">시험 상황<select id="dev-notification-scenario" class="glass-input w-full"><option value="single">일반 알림</option><option value="burst">연속 알림 3개</option><option value="interrupt">접히는 중 새 알림</option><option value="unread">미확인 알림·주황불</option></select></label><label class="text-sm space-y-1">표시 시간<select id="dev-notification-duration" class="glass-input w-full"><option value="3">3초</option><option value="8">8초</option></select></label></div><label class="block text-sm space-y-1">제목<input id="dev-notification-title" class="glass-input w-full" maxlength="80" value="중앙 알림"></label><label class="block text-sm space-y-1">내용<textarea id="dev-notification-message" class="glass-input w-full min-h-20" maxlength="500">배경 굴절과 색수차, 접힘 동작을 확인하세요.</textarea></label><div class="flex flex-wrap gap-2"><button type="button" id="dev-notification-run" class="glass-button">알림 시험</button><button type="button" id="dev-notification-clear" class="glass-button">시험 알림 정리</button></div><p id="dev-notification-status" class="developer-help" role="status" aria-live="polite">현재 화면의 중앙 팝업으로 표시합니다. 시험 정리는 시험 알림만 제거합니다.</p></section>
 <section id="dev-broadcast-tests" class="glass-section p-4 space-y-3">
 
@@ -2616,26 +2668,25 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         <div id="music-view" class="hidden items-center gap-4 transition-all duration-300">
             <img id="music-thumb" src="" alt="Album Art" class="h-10 w-10 rounded-full object-cover cursor-pointer border border-white/20 hover:border-blue-300 transition-colors animate-[spin_10s_linear_infinite]" style="animation-play-state: paused;">
             
-            <div class="flex flex-col justify-center overflow-hidden w-full max-w-[120px] sm:max-w-[200px]">
+            <div class="music-details flex flex-col justify-center overflow-hidden">
                 <span id="music-title-display" class="text-white text-sm font-bold truncate">제목 없음</span>
                 <span id="music-artist-display" class="text-gray-300 text-[11px] truncate">-</span>
             </div>
             
-            <div class="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[200px] group-hover:opacity-100 flex items-center gap-2 transition-all duration-500 ease-in-out ml-2 pl-2 border-l border-white/20">
-                <button id="btn-prev-music" class="text-white hover:text-blue-300 w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors focus:outline-none">
+            <div class="music-controls flex items-center">
+                <button id="btn-prev-music" aria-label="이전 곡" class="text-white hover:text-blue-300 w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors focus:outline-none">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
                 </button>
-                <button id="btn-playpause-music" class="text-white hover:text-blue-300 w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors focus:outline-none shrink-0">
+                <button id="btn-playpause-music" aria-label="재생 또는 일시 정지" class="text-white hover:text-blue-300 w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors focus:outline-none shrink-0">
                     <svg id="icon-play-music" xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                     <svg id="icon-pause-music" class="hidden" xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
                 </button>
-                <button id="btn-next-music" class="text-white hover:text-blue-300 w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors focus:outline-none">
+                <button id="btn-next-music" aria-label="다음 곡" class="text-white hover:text-blue-300 w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors focus:outline-none">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
                 </button>
             </div>
         </div>
         
-        <div id="yt-player-container" style="position: absolute; width: 1px; height: 1px; top: -9999px; left: -9999px; opacity: 0; pointer-events: none;"></div>
     </div>
 
     <script>
@@ -3870,12 +3921,22 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         window.__dashboardDeveloperSceneOverride = null;
 
         // ==== Play(플레이리스트) & PiP 기능 로직 ====
-        let ytMusicPlaylist = JSON.parse(localStorage.getItem('dashboardPlaylist') || '[]');
-        let currentMusicIndex = 0;
-        let isMusicPlaying = false;
-        let globalYtPlayer;
-        let pipYtPlayer;
-        let isYtApiReady = false;
+        let ytMusicPlaylist=[],currentMusicIndex=0,isMusicPlaying=false;
+        let mediaEnabled=false,playlistActive=false,mediaPlayer=null,mediaReady=false,mediaVideoId='',resumeMedia=false;
+        let mediaScript=null,mediaRequest=null;
+        const mediaToggle=document.getElementById('dev-media-enabled');
+        const validVideoId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{11}$/.test(id);
+        function youtubeVideoId(value){
+            try{
+                const url=new URL(value.includes('://')?value:'https://'+value);
+                if(!['https:','http:'].includes(url.protocol))return '';
+                const host=url.hostname.replace(/^www\./,''),[,kind,pathId]=url.pathname.split('/');
+                const id=host==='youtu.be'?kind:['youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com'].includes(host)?
+                    (kind==='watch'?url.searchParams.get('v'):['shorts','live','embed','v'].includes(kind)?pathId:''):'';
+                return validVideoId(id)?id:'';
+            }catch{return ''}
+        }
+        const mediaThumbnail=id=>'https://img.youtube.com/vi/'+id+'/mqdefault.jpg';
 
         let pipState = {
             enabled: false,
@@ -3889,86 +3950,112 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             aspectRatio: 16/9
         };
 
-        // YouTube IFrame API 초기화 콜백
-        function onYouTubeIframeAPIReady() {
-            isYtApiReady = true;
-            if(ytMusicPlaylist.length > 0) {
-                initYtPlayer();
-            }
-            if(pipState.type === 'yt' && pipState.src && !pipContainer.classList.contains('hidden')) {
-                initPipYtPlayer(pipState.src);
-            }
-        }
-
-        function initYtPlayer() {
-            if(globalYtPlayer) return;
-            const safeOrigin = window.location.protocol === 'file:' ? 'http://localhost' : window.location.origin;
-            globalYtPlayer = new YT.Player('yt-player-container', {
-                height: '0',
-                width: '0',
-                playerVars: { 
-                    'autoplay': 0, 
-                    'controls': 0, 
-                    'playsinline': 1,
-                    'origin': safeOrigin,
-                    'enablejsapi': 1
-                },
-                events: {
-                    'onReady': onPlayerReady,
-                    'onStateChange': onPlayerStateChange
-                }
-            });
-        }
-
-        function initPipYtPlayer(videoId) {
-            if(pipYtPlayer && typeof pipYtPlayer.loadVideoById === 'function') {
-                try {
-                    pipYtPlayer.loadVideoById(videoId);
-                    pipYtPlayer.playVideo();
-                } catch(e) {}
-            } else {
-                const safeOrigin = window.location.protocol === 'file:' ? 'http://localhost' : window.location.origin;
-                pipYtPlayer = new YT.Player('pip-yt-display', {
-                    videoId: videoId,
-                    playerVars: { 
-                        'autoplay': 1, 
-                        'controls': 0, 
-                        'mute': 1, 
-                        'playsinline': 1,
-                        'origin': safeOrigin,
-                        'enablejsapi': 1
-                    },
-                    events: {
-                        'onReady': function(e) { e.target.playVideo(); },
-                        'onError': function(e) { console.log('PiP YT Player Error:', e.data); }
-                    }
-                });
-            }
-        }
-
-        function onPlayerReady(event) {
-            if(ytMusicPlaylist.length > 0) {
-                globalYtPlayer.cueVideoById(ytMusicPlaylist[currentMusicIndex].id);
+        function setMediaEnabled(enabled){
+            mediaEnabled=!!enabled&&developerOptionsEnabled;
+            mediaToggle.checked=mediaEnabled;
+            document.body.classList.toggle('media-enabled',mediaEnabled);
+            try{
+                if(mediaEnabled)sessionStorage.setItem('dashboardDeveloperMediaEnabled','true');
+                else sessionStorage.removeItem('dashboardDeveloperMediaEnabled');
+            }catch{}
+            if(mediaEnabled){
+                try{
+                    const saved=JSON.parse(localStorage.getItem('dashboardPlaylist')||'[]');
+                    ytMusicPlaylist=Array.isArray(saved)?saved.filter(item=>validVideoId(item?.id)).map(item=>({...item,thumb:mediaThumbnail(item.id)})):[];
+                }catch{ytMusicPlaylist=[]}
+                currentMusicIndex=0;
+                loadPipSettings();
                 updateMusicBarUI();
+                updatePipVisibility(currentScreenIndex);
+            }else{
+                playlistActive=false;
+                mediaRequest?.abort();
+                releaseMediaPlayer();
+                pipContainer.classList.add('hidden');
+                pipImgDisplay.removeAttribute('src');
+                pipImgPreview.removeAttribute('src');
+                document.getElementById('music-thumb').removeAttribute('src');
+                playlistContainer.replaceChildren();
+                ytMusicPlaylist=[];pipState.src='';pipImgUpload.value='';
+                if(['play','pip'].includes(currentSettingsView))switchSettingsView('main-menu');
             }
+            updateMusicBarVisibility();
         }
-
-        function onPlayerStateChange(event) {
-            if (event.data === YT.PlayerState.PLAYING) {
-                isMusicPlaying = true;
-                document.getElementById('icon-play-music').classList.add('hidden');
-                document.getElementById('icon-pause-music').classList.remove('hidden');
-                document.getElementById('music-thumb').style.animationPlayState = 'running';
-            } else if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) {
-                isMusicPlaying = false;
-                document.getElementById('icon-play-music').classList.remove('hidden');
-                document.getElementById('icon-pause-music').classList.add('hidden');
-                document.getElementById('music-thumb').style.animationPlayState = 'paused';
-                
-                if (event.data === YT.PlayerState.ENDED) {
-                    playNextMusic();
-                }
+        function setMusicPlaying(playing){
+            isMusicPlaying=playing;
+            document.getElementById('icon-play-music').classList.toggle('hidden',playing);
+            document.getElementById('icon-pause-music').classList.toggle('hidden',!playing);
+            document.getElementById('music-thumb').style.animationPlayState=playing?'running':'paused';
+        }
+        function releaseMediaPlayer(){
+            const player=mediaPlayer;
+            mediaPlayer=null;mediaReady=false;resumeMedia=false;mediaVideoId='';
+            try{player?.destroy()}catch{}
+            pipYtDisplay.replaceChildren();
+            setMusicPlaying(false);
+        }
+        function mediaStatus(text){
+            const message=document.createElement('div');
+            message.className='player-status';message.setAttribute('role','status');message.textContent=text;
+            pipYtDisplay.replaceChildren(message);
+        }
+        function onYouTubeIframeAPIReady(){
+            if(mediaEnabled&&!window.ADKRuntime?.stopped)updatePipVisibility(currentScreenIndex);
+        }
+        function mediaBlocked(){
+            return !mediaEnabled||document.hidden||!settingsModal.classList.contains('hidden')||!!broadcastActiveMessage||broadcastMenuOpen||window.ADKRuntime?.stopped;
+        }
+        function showVideo(id){
+            if(!validVideoId(id)||mediaBlocked())return;
+            if(!window.YT?.Player){
+                if(mediaScript)return;
+                mediaStatus('YouTube 플레이어를 불러오는 중…');
+                mediaScript=document.createElement('script');
+                mediaScript.src='https://www.youtube.com/iframe_api';
+                mediaScript.referrerPolicy='strict-origin-when-cross-origin';
+                mediaScript.onerror=()=>{
+                    mediaScript.remove();mediaScript=null;
+                    if(mediaEnabled)mediaStatus('YouTube에 연결하지 못했습니다. 인터넷 연결을 확인한 후 다시 재생하세요.');
+                };
+                document.head.append(mediaScript);
+                return;
             }
+            if(mediaPlayer&&mediaVideoId===id){
+                if(resumeMedia&&mediaReady){resumeMedia=false;mediaPlayer.playVideo()}
+                return;
+            }
+            if(mediaPlayer&&mediaReady&&playlistActive){
+                mediaVideoId=id;resumeMedia=false;mediaPlayer.loadVideoById(id);
+                return;
+            }
+            releaseMediaPlayer();
+            const mount=document.createElement('div');
+            pipYtDisplay.append(mount);mediaVideoId=id;
+            const playerVars={playsinline:1,controls:1,autoplay:0};
+            if(location.protocol!=='file:')playerVars.origin=location.origin;
+            mediaPlayer=new YT.Player(mount,{videoId:id,width:'100%',height:'100%',playerVars,events:{
+                onReady({target}){
+                    if(target!==mediaPlayer)return;
+                    mediaReady=true;
+                    if(!playlistActive)target.mute();
+                    if(mediaBlocked()||pipContainer.classList.contains('hidden')){resumeMedia=true;return}
+                    target.playVideo();
+                },
+                onStateChange({target,data}){
+                    if(target!==mediaPlayer)return;
+                    if(data===YT.PlayerState.PLAYING&&(mediaBlocked()||pipContainer.classList.contains('hidden'))){
+                        resumeMedia=true;target.pauseVideo();return;
+                    }
+                    if(!playlistActive)return;
+                    setMusicPlaying(data===YT.PlayerState.PLAYING);
+                    if(data===YT.PlayerState.ENDED&&!mediaBlocked())playNextMusic();
+                },
+                onError({target,data}){
+                    if(target!==mediaPlayer)return;
+                    releaseMediaPlayer();
+                    mediaStatus(data===153?'웹 주소로 대시보드를 열어 주세요. YouTube에서 사이트 정보를 확인할 수 없습니다.':'이 영상은 재생할 수 없습니다. 다른 YouTube 영상을 선택하세요. ('+data+')');
+                }
+            }});
         }
 
         function playNextMusic() {
@@ -3983,59 +4070,41 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             loadAndPlayCurrentMusic();
         }
 
-        function loadAndPlayCurrentMusic() {
-            if(!globalYtPlayer || !ytMusicPlaylist[currentMusicIndex]) return;
-            globalYtPlayer.loadVideoById(ytMusicPlaylist[currentMusicIndex].id);
+        function loadAndPlayCurrentMusic(){
+            if(!mediaEnabled||!ytMusicPlaylist[currentMusicIndex])return;
+            if(!playlistActive)releaseMediaPlayer();
+            playlistActive=true;
+            settingsModal.classList.add('hidden');
             updateMusicBarUI();
-            renderPlaylistUI();
+            updatePipVisibility(currentScreenIndex);
+            if(mediaReady&&!isMusicPlaying&&!mediaBlocked())mediaPlayer.playVideo();
         }
-
-        function toggleMusicPlayPause(e) {
-            if(e) e.stopPropagation();
-            if(!globalYtPlayer) {
-                initYtPlayer();
-                return;
-            }
-            if (isMusicPlaying) {
-                globalYtPlayer.pauseVideo();
-            } else {
-                globalYtPlayer.playVideo();
-            }
+        function toggleMusicPlayPause(e){
+            e.stopPropagation();
+            if(!mediaEnabled)return;
+            if(!playlistActive||!mediaReady){loadAndPlayCurrentMusic();return}
+            if(isMusicPlaying)mediaPlayer.pauseVideo();
+            else if(!mediaBlocked())mediaPlayer.playVideo();
         }
-
-        // 플레이리스트 관리 (중략)
-        async function fetchYoutubeInfoAndAdd(url) {
-            const videoIdMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^&]{11})/);
-            if (!videoIdMatch) {
-                ADKDialog.notify('유효한 YouTube 영상 링크가 아닙니다.',{source:'music'});
-                return;
+        async function fetchYoutubeInfoAndAdd(url){
+            if(!mediaEnabled||mediaRequest)return;
+            const id=youtubeVideoId(url);
+            if(!id){ADKDialog.notify('유효한 YouTube 영상 링크가 아닙니다.',{source:'music'});return}
+            if(ytMusicPlaylist.some(item=>item.id===id)){ADKDialog.notify('이미 플레이리스트에 있는 곡입니다.',{source:'music'});return}
+            const request=new AbortController();mediaRequest=request;
+            const timeout=window.setTimeout(()=>request.abort('timeout'),8000);
+            addYtMusicBtn.disabled=true;addYtMusicBtn.textContent='불러오는 중…';
+            let info;
+            try{
+                const response=await fetch('https://noembed.com/embed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+id),{signal:request.signal,credentials:'omit'});
+                if(response.ok)info=await response.json();
+            }catch{}finally{
+                clearTimeout(timeout);mediaRequest=null;
+                addYtMusicBtn.disabled=false;addYtMusicBtn.textContent='항목 추가';
             }
-            const videoId = videoIdMatch[1];
-            if(ytMusicPlaylist.some(item => item.id === videoId)){
-                ADKDialog.notify('이미 플레이리스트에 있는 곡입니다.',{source:'music'});
-                return;
-            }
-
-            try {
-                addYtMusicBtn.textContent = '불러오는 중...';
-                const response = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${videoId}`);
-                const data = await response.json();
-                
-                const title = data.title || '알 수 없는 영상';
-                const artist = data.author_name || '알 수 없는 게시자';
-                const thumb = `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
-
-                ytMusicPlaylist.push({ id: videoId, title, artist, thumb });
-                saveAndRefreshPlaylist();
-                if(ytMusicPlaylist.length === 1 && isYtApiReady) initYtPlayer();
-            } catch (err) {
-                ytMusicPlaylist.push({ id: videoId, title: '추가된 영상', artist: '알 수 없음', thumb: `https://img.youtube.com/vi/${videoId}/mqdefault.jpg` });
-                saveAndRefreshPlaylist();
-                if(ytMusicPlaylist.length === 1 && isYtApiReady) initYtPlayer();
-            } finally {
-                ytMusicUrlInput.value = '';
-                addYtMusicBtn.textContent = '항목 추가';
-            }
+            if(!mediaEnabled||window.ADKRuntime?.stopped||(request.signal.aborted&&request.signal.reason!=='timeout'))return;
+            ytMusicPlaylist.push({id,title:info?.title||'YouTube · '+id,artist:info?.author_name||'YouTube',thumb:mediaThumbnail(id)});
+            ytMusicUrlInput.value='';saveAndRefreshPlaylist();
         }
 
         function saveAndRefreshPlaylist() {
@@ -4061,14 +4130,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 el.className = `flex items-center gap-3 p-2 rounded-lg transition-colors ${isCurrent ? 'bg-white/10 border border-white/20' : 'hover:bg-white/5 border border-transparent'}`;
                 
                 el.innerHTML = `
-                    <div class="relative shrink-0 cursor-pointer" onclick="playSpecificMusic(${index})">
-                        <img src="${item.thumb}" class="w-12 h-12 rounded-md object-cover">
-                        ${isCurrent && isMusicPlaying ? '<div class="absolute inset-0 bg-black/40 rounded-md flex items-center justify-center"><div class="flex gap-0.5"><div class="w-1 bg-white h-2 animate-bounce"></div><div class="w-1 bg-white h-3 animate-bounce" style="animation-delay: 0.1s"></div><div class="w-1 bg-white h-1.5 animate-bounce" style="animation-delay: 0.2s"></div></div></div>' : ''}
+                    <img src="${mediaThumbnail(item.id)}" alt="" loading="lazy" class="w-12 h-12 rounded-md object-cover">
+                    <div class="flex-1 overflow-hidden">
+                        <div class="text-sm font-bold text-white truncate" ondblclick="editMusicTitle(event, ${index})" title="더블 클릭하여 제목 수정">${broadcastEscape(item.title)}</div>
+                        <div class="text-xs text-gray-400 truncate">${broadcastEscape(item.artist)}</div>
                     </div>
-                    <div class="flex-1 overflow-hidden cursor-pointer" onclick="playSpecificMusic(${index})">
-                        <div class="text-sm font-bold text-white truncate ${isCurrent ? 'text-blue-300' : ''}" ondblclick="editMusicTitle(event, ${index})" title="더블 클릭하여 제목 수정">${item.title}</div>
-                        <div class="text-xs text-gray-400 truncate">${item.artist}</div>
-                    </div>
+                    <button type="button" class="glass-button shrink-0" onclick="playSpecificMusic(${index})">${isCurrent&&isMusicPlaying?'재생 중':'재생'}</button>
                     <div class="flex gap-1 shrink-0">
                         <button class="w-6 h-6 flex items-center justify-center bg-white/5 hover:bg-white/20 rounded text-xs transition" onclick="moveMusicItem(${index}, -1)">▲</button>
                         <button class="w-6 h-6 flex items-center justify-center bg-white/5 hover:bg-white/20 rounded text-xs transition" onclick="moveMusicItem(${index}, 1)">▼</button>
@@ -4089,11 +4156,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         }
 
         window.playSpecificMusic = function(index) {
-            currentMusicIndex = index;
+            if(!mediaEnabled||!ytMusicPlaylist[index])return;
+            currentMusicIndex=index;
             loadAndPlayCurrentMusic();
-            if(!isMusicPlaying && globalYtPlayer) {
-                setTimeout(() => { globalYtPlayer.playVideo(); }, 150);
-            }
         }
 
         window.moveMusicItem = function(index, dir) {
@@ -4115,10 +4180,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(index === currentMusicIndex) {
                 if(ytMusicPlaylist.length > 0) {
                     currentMusicIndex = currentMusicIndex % ytMusicPlaylist.length;
-                    if(globalYtPlayer) globalYtPlayer.loadVideoById(ytMusicPlaylist[currentMusicIndex].id);
+                    if(playlistActive)releaseMediaPlayer();
                 } else {
                     currentMusicIndex = 0;
-                    if(globalYtPlayer) globalYtPlayer.stopVideo();
+                    if(playlistActive){playlistActive=false;releaseMediaPlayer()}
                 }
             } else if(index < currentMusicIndex) {
                 currentMusicIndex--;
@@ -4132,18 +4197,81 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         const BROADCAST_FONT_OPTIONS=[['font-family-notosanskr','Noto Sans KR'],['font-family-system','시스템 기본'],['font-family-pretendard','Pretendard'],['font-family-nanum','Nanum Gothic'],['font-family-gowun','Gowun Dodum'],['font-family-jua','Jua'],['font-family-blackhan','Black Han Sans']];
         const BROADCAST_SOUND_OPTIONS=[['default','기본 효과음 설정 사용'],['off','효과음 없음'],['siren','사이렌'],['bell','종소리'],['chime','차임'],['beep','알림음']];
         const DISASTER_API_KEY='O3S1R6705P0C4YIQ';
+        const DISASTER_PILL_DURATION=60*60*1000,DISASTER_PILL_KEY='dashboardDisasterPill';
+        let disasterPill=null;
         function disasterMessageFromRow(row){
             const level=String(row.EMRG_STEP_NM||'안전 안내'),type=String(row.DST_SE_NM||'재난 문자'),region=String(row.RCPTN_RGN_NM||'대구광역시 수성구'),body=String(row.MSG_CN||'').trim();
-            return {id:'disaster:'+window.ADKAlerts.rowId(row),title:`${level} · ${type}`,text:`${region} · ${body}`,category:type,pillColor:/긴급|위급/.test(level)?'#b91c1c':'#1d4ed8',textColor:'#ffffff',fontClass:'font-family-notosanskr',displayMode:'minutes',displayMinutes:2,soundType:'bell'};
+            const urgent=/긴급|위급/.test(level);
+            return {id:'disaster:'+window.ADKAlerts.rowId(row),urgent,title:`${level} · ${type}`,text:`${region} · ${body}`,category:type,pillColor:urgent?'#b91c1c':'#1d4ed8',textColor:'#ffffff',fontClass:'font-family-notosanskr',soundType:'bell'};
         }
-        function showDisasterMessage(message,isSimulation=false){
-            const alert={...message,id:message.id||`disaster-test-${Date.now()}`,displayMode:'minutes',displayMinutes:2};
-            queueBroadcastMessage(alert,true,'bell');
+        function setDisasterPillLayout(active){
+            document.body.classList.toggle('disaster-pill',active);
+            // Transit is placed from the meal card's bounds when both are visible.
+            if(document.documentElement.dataset.transitLayout==='both')window.ADKTransit?.settingsChanged?.();
+        }
+        function clearDisasterPill(){
+            if(!disasterPill)return;
+            clearTimeout(disasterPill.timer);
+            disasterPill=null;
+            try{sessionStorage.removeItem(DISASTER_PILL_KEY)}catch{}
+            setDisasterPillLayout(false);
+        }
+        function expireDisasterPill(){
+            if(!disasterPill)return;
+            const remaining=disasterPill.expiresAt-Date.now();
+            if(remaining>0){
+                clearTimeout(disasterPill.timer);
+                disasterPill.timer=window.setTimeout(expireDisasterPill,remaining);
+                return;
+            }
+            const visible=broadcastActiveMessage===disasterPill.message;
+            clearDisasterPill();
+            if(visible)finishBroadcast(true);
+        }
+        function restoreDisasterPill(){
+            if(!disasterPill)return false;
+            if(Date.now()>=disasterPill.expiresAt){clearDisasterPill();return false}
+            // A returning default must not replay the original bell or speech.
+            showBroadcastMessage(disasterPill.message,disasterPill.announce?'bell':'preview');
+            disasterPill.announce=false;
+            return true;
+        }
+        function showDisasterMessage(message,isSimulation=false,restoredUntil=0){
+            const now=Date.now(),expiresAt=restoredUntil||now+DISASTER_PILL_DURATION;
+            if(disasterPill)clearTimeout(disasterPill.timer);
+            else setDisasterPillLayout(true);
+            const alert={...message,id:message.id||'disaster-test-'+now,displayMode:'next'};
+            disasterPill={message:alert,expiresAt,announce:!restoredUntil,
+                timer:window.setTimeout(expireDisasterPill,expiresAt-now)};
+            if(!restoredUntil)try{
+                if(isSimulation)sessionStorage.removeItem(DISASTER_PILL_KEY);
+                else sessionStorage.setItem(DISASTER_PILL_KEY,JSON.stringify({message:alert,expiresAt}));
+            }catch{}
+            // Timed announcements and their queue keep their original order and durations.
+            if(!broadcastActiveMessage||(broadcastActiveMessage.displayMode==='next'&&!developerBroadcastPreviewActive))restoreDisasterPill();
             const status=document.getElementById('dev-disaster-status');
-            if(status)status.textContent=isSimulation?'가상 재난 문자를 송출했습니다. (실제 API 결과에는 반영되지 않음)':`새 재난 문자 자동 송출 · ${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`;
+            if(isSimulation&&status)status.textContent='가상 재난 문자를 송출했습니다. (실제 API 결과에는 반영되지 않음)';
         }
         function initDisasterAlerts(){
-            window.ADKAlerts.start(DISASTER_API_KEY,(row,urgent)=>queueBroadcastMessage(disasterMessageFromRow(row),urgent,'bell'));
+            // A reload in this tab must not depend on the provider delivering an already seen ID.
+            let saved;
+            try{saved=JSON.parse(sessionStorage.getItem(DISASTER_PILL_KEY))}catch{}
+            if(saved){
+                const {message,expiresAt}=saved,remaining=expiresAt-Date.now();
+                if(Number.isFinite(expiresAt)&&remaining>0&&remaining<=DISASTER_PILL_DURATION&&
+                    typeof message?.id==='string'&&message.id.startsWith('disaster:')&&typeof message.text==='string'&&message.text.trim()){
+                    showDisasterMessage(message,false,expiresAt);
+                }else try{sessionStorage.removeItem(DISASTER_PILL_KEY)}catch{}
+            }
+            // The provider delivers all new rows from one check synchronously, oldest first.
+            const batch=[];
+            window.ADKAlerts.start(DISASTER_API_KEY,row=>{
+                batch.push(disasterMessageFromRow(row));
+                if(batch.length===1)queueMicrotask(()=>{
+                    const messages=batch.splice(0),lead=messages.find(m=>m.urgent)||messages[0];
+                    showDisasterMessage({...lead,text:messages.map(m=>m.text).join('　◆　')});
+                });
+            });
             document.getElementById('dev-show-disaster')?.addEventListener('click',()=>{
                 const text=document.getElementById('dev-disaster-message')?.value.trim();
                 if(!text){document.getElementById('dev-disaster-status').textContent='가상 재난 문자 내용을 입력하세요.';return}
@@ -4276,7 +4404,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         function renderBroadcastMessages(){
             const list=document.getElementById('broadcast-message-list');if(list)list.innerHTML=broadcastMessages.length?broadcastMessages.map(m=>{const status=m.mode==='scheduled'?(m.sent?'예약 완료':'예약 '+(m.scheduledAt?new Date(Number(m.scheduledAt)).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'')):(m.category||'긴급 방송')+' · 버튼';return '<article class="broadcast-message-card"><div class="min-w-0"><div class="flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:'+broadcastColor(m.pillColor,'#dc2626')+'"></span><strong class="truncate">'+broadcastEscape(m.title||m.category||'알림')+'</strong></div><p class="text-xs text-white/60 mt-1">'+broadcastEscape(status)+' · '+(m.displayMode==='minutes'?Math.max(1,Number(m.displayMinutes)||1)+'분':'다음 메시지 전까지')+'</p><p class="text-xs text-white/70 mt-1 truncate">'+broadcastEscape(m.text||'')+'</p></div><div class="broadcast-message-actions"><button type="button" data-broadcast-edit="'+broadcastEscape(m.id)+'">편집</button><button type="button" data-broadcast-delete="'+broadcastEscape(m.id)+'">삭제</button></div></article>'}).join(''):'<p class="text-sm text-white/55 py-2">저장된 메시지가 없습니다.</p>';renderBroadcastTimeline()
         }
-        function setBroadcastMenuOpen(open){const bar=document.getElementById('dynamic-bottom-bar');broadcastMenuOpen=!!open;if(bar){bar.classList.toggle('menu-open',broadcastMenuOpen);bar.setAttribute('aria-expanded',String(broadcastMenuOpen))}document.body.classList.toggle('broadcast-menu-open',broadcastMenuOpen)}
+        function setBroadcastMenuOpen(open){const bar=document.getElementById('dynamic-bottom-bar');broadcastMenuOpen=!!open;if(bar){bar.classList.toggle('menu-open',broadcastMenuOpen);bar.setAttribute('aria-expanded',String(broadcastMenuOpen))}document.body.classList.toggle('broadcast-menu-open',broadcastMenuOpen);if(mediaEnabled)updatePipVisibility(currentScreenIndex)}
         function scheduleBroadcastMenuClose(){if(broadcastMenuCloseTimer)return;broadcastMenuCloseTimer=window.setTimeout(()=>{broadcastMenuCloseTimer=0;const bar=document.getElementById('dynamic-bottom-bar');if(!bar?.matches(':hover')&&!bar?.contains(document.activeElement))setBroadcastMenuOpen(false)},1800)}
         function setBroadcastFormMode(){const scheduled=document.getElementById('broadcast-mode-select')?.value==='scheduled',w=document.getElementById('broadcast-scheduled-at-wrap'),input=document.getElementById('broadcast-scheduled-at-input');if(w)w.hidden=!scheduled;if(input)input.required=scheduled;const d=document.getElementById('broadcast-duration-minutes-wrap');if(d)d.hidden=document.getElementById('broadcast-duration-mode')?.value!=='minutes'}
         function updateBroadcastPreview(){const p=document.getElementById('broadcast-preview');if(!p)return;p.textContent=document.getElementById('broadcast-message-input').value.trim()||'방송 메시지 미리보기';p.style.background=broadcastColor(document.getElementById('broadcast-pill-color').value,'#dc2626');p.style.color=broadcastColor(document.getElementById('broadcast-text-color').value,'#fff');p.classList.remove(...BROADCAST_FONT_CLASSES);p.classList.add(document.getElementById('broadcast-font-select').value||'font-family-notosanskr')}
@@ -4288,9 +4416,36 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const old=broadcastMessages.find(x=>x.id===broadcastEditingId),mins=Math.max(1,Math.min(1440,Number(document.getElementById('broadcast-duration-minutes').value)||1)),m={...(old||{}),id:broadcastEditingId||('broadcast-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),mode,category:document.getElementById('broadcast-category-select').value,title,text,scheduledAt:mode==='scheduled'?at:0,sent:false,displayMode:document.getElementById('broadcast-duration-mode').value==='minutes'?'minutes':'next',displayMinutes:mins,pillColor:broadcastColor(document.getElementById('broadcast-pill-color').value,'#dc2626'),textColor:broadcastColor(document.getElementById('broadcast-text-color').value,'#ffffff'),fontClass:document.getElementById('broadcast-font-select').value,soundType:normalizeBroadcastSoundType(document.getElementById('broadcast-message-sound').value)};
             if(old)broadcastMessages=broadcastMessages.map(x=>x.id===old.id?m:x);else broadcastMessages.push(m);saveBroadcastMessages();renderBroadcastMessages();clearBroadcastForm()
         }
+        function refreshDisasterPillWidth(){
+            if(disasterPill&&broadcastActiveMessage===disasterPill.message&&
+                disasterPill.width!==document.getElementById('broadcast-text-viewport').clientWidth)updateBroadcastMarquee();
+        }
+        function syncDisasterPillMotion(){
+            if(broadcastActiveMessage!==disasterPill?.message||!broadcastMarqueeAnimation)return;
+            if(document.hidden||document.body.classList.contains('home-motion-paused'))broadcastMarqueeAnimation.pause();
+            else if(broadcastMarqueeAnimation.playState==='paused')broadcastMarqueeAnimation.play();
+        }
         function updateBroadcastMarquee(){
             const v=document.getElementById('broadcast-text-viewport'),t=document.getElementById('broadcast-marquee-track');if(!v||!t||!broadcastActiveMessage)return;if(broadcastEntryAnimation){broadcastEntryAnimation.cancel();broadcastEntryAnimation=null}if(broadcastMarqueeAnimation){broadcastMarqueeAnimation.cancel();broadcastMarqueeAnimation=null}
-            const a=t.children[0],b=t.children[1];a.textContent=broadcastActiveMessage.text||'';b.textContent='';v.classList.remove('is-static');t.style.transform='translateX(0px)';b.hidden=true;const w=a.scrollWidth,avail=v.clientWidth;if(w<=avail+1){v.classList.add('is-static');return}const loop=a.getBoundingClientRect().width,travel=Math.max(0,loop-avail),speed=42,entry=Math.max(450,avail/speed*1000),cycle=Math.max(1200,travel/speed*1000);t.style.transform='translateX('+avail+'px)';broadcastEntryAnimation=t.animate([{transform:'translateX('+avail+'px)'},{transform:'translateX(0px)'}],{duration:entry,easing:'linear'});broadcastEntryAnimation.onfinish=()=>{t.style.transform='translateX(0px)';broadcastEntryAnimation=null;broadcastMarqueeAnimation=t.animate([{transform:'translateX(0px)'},{transform:'translateX(-'+travel+'px)'}],{duration:cycle,iterations:1,easing:'linear',fill:'forwards'})}
+            const a=t.children[0],b=t.children[1],text=broadcastActiveMessage.text||'';
+            if(a.textContent!==text)a.textContent=text;
+            b.textContent='';v.classList.remove('is-static');t.style.transform='translateX(0px)';b.hidden=true;
+            const w=a.scrollWidth,avail=v.clientWidth;
+            if(broadcastActiveMessage===disasterPill?.message){
+                disasterPill.width=avail;
+                if(!avail||!w)return;
+                // Keep the last words in view for 1.5 s, then restart at the right edge.
+                const end=w>avail?avail-w:(avail-w)/2,move=(avail-end)/42*1000,duration=move+1500;
+                const settled='translateX('+end+'px)';
+                broadcastMarqueeAnimation=t.animate([
+                    {transform:'translateX('+avail+'px)'},
+                    {transform:settled,offset:move/duration},
+                    {transform:settled}
+                ],{duration,iterations:Infinity,easing:'linear'});
+                syncDisasterPillMotion();
+                return;
+            }
+            if(w<=avail+1){v.classList.add('is-static');return}const loop=a.getBoundingClientRect().width,travel=Math.max(0,loop-avail),speed=42,entry=Math.max(450,avail/speed*1000),cycle=Math.max(1200,travel/speed*1000);t.style.transform='translateX('+avail+'px)';broadcastEntryAnimation=t.animate([{transform:'translateX('+avail+'px)'},{transform:'translateX(0px)'}],{duration:entry,easing:'linear'});broadcastEntryAnimation.onfinish=()=>{t.style.transform='translateX(0px)';broadcastEntryAnimation=null;broadcastMarqueeAnimation=t.animate([{transform:'translateX(0px)'},{transform:'translateX(-'+travel+'px)'}],{duration:cycle,iterations:1,easing:'linear',fill:'forwards'})}
         }
         function setBroadcastFont(target,font){if(!target)return;target.classList.remove(...BROADCAST_FONT_CLASSES);target.classList.add(BROADCAST_FONT_CLASSES.includes(font)?font:'font-family-notosanskr')}
         function getTtsEngine(voice){const t=((voice.voiceURI||'')+' '+(voice.name||'')).toLowerCase();if(t.includes('google'))return 'google';if(t.includes('microsoft'))return 'microsoft';if(t.includes('apple'))return 'apple';if(t.includes('samsung'))return 'samsung';return voice.localService?'local':'network'}
@@ -4344,13 +4499,17 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(!active){bar.style.width=bar.getBoundingClientRect().width+'px';bar.classList.add('broadcast-active');document.body.classList.add('broadcast-active');requestAnimationFrame(()=>bar.style.width=Math.min(window.innerWidth-24,900,Math.max(280,window.innerWidth*.88))+'px')}
             document.getElementById('school-view')?.classList.add('hidden');document.getElementById('music-view')?.classList.add('hidden');view.hidden=false;view.classList.remove('hidden');view.classList.add('flex');bar.style.setProperty('--broadcast-pill-color',broadcastColor(m.pillColor,'#dc2626'));bar.style.setProperty('--broadcast-text-color',broadcastColor(m.textColor,'#ffffff'));setBroadcastFont(document.getElementById('broadcast-text-viewport'),m.fontClass);
             refreshLowPerformancePillContrast();
+            if(document.body.classList.contains('media-enabled'))updatePipVisibility(currentScreenIndex);
             requestAnimationFrame(updateBroadcastMarquee);if(document.fonts?.ready)document.fonts.ready.then(()=>{if(broadcastActiveMessage===m)updateBroadcastMarquee()});window.setTimeout(()=>{if(broadcastActiveMessage===m)updateBroadcastMarquee()},680);if(soundProfile==='preview'){}else if(soundProfile==='siren')startUrgentBroadcastCycle(m);else{const cueDuration=soundProfile==='bell'?playBroadcastCue(false,'bell'):playBroadcastCue(false,m.soundType);broadcastSpeechTimer=window.setTimeout(()=>{broadcastSpeechTimer=0;speakBroadcastText(m.text||'',false)},cueDuration)}
             if(m.displayMode==='seconds')broadcastTimer=window.setTimeout(()=>finishBroadcast(true),Math.max(1,Math.min(86400,Number(m.displaySeconds)||20))*1000);
             else if(m.displayMode==='minutes')broadcastTimer=window.setTimeout(()=>finishBroadcast(true),Math.max(1,Math.min(1440,Number(m.displayMinutes)||1))*60000)
         }
         function queueBroadcastMessage(m,urgent,soundProfile='default'){if(urgent){broadcastQueue=[];showBroadcastMessage(m,soundProfile);return}if(!broadcastActiveMessage||broadcastActiveMessage.displayMode==='next'){showBroadcastMessage(m,soundProfile);return}broadcastQueue.push({message:m,soundProfile})}
-        function finishBroadcast(next){developerBroadcastPreviewActive=false;const previewStop=document.getElementById('dev-stop-broadcast-preview');if(previewStop)previewStop.disabled=true;
+        function finishBroadcast(next){
+            if(broadcastActiveMessage===disasterPill?.message)clearDisasterPill();
+            developerBroadcastPreviewActive=false;const previewStop=document.getElementById('dev-stop-broadcast-preview');if(previewStop)previewStop.disabled=true;
             if(broadcastTimer){clearTimeout(broadcastTimer);broadcastTimer=0}if(broadcastSpeechTimer){clearTimeout(broadcastSpeechTimer);broadcastSpeechTimer=0}broadcastActiveMessage=null;stopBroadcastSpeech();stopBroadcastSound();if(broadcastMarqueeAnimation){broadcastMarqueeAnimation.cancel();broadcastMarqueeAnimation=null}if(broadcastEntryAnimation){broadcastEntryAnimation.cancel();broadcastEntryAnimation=null}if(next&&broadcastQueue.length){const item=broadcastQueue.shift();showBroadcastMessage(item.message,item.soundProfile);return}
+            if(restoreDisasterPill())return;
             const bar=document.getElementById('dynamic-bottom-bar'),view=document.getElementById('broadcast-view');view?.classList.add('hidden');if(view){view.classList.remove('flex');view.hidden=true}if(!bar)return;const from=bar.getBoundingClientRect().width;bar.style.width=from+'px';bar.classList.remove('broadcast-active');document.body.classList.remove('broadcast-active');bar.style.width='max-content';const to=bar.getBoundingClientRect().width;bar.style.width=from+'px';requestAnimationFrame(()=>bar.style.width=to+'px');window.setTimeout(()=>{if(!broadcastActiveMessage)bar.style.width=''},700);updateMusicBarVisibility()
         }
         function scheduleNextBroadcastScan(){
@@ -4409,11 +4568,11 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             timeline.addEventListener('dragleave',e=>e.target.closest('[data-timeline-id]')?.classList.remove('is-drop-target'));
             timeline.addEventListener('drop',e=>{const target=e.target.closest('[data-timeline-id]'),id=e.dataTransfer.getData('text/plain');if(target&&id&&id!==target.dataset.timelineId){e.preventDefault();moveTimeline(id,target.dataset.timelineId,0)}timeline.querySelectorAll('.is-drop-target').forEach(x=>x.classList.remove('is-drop-target'))});
             document.addEventListener('click',e=>{if(broadcastMenuOpen&&!bar.contains(e.target))setBroadcastMenuOpen(false)});
-            bar.addEventListener('click',e=>{if(e.target.closest('#broadcast-menu'))return;if(broadcastActiveMessage){broadcastQueue=[];setBroadcastMenuOpen(false);finishBroadcast(false);return}if(bar.contains(e.target))setBroadcastMenuOpen(!broadcastMenuOpen)});
+            bar.addEventListener('click',e=>{if(e.target.closest('#broadcast-menu'))return;if(broadcastActiveMessage&&broadcastActiveMessage!==disasterPill?.message){broadcastQueue=[];setBroadcastMenuOpen(false);finishBroadcast(false);return}if(bar.contains(e.target))setBroadcastMenuOpen(!broadcastMenuOpen)});
             document.getElementById('broadcast-menu-list').addEventListener('click',e=>{const b=e.target.closest('[data-broadcast-id]');if(!b)return;if(broadcastAudioContext?.state==='suspended')broadcastAudioContext.resume().catch(()=>{});const m=broadcastMessages.find(x=>x.id===b.dataset.broadcastId);if(m){setBroadcastMenuOpen(false);queueBroadcastMessage(m,true,'siren')}});
             const quickMessageInput=document.getElementById('broadcast-quick-message');document.getElementById('broadcast-quick-send-btn').addEventListener('click',sendQuickBroadcastMessage);quickMessageInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendQuickBroadcastMessage()}});
             document.getElementById('broadcast-open-settings-btn').addEventListener('click',()=>{setBroadcastMenuOpen(false);settingsModal.classList.remove('hidden');settingsContainer.style.opacity='0';switchSettingsView('broadcasts')});
-            document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(broadcastMenuOpen)setBroadcastMenuOpen(false);else if(broadcastActiveMessage)finishBroadcast(true)}});
+            document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(broadcastMenuOpen)setBroadcastMenuOpen(false);else if(broadcastActiveMessage&&(broadcastActiveMessage!==disasterPill?.message||!document.body.classList.contains('settings-open')))finishBroadcast(true)}});
             const enabled=document.getElementById('broadcast-tts-enabled'),engine=document.getElementById('broadcast-tts-engine'),voice=document.getElementById('broadcast-tts-voice');
             enabled.checked=localStorage.getItem('dashboardBroadcastTtsEnabled')==='true';
             if(window.speechSynthesis){refreshTtsVoices();window.speechSynthesis.addEventListener?.('voiceschanged',refreshTtsVoices);window.setTimeout(refreshTtsVoices,500)}
@@ -4427,10 +4586,21 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             document.getElementById('broadcast-sound-preview-btn').addEventListener('click',()=>playBroadcastCue(true));
             window.addEventListener('resize',()=>{if(broadcastActiveMessage){bar.style.width=Math.min(window.innerWidth-24,900,Math.max(280,window.innerWidth*.88))+'px';updateBroadcastMarquee()}});
             setBroadcastFormMode();updateBroadcastPreview();broadcastScheduleReady=true;scanBroadcastSchedules();scheduleNextBroadcastScan();
-            const resumeSchedules=()=>{if(window.ADKRuntime?.stopped)return;scanBroadcastSchedules();scheduleNextBroadcastScan();};
+            const resumeSchedules=()=>{if(window.ADKRuntime?.stopped)return;if(disasterPill&&Date.now()>=disasterPill.expiresAt)expireDisasterPill();scanBroadcastSchedules();scheduleNextBroadcastScan();};
             window.addEventListener('pageshow',resumeSchedules);window.addEventListener('focus',resumeSchedules);
-            document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeSchedules();});
-            window.addEventListener('standby-runtime-stop',()=>{broadcastScheduleReady=false;if(broadcastScheduleTimer!==null)window.clearTimeout(broadcastScheduleTimer);broadcastScheduleTimer=null;});
+            document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeSchedules();syncDisasterPillMotion();});
+            bar.addEventListener('transitionend',event=>{
+                if(event.target===bar&&event.propertyName==='width')refreshDisasterPillWidth();
+            });
+            window.addEventListener('standby-safe-margins-change',refreshDisasterPillWidth);
+            window.addEventListener('standby-settings-visibility-change',event=>{
+                if(!event.detail.open)refreshDisasterPillWidth();
+                syncDisasterPillMotion();
+            });
+            window.addEventListener('standby-runtime-stop',()=>{
+                if(disasterPill){clearTimeout(disasterPill.timer);disasterPill=null}
+                broadcastScheduleReady=false;if(broadcastScheduleTimer!==null)window.clearTimeout(broadcastScheduleTimer);broadcastScheduleTimer=null;
+            });
         }
 
         function schoolLogoColor(value,fallback=[0,0,0,0]) {
@@ -4529,7 +4699,8 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const showMusicBar = localStorage.getItem('dashboardShowMusicBar') !== 'false';
             
             if(broadcastActiveMessage) { schoolView?.classList.add('hidden'); musicView?.classList.add('hidden'); const broadcastView=document.getElementById('broadcast-view'); if(broadcastView){broadcastView.hidden=false;broadcastView.classList.remove('hidden');broadcastView.classList.add('flex');} return; }
-            if(ytMusicPlaylist.length > 0 && showMusicBar) {
+            if(mediaEnabled)updatePipVisibility(currentScreenIndex);
+            if(mediaEnabled && ytMusicPlaylist.length > 0 && showMusicBar) {
                 schoolView.classList.add('hidden');
                 musicView.classList.remove('hidden');
                 musicView.classList.add('flex');
@@ -4542,7 +4713,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         }
 
         function updateMusicBarUI() {
-            if (isSimpleDesignMode() || ytMusicPlaylist.length === 0) return;
+            if (!mediaEnabled || ytMusicPlaylist.length === 0) return;
             const current = ytMusicPlaylist[currentMusicIndex];
             if(current) {
                 document.getElementById('music-thumb').src = current.thumb;
@@ -5102,6 +5273,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             settingsContainer.style.opacity=inTopRight?'1':'0';
         }
         function switchSettingsView(viewName) {
+            if((viewName==='play'||viewName==='pip')&&!mediaEnabled)return;
             currentSettingsView = viewName;
             const backgroundView = document.getElementById('background-view');
             const profileViewEl = document.getElementById('profile-view');
@@ -5234,6 +5406,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         function setDeveloperOptionsEnabled(enabled) {
             if(!enabled&&developerOptionsEnabled)resetDeveloperSimulations();
             developerOptionsEnabled=enabled;
+            if(!enabled&&mediaEnabled)setMediaEnabled(false);
             const nav=document.getElementById('developer-options-nav');
             nav?.classList.toggle('hidden',!enabled);
             try { if(enabled) sessionStorage.setItem('dashboardDeveloperOptionsEnabled','true'); else sessionStorage.removeItem('dashboardDeveloperOptionsEnabled'); } catch {}
@@ -5469,6 +5642,24 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             try { developerOptionsEnabled=sessionStorage.getItem('dashboardDeveloperOptionsEnabled')==='true'; } catch { developerOptionsEnabled=false; }
             nav?.classList.toggle('hidden',!developerOptionsEnabled);
             setupDeveloperWorkspace();
+            mediaToggle.addEventListener('change',()=>setMediaEnabled(mediaToggle.checked));
+            document.getElementById('dev-open-playlist').addEventListener('click',()=>switchSettingsView('play'));
+            document.getElementById('dev-open-pip').addEventListener('click',()=>switchSettingsView('pip'));
+            const syncMedia=()=>{if(mediaEnabled)updatePipVisibility(currentScreenIndex)};
+            window.addEventListener('standby-settings-visibility-change',syncMedia);
+            document.addEventListener('visibilitychange',syncMedia);
+            window.addEventListener('resize',()=>{
+                if(!mediaEnabled)return;
+                updatePipVisibility(currentScreenIndex);
+                if(!pipContainer.classList.contains('hidden'))applyPipContainerStyle();
+            },{passive:true});
+            window.addEventListener('standby-runtime-stop',()=>{
+                mediaEnabled=false;mediaRequest?.abort();
+                if(mediaPlayer)releaseMediaPlayer();
+            },{once:true});
+            let savedMedia=false;
+            try{savedMedia=sessionStorage.getItem('dashboardDeveloperMediaEnabled')==='true'}catch{}
+            if(developerOptionsEnabled&&savedMedia)setMediaEnabled(true);
             if(developerOptionsEnabled)enableDeveloperRuntime();
             document.getElementById('dev-run-host-test')?.addEventListener('click',startDeveloperFullscreenTest);
             const requestRecovery = async action => {
@@ -5494,7 +5685,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             });
             restoreDeveloperFullscreenTest();
             const devBroadcastSelect=document.getElementById('dev-broadcast-select'),devBroadcastStatus=document.getElementById('dev-broadcast-status'),devBroadcastStop=document.getElementById('dev-stop-broadcast-preview');populateDeveloperBroadcastPreviews();devBroadcastSelect?.addEventListener('focus',populateDeveloperBroadcastPreviews);devBroadcastSelect?.addEventListener('pointerdown',populateDeveloperBroadcastPreviews);
-            document.getElementById('dev-preview-broadcast')?.addEventListener('click',()=>{populateDeveloperBroadcastPreviews();const selected=devBroadcastSelect?.value,item=selected?.startsWith('message:')?broadcastMessages.find(m=>'message:'+m.id===selected):selected?.startsWith('bell:')?(()=>{const options=[];bellSchedule?.periods.forEach(p=>[['start','startEvent','시작'],['end','endEvent','종료']].forEach(([edge,key,label])=>{if('bell:period-'+p.number+'-'+edge===selected)options.push({...p[key],title:p.number+'교시 '+label,text:p[key]?.text})}));bellSchedule?.grades.forEach(g=>{if('bell:grade-'+g.grade===selected)options.push({...g.event,title:g.grade+'학년 급식 이동',text:g.event?.text})});return options[0]})():null;if(!item||!String(item.text||'').trim()){devBroadcastStatus.textContent='표시할 방송이나 알림을 선택하세요.';return}if(broadcastActiveMessage&&!developerBroadcastPreviewActive){devBroadcastStatus.textContent='현재 표시 중인 방송을 먼저 종료한 뒤 미리보기할 수 있습니다.';return}developerBroadcastPreviewActive=true;showBroadcastMessage({...item,id:'developer-preview-'+Date.now(),mode:'developer-preview',scheduledAt:0,displayMode:'next',soundType:'off'},'preview');if(devBroadcastStop)devBroadcastStop.disabled=false;devBroadcastStatus.textContent='선택한 알림을 소리 없이 하단 pill에 표시 중입니다.'});
+            document.getElementById('dev-preview-broadcast')?.addEventListener('click',()=>{populateDeveloperBroadcastPreviews();const selected=devBroadcastSelect?.value,item=selected?.startsWith('message:')?broadcastMessages.find(m=>'message:'+m.id===selected):selected?.startsWith('bell:')?(()=>{const options=[];bellSchedule?.periods.forEach(p=>[['start','startEvent','시작'],['end','endEvent','종료']].forEach(([edge,key,label])=>{if('bell:period-'+p.number+'-'+edge===selected)options.push({...p[key],title:p.number+'교시 '+label,text:p[key]?.text})}));bellSchedule?.grades.forEach(g=>{if('bell:grade-'+g.grade===selected)options.push({...g.event,title:g.grade+'학년 급식 이동',text:g.event?.text})});return options[0]})():null;if(!item||!String(item.text||'').trim()){devBroadcastStatus.textContent='표시할 방송이나 알림을 선택하세요.';return}if(broadcastActiveMessage&&broadcastActiveMessage!==disasterPill?.message&&!developerBroadcastPreviewActive){devBroadcastStatus.textContent='현재 표시 중인 방송을 먼저 종료한 뒤 미리보기할 수 있습니다.';return}developerBroadcastPreviewActive=true;showBroadcastMessage({...item,id:'developer-preview-'+Date.now(),mode:'developer-preview',scheduledAt:0,displayMode:'next',soundType:'off'},'preview');if(devBroadcastStop)devBroadcastStop.disabled=false;devBroadcastStatus.textContent='선택한 알림을 소리 없이 하단 pill에 표시 중입니다.'});
             devBroadcastStop?.addEventListener('click',()=>{if(!developerBroadcastPreviewActive)return;finishBroadcast(false);devBroadcastStop.disabled=true;devBroadcastStatus.textContent='하단 pill 미리보기를 종료했습니다.'});
             const clockInput=document.getElementById('dev-clock-value'), now=new Date();
             now.setMinutes(now.getMinutes()-now.getTimezoneOffset());
@@ -6029,13 +6220,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 } catch(e) { console.error('PiP 설정 로드 실패', e); }
             }
 
-            // 기본 위치 셋업 (우측 하단)
-            if (pipState.x === -1 || pipState.y === -1) {
-                pipState.w = 320;
-                pipState.x = window.innerWidth - pipState.w - 30;
-                pipState.y = window.innerHeight - (pipState.w / (pipState.aspectRatio || 16/9)) - 60;
+            if(!Array.isArray(pipState.screens))pipState.screens=['all'];
+            if(pipState.type==='yt'?!validVideoId(pipState.src):!/^data:image\//.test(pipState.src))pipState.src='';
+            if(pipState.x===-1||pipState.y===-1){
+                pipState.w=384;
+                pipState.x=(window.innerWidth-pipState.w)/2;
+                pipState.y=Math.max(20,(window.innerHeight-248)/2);
             }
-
             // UI 업데이트
             pipEnableToggle.checked = pipState.enabled;
             
@@ -6043,118 +6234,51 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 cb.checked = pipState.screens.includes(cb.value);
             });
 
-            if (pipState.type === 'img') {
-                pipTypeImgBtn.classList.replace('bg-white/5', 'bg-white/20');
-                pipTypeYtBtn.classList.replace('bg-white/20', 'bg-white/5');
-                pipImgConfig.classList.remove('hidden');
-                pipYtConfig.classList.add('hidden');
-                if (pipState.src) {
-                    pipImgPreview.src = pipState.src;
-                    pipImgPreviewContainer.classList.remove('hidden');
-                }
-            } else {
-                pipTypeYtBtn.classList.replace('bg-white/5', 'bg-white/20');
-                pipTypeImgBtn.classList.replace('bg-white/20', 'bg-white/5');
-                pipYtConfig.classList.remove('hidden');
-                pipImgConfig.classList.add('hidden');
-                if (pipState.src) {
-                    pipYtUrl.value = `https://youtu.be/${pipState.src}`;
-                }
-            }
-            
-            // 비율 적용 (이미지일 경우 로드 후 계산)
-            if (pipState.type === 'img' && pipState.src) {
-                const tempImg = new Image();
-                tempImg.onload = function() {
-                    pipState.aspectRatio = this.naturalWidth / this.naturalHeight;
-                    applyPipAspectRatio();
-                };
-                tempImg.src = pipState.src;
-            } else {
-                applyPipAspectRatio();
-            }
-
-            // 렌더링 (초기 렌더링 시점에는 컨테이너가 숨겨져 있으므로 에러 방지 처리됨)
-            renderPipMedia();
+            selectPipSource(pipState.type);
+            pipYtUrl.value=pipState.type==='yt'&&pipState.src?'https://youtu.be/'+pipState.src:'';
+            const image=pipState.type==='img'&&pipState.src;
+            pipImgPreviewContainer.classList.toggle('hidden',!image);
+            if(image)pipImgPreview.src=image;
         }
 
-        function applyPipAspectRatio() {
-            const wrapper = document.getElementById('pip-content-wrapper');
-            let ratio = pipState.type === 'yt' ? 16/9 : (pipState.aspectRatio || 16/9);
-            wrapper.style.aspectRatio = ratio.toString();
-            pipState.aspectRatio = ratio;
+        function applyPipAspectRatio(){
+            const video=playlistActive||pipState.type==='yt',wrapper=document.getElementById('pip-content-wrapper');
+            wrapper.style.aspectRatio=video?'16 / 9':String(pipState.aspectRatio||16/9);
+            wrapper.style.minHeight=video?'200px':'';
             applyPipContainerStyle();
         }
-
-        function applyPipContainerStyle() {
-            // 화면 밖을 벗어나지 않도록 안전장치
-            if (pipState.x + pipState.w > window.innerWidth) pipState.x = window.innerWidth - pipState.w - 30;
-            if (pipState.y + (pipState.w / pipState.aspectRatio) > window.innerHeight) pipState.y = window.innerHeight - (pipState.w / pipState.aspectRatio) - 60;
-            if (pipState.x < 0) pipState.x = 20;
-            if (pipState.y < 0) pipState.y = 20;
-
-            pipContainer.style.left = pipState.x + 'px';
-            pipContainer.style.top = pipState.y + 'px';
-            pipContainer.style.width = pipState.w + 'px';
-            // 높이는 aspect-ratio에 의해 자동 결정됩니다.
+        function applyPipContainerStyle(){
+            const video=playlistActive||pipState.type==='yt',ratio=video?16/9:pipState.aspectRatio||16/9;
+            const w=Math.max(video?200:150,Math.min(Number(pipState.w)||384,innerWidth-16,(innerHeight-48)*ratio));
+            const h=Math.max(video?200:0,w/ratio)+32;
+            pipContainer.style.width=w+'px';
+            pipContainer.style.left=Math.max(0,Math.min(pipState.x,innerWidth-w-8))+'px';
+            pipContainer.style.top=Math.max(0,Math.min(pipState.y,innerHeight-h-8))+'px';
         }
-
-        function renderPipMedia() {
-            const ytDisp = document.getElementById('pip-yt-display');
-            if (pipState.type === 'img') {
-                if (ytDisp) ytDisp.classList.add('hidden');
-                pipImgDisplay.classList.remove('hidden');
-                if (pipState.src) pipImgDisplay.src = pipState.src;
-                
-                // 이미지가 선택되면 실행중인 YT 플레이어 일시정지 (오류 방지)
-                if (pipYtPlayer && typeof pipYtPlayer.pauseVideo === 'function') {
-                    try { pipYtPlayer.pauseVideo(); } catch(e){}
+        function updatePipVisibility(screenIdx){
+            if(!mediaEnabled)return;
+            const video=playlistActive||pipState.type==='yt';
+            const src=playlistActive?ytMusicPlaylist[currentMusicIndex]?.id:pipState.src;
+            const enabled=playlistActive||(pipState.enabled&&!pipState.tempHidden&&
+                (pipState.screens.includes('all')||pipState.screens.includes(String(isSimpleDesignMode()?0:screenIdx))));
+            const visible=enabled&&!!src&&!mediaBlocked()&&(!video||(innerWidth>=200&&innerHeight>=232));
+            if(!visible){
+                if(mediaReady&&!pipContainer.classList.contains('hidden')){
+                    const state=mediaPlayer.getPlayerState();
+                    resumeMedia=state===YT.PlayerState.PLAYING||state===YT.PlayerState.BUFFERING;
+                    mediaPlayer.pauseVideo();
                 }
-            } else {
-                pipImgDisplay.classList.add('hidden');
-                if (ytDisp) ytDisp.classList.remove('hidden');
-                
-                // 유튜브 초기화는 컨테이너가 화면에 표시(display: none이 아님)될 때만 수행
-                if (pipState.src && isYtApiReady && !pipContainer.classList.contains('hidden')) {
-                    initPipYtPlayer(pipState.src);
-                }
-            }
-        }
-
-        function updatePipVisibility(screenIdx) {
-            if(isSimpleDesignMode()) {
-                if(!pipContainer.classList.contains('hidden')) { pipContainer.classList.add('hidden'); pipContainer.classList.remove('flex'); if(pipState.type==='yt'&&pipYtPlayer&&typeof pipYtPlayer.pauseVideo==='function') { try { pipYtPlayer.pauseVideo(); } catch(error) {} } }
+                pipContainer.classList.add('hidden');pipContainer.classList.remove('flex');
                 return;
             }
-            let shouldShow = false;
-            // 사용 가능하고 숨김 처리되지 않은 상태인지 확인
-            if (pipState.enabled && !pipState.tempHidden) {
-                // 'all' 이거나 현재 화면 인덱스와 일치하면 표시 대상
-                if (pipState.screens.includes('all') || pipState.screens.includes(screenIdx.toString())) {
-                    shouldShow = true;
-                }
-            }
-            
-            if (shouldShow) {
-                if (pipContainer.classList.contains('hidden')) {
-                    // 표시 상태로 전환
-                    pipContainer.classList.remove('hidden');
-                    pipContainer.classList.add('flex');
-                    // 전환 직후 유튜브 모드라면 초기화 또는 재생 처리
-                    if (pipState.type === 'yt' && pipState.src && isYtApiReady) {
-                        initPipYtPlayer(pipState.src);
-                    }
-                }
-            } else {
-                if (!pipContainer.classList.contains('hidden')) {
-                    // 숨김 상태로 전환
-                    pipContainer.classList.add('hidden');
-                    pipContainer.classList.remove('flex');
-                    // 숨겨질 때 유튜브가 켜져 있으면 에러가 발생하지 않도록 미리 일시정지 처리
-                    if (pipState.type === 'yt' && pipYtPlayer && typeof pipYtPlayer.pauseVideo === 'function') {
-                        try { pipYtPlayer.pauseVideo(); } catch(e){}
-                    }
-                }
+            if(!pipContainer.classList.contains('hidden')&&((video&&mediaVideoId===src)||(!video&&pipImgDisplay.src===src)))return;
+            applyPipAspectRatio();
+            pipContainer.classList.remove('hidden');pipContainer.classList.add('flex');
+            pipImgDisplay.classList.toggle('hidden',video);pipYtDisplay.classList.toggle('hidden',!video);
+            if(video)showVideo(src);
+            else{
+                if(mediaPlayer)releaseMediaPlayer();
+                pipImgDisplay.src=src;
             }
         }
 
@@ -6172,183 +6296,78 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             }
         });
 
-        pipTypeImgBtn.addEventListener('click', () => {
-            pipState.type = 'img';
-            pipTypeImgBtn.classList.replace('bg-white/5', 'bg-white/20');
-            pipTypeYtBtn.classList.replace('bg-white/20', 'bg-white/5');
-            pipImgConfig.classList.remove('hidden');
-            pipYtConfig.classList.add('hidden');
-            applyPipAspectRatio();
-        });
-
-        pipTypeYtBtn.addEventListener('click', () => {
-            pipState.type = 'yt';
-            pipTypeYtBtn.classList.replace('bg-white/5', 'bg-white/20');
-            pipTypeImgBtn.classList.replace('bg-white/20', 'bg-white/5');
-            pipYtConfig.classList.remove('hidden');
-            pipImgConfig.classList.add('hidden');
-            applyPipAspectRatio();
-        });
-
-        pipImgUpload.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            resizeAndSaveImage(file, (dataUrl) => {
-                pipState.src = dataUrl;
-                pipImgPreview.src = dataUrl;
+        function selectPipSource(type){
+            const video=type==='yt';
+            pipTypeImgBtn.setAttribute('aria-pressed',String(!video));
+            pipTypeYtBtn.setAttribute('aria-pressed',String(video));
+            pipImgConfig.classList.toggle('hidden',video);
+            pipYtConfig.classList.toggle('hidden',!video);
+        }
+        pipTypeImgBtn.addEventListener('click',()=>selectPipSource('img'));
+        pipTypeYtBtn.addEventListener('click',()=>selectPipSource('yt'));
+        pipImgUpload.addEventListener('change',event=>{
+            const file=event.target.files[0];
+            if(!file||!mediaEnabled)return;
+            resizeAndSaveImage(file,dataUrl=>{
+                if(!mediaEnabled)return;
+                pipImgPreview.src=dataUrl;
                 pipImgPreviewContainer.classList.remove('hidden');
-                
-                const tempImg = new Image();
-                tempImg.onload = function() {
-                    pipState.aspectRatio = this.naturalWidth / this.naturalHeight;
-                    if(pipState.type === 'img') applyPipAspectRatio();
-                };
-                tempImg.src = dataUrl;
             });
         });
 
-        pipYtApplyBtn.addEventListener('click', () => {
-            const url = pipYtUrl.value.trim();
-            const videoIdMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^&]{11})/);
-            if (videoIdMatch) {
-                pipState.src = videoIdMatch[1];
-                ADKDialog.notify('유튜브 영상이 PiP 소스로 등록되었습니다.',{source:'pip'});
-            } else {
-                ADKDialog.notify('올바른 유튜브 영상 링크를 입력하세요.',{source:'pip'});
+        pipYtApplyBtn.addEventListener('click',()=>{
+            const id=youtubeVideoId(pipYtUrl.value.trim());
+            if(!id){ADKDialog.notify('올바른 유튜브 영상 링크를 입력하세요.',{source:'pip'});return}
+            pipEnableToggle.checked=true;
+            ADKDialog.notify('유튜브 영상을 선택했습니다. PiP 설정을 저장하면 적용됩니다.',{source:'pip'});
+        });
+        savePipBtn.addEventListener('click',()=>{
+            if(!mediaEnabled)return;
+            const video=pipTypeYtBtn.getAttribute('aria-pressed')==='true';
+            const src=video?youtubeVideoId(pipYtUrl.value.trim()):pipImgPreview.getAttribute('src');
+            if(pipEnableToggle.checked&&(video?!src:!/^data:image\//.test(src))){
+                ADKDialog.notify(video?'올바른 YouTube 링크를 입력하세요.':'표시할 이미지 파일을 선택하세요.',{source:'pip'});return;
             }
-        });
-
-        // 유튜브 설정창 컨트롤
-        document.getElementById('pip-yt-play-btn').addEventListener('click', () => {
-            if(pipYtPlayer && typeof pipYtPlayer.getPlayerState === 'function') {
-                if(pipYtPlayer.getPlayerState() === YT.PlayerState.PLAYING) pipYtPlayer.pauseVideo();
-                else pipYtPlayer.playVideo();
-            }
-        });
-        document.getElementById('pip-yt-mute-btn').addEventListener('click', () => {
-            if(pipYtPlayer && typeof pipYtPlayer.isMuted === 'function') {
-                if(pipYtPlayer.isMuted()) pipYtPlayer.unMute();
-                else pipYtPlayer.mute();
-            }
-        });
-
-        // PiP 토글 및 저장 버튼 로직 수정 (에러 방지를 위해 렌더링/가시성 전환 순서 조정)
-        savePipBtn.addEventListener('click', () => {
-         pipState.enabled = pipEnableToggle.checked;
-         pipState.tempHidden = false; 
-         const selectedScreens = Array.from(pipScreenCbs)
-               .filter(cb => cb.checked)
-              .map(cb => cb.value);
-            pipState.screens = selectedScreens.length > 0 ? selectedScreens : ['all'];
-            localStorage.setItem('dashboardPipState', JSON.stringify(pipState));
-
-         try {
-              // 컨테이너 가시성(display: flex)을 먼저 결정하고 그 후에 렌더링(초기화)을 실행해야 에러 방지됨
-              updatePipVisibility(currentScreenIndex);
-              renderPipMedia();
-
-              // 만약 유튜브 모드라면 브라우저 API가 호출되지 않게 안전하게 분기
-              if (pipState.type === 'yt') {
-                  console.log("유튜브 플레이어는 HTML5 네이티브 PiP API를 지원하지 않으므로 커스텀 컨테이너 팝업 모드로 대체 작동합니다.");
-               }
-         } catch (e) {
-              console.error("PiP 전환 중 예외 처리 보호:", e);
-         }
-
-         ADKDialog.notify('PiP 설정이 저장되었습니다.',{source:'pip'});
-         switchSettingsView('main-menu');
-        });
-
-        // 브라우저가 requestPictureInPicture 오류를 강제로 뿜는 것을 원천 차단하는 전역 예외 처리 스크립트 추가
-        window.addEventListener('unhandledrejection', function (event) {
-         if (event.reason && event.reason.name === 'InvalidStateError' && event.reason.message.includes('requestPictureInPicture')) {
-               console.warn('유튜브 iFrame에서 발생한 requestPictureInPicture API 무시 처리됨.');
-                event.preventDefault(); // 에러 팝업 및 크래시 방지
-            }
-        });
-
-        // 드래그 및 크기 조절 로직
-        let isPipDragging = false;
-        let isPipResizing = false;
-        let dragStartX, dragStartY, initialW, initialLeft, initialTop;
-        const dragHandle = document.getElementById('pip-drag-handle');
-        const resizeHandle = document.getElementById('pip-resize-handle');
-
-        dragHandle.addEventListener('mousedown', (e) => {
-            if(e.target.closest('#pip-close-btn')) return;
-            isPipDragging = true;
-            dragStartX = e.clientX; 
-            dragStartY = e.clientY;
-            const rect = pipContainer.getBoundingClientRect();
-            initialLeft = rect.left; 
-            initialTop = rect.top;
-        });
-
-        resizeHandle.addEventListener('mousedown', (e) => {
-            isPipResizing = true;
-            e.stopPropagation();
-            dragStartX = e.clientX; 
-            const rect = pipContainer.getBoundingClientRect();
-            initialW = rect.width; 
-        });
-
-        window.addEventListener('mousemove', (e) => {
-            if (isPipDragging) {
-                let newX = initialLeft + (e.clientX - dragStartX);
-                let newY = initialTop + (e.clientY - dragStartY);
-                
-                // 화면 밖 이탈 방지
-                if(newX < 0) newX = 0;
-                if(newY < 0) newY = 0;
-                if(newX + pipContainer.offsetWidth > window.innerWidth) newX = window.innerWidth - pipContainer.offsetWidth;
-                if(newY + pipContainer.offsetHeight > window.innerHeight) newY = window.innerHeight - pipContainer.offsetHeight;
-                
-                pipContainer.style.left = newX + 'px';
-                pipContainer.style.top = newY + 'px';
-            }
-            if (isPipResizing) {
-                let newW = initialW + (e.clientX - dragStartX);
-                if(newW < 150) newW = 150;
-                if(newW > window.innerWidth * 0.8) newW = window.innerWidth * 0.8; // 최대 너비 제한
-                pipContainer.style.width = newW + 'px';
-                // 비율 유지는 wrapper의 aspect-ratio 속성에서 자동으로 처리됩니다.
-            }
-        });
-
-        window.addEventListener('mouseup', () => {
-            if (isPipDragging || isPipResizing) {
-                isPipDragging = false; 
-                isPipResizing = false;
-                
-                const rect = pipContainer.getBoundingClientRect();
-                pipState.x = rect.left;
-                pipState.y = rect.top;
-                pipState.w = rect.width;
-                localStorage.setItem('dashboardPipState', JSON.stringify(pipState));
-            }
-        });
-
-        // 숨김 버튼 (X) 처리
-        pipCloseBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            pipState.tempHidden = true;
+            const screens=Array.from(pipScreenCbs).filter(cb=>cb.checked).map(cb=>cb.value);
+            const aspectRatio=!video&&pipImgPreview.naturalHeight?pipImgPreview.naturalWidth/pipImgPreview.naturalHeight:16/9;
+            const saved={...pipState,type:video?'yt':'img',aspectRatio,enabled:pipEnableToggle.checked,tempHidden:false,src:src||'',screens:screens.length?screens:['all']};
+            try{localStorage.setItem('dashboardPipState',JSON.stringify(saved))}
+            catch{ADKDialog.notify('PiP 설정을 저장하지 못했습니다. 저장 공간을 확인하세요.',{source:'pip'});return}
+            pipState=saved;
+            playlistActive=false;releaseMediaPlayer();
+            switchSettingsView('main-menu');
+            settingsModal.classList.add('hidden');
             updatePipVisibility(currentScreenIndex);
-            
-            // Notification 활용
-            addCustomNotification('pip', 'PiP 모드 숨김', 'PiP 미디어가 숨겨졌습니다. 다시 보려면 설정에서 켜주세요.');
+        });
 
-            // 미디어 바(하단바)에 임시로 정보 띄우기
-            const schoolNameBottom = document.getElementById('school-name-bottom');
-            if(schoolNameBottom) {
-                const originalText = schoolNameBottom.textContent;
-                schoolNameBottom.textContent = "PiP 미디어 화면 숨김 처리됨";
-                schoolNameBottom.classList.add('text-blue-300');
-                
-                setTimeout(() => {
-                    schoolNameBottom.textContent = originalText;
-                    schoolNameBottom.classList.remove('text-blue-300');
-                }, 4000);
-            }
+        // Capture the pointer on the header so crossing the iframe cannot lose the drag.
+        const dragHandle=document.getElementById('pip-drag-handle');
+        let pipDrag=null;
+        dragHandle.addEventListener('pointerdown',event=>{
+            if(!mediaEnabled||event.button!==0||event.target.closest('#pip-close-btn'))return;
+            const rect=pipContainer.getBoundingClientRect();
+            pipDrag={id:event.pointerId,x:event.clientX,y:event.clientY,left:rect.left,top:rect.top,width:rect.width,resize:!!event.target.closest('#pip-resize-handle')};
+            dragHandle.setPointerCapture(event.pointerId);
+        });
+        dragHandle.addEventListener('pointermove',event=>{
+            if(pipDrag?.id!==event.pointerId)return;
+            const dx=event.clientX-pipDrag.x,dy=event.clientY-pipDrag.y;
+            if(pipDrag.resize)pipState.w=Math.max(150,Math.min(innerWidth-16,pipDrag.width+dx));
+            else{pipState.x=pipDrag.left+dx;pipState.y=pipDrag.top+dy}
+            applyPipContainerStyle();
+        });
+        dragHandle.addEventListener('lostpointercapture',event=>{
+            if(pipDrag?.id!==event.pointerId)return;
+            pipDrag=null;
+            if(!mediaEnabled||pipContainer.classList.contains('hidden'))return;
+            const rect=pipContainer.getBoundingClientRect();
+            pipState.x=rect.left;pipState.y=rect.top;pipState.w=rect.width;
+            localStorage.setItem('dashboardPipState',JSON.stringify(pipState));
+        });
+        pipCloseBtn.addEventListener('click',event=>{
+            event.stopPropagation();
+            playlistActive=false;pipState.tempHidden=true;
+            releaseMediaPlayer();updatePipVisibility(currentScreenIndex);
         });
 
         // --- 기타 공통 함수들 (기존 유지) ---
@@ -6550,8 +6569,6 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const savedShowMusicBar = localStorage.getItem('dashboardShowMusicBar');
             if (showMusicBarToggle) showMusicBarToggle.checked = savedShowMusicBar !== 'false';
             
-            // PiP 설정 로드 호출
-            loadPipSettings();
         }
 
         async function searchProfileSchool() {
@@ -6826,7 +6843,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             initDisasterAlerts();
             updateTime();
             syncHomeRuntimeVisibility();if(!homeRuntimePaused&&homeClockInterval===null)homeClockInterval=setInterval(updateTime,1000);
-            loadSettings(); // 이 내부에서 설정 로딩 및 renderPipMedia() 호출
+            loadSettings();
             const schedulePillsToggle = document.getElementById('schedule-pills-toggle');
             let schedulePillsEnabled = true;
             try {
@@ -6843,7 +6860,6 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if (isAutoUpdateEnabled()) { checkForUpdates(); configureAutoUpdate(true); }
             updateMusicBarVisibility();
             updateMusicBarUI();
-            if (!isSimpleDesignMode()) renderPlaylistUI();
 
             maintainDashboardData();
 
@@ -10352,10 +10368,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 #clock-layout-editor .clock-editor-layout-choices button[data-clock-layout="date-bottom"]{flex-direction:column-reverse}#clock-layout-editor .clock-editor-layout-choices button[data-clock-layout="date-left"]{flex-direction:row-reverse}#clock-layout-editor .clock-editor-layout-choices button[data-clock-layout="date-right"]{flex-direction:row}
 #clock-layout-editor .clock-editor-layout-choices .preview-date{width:20px;height:5px;border-radius:5px;background:var(--settings-muted);opacity:.8}#clock-layout-editor .clock-editor-layout-choices .preview-time{width:38px;height:22px;border-radius:7px;background:var(--settings-text);opacity:.94}
 #clock-layout-editor .clock-editor-layout-choices [aria-pressed="true"]{transform:scale(1.12);border:3px solid var(--settings-accent);background:var(--settings-card);z-index:1}
-.glass-checkbox-label:has(#pip-enable-toggle,#auto-update-toggle,#fullscreen-on-start,#show-school-logo,#show-school-name,#broadcast-tts-enabled,#broadcast-sound-enabled,#schedule-pills-toggle,#weather-reflect-toggle,#weather-time-reflect-toggle,#weather-aurora-toggle,#always-show-clock,#auto-darken-bg,#low-performance-mode,#show-music-bar-toggle,.bell-event-editor input[type="checkbox"]) .glass-checkbox-box{position:relative;width:48px!important;height:28px!important;flex:0 0 48px!important;margin-left:auto;border:0!important;border-radius:999px!important;background:#a1a1a6!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;display:block!important}
-.glass-checkbox-label:has(#pip-enable-toggle,#auto-update-toggle,#fullscreen-on-start,#show-school-logo,#show-school-name,#broadcast-tts-enabled,#broadcast-sound-enabled,#schedule-pills-toggle,#weather-reflect-toggle,#weather-time-reflect-toggle,#weather-aurora-toggle,#always-show-clock,#auto-darken-bg,#low-performance-mode,#show-music-bar-toggle,.bell-event-editor input[type="checkbox"]) .glass-checkbox-box:after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border:0;border-radius:50%;background:#fff;opacity:1;transform:none;transition:transform .18s ease}
-.glass-checkbox-label:has(#pip-enable-toggle,#auto-update-toggle,#fullscreen-on-start,#show-school-logo,#show-school-name,#broadcast-tts-enabled,#broadcast-sound-enabled,#schedule-pills-toggle,#weather-reflect-toggle,#weather-time-reflect-toggle,#weather-aurora-toggle,#always-show-clock,#auto-darken-bg,#low-performance-mode,#show-music-bar-toggle,.bell-event-editor input[type="checkbox"]) .glass-checkbox-input:checked+.glass-checkbox-box{background:var(--settings-accent)!important}
-.glass-checkbox-label:has(#pip-enable-toggle,#auto-update-toggle,#fullscreen-on-start,#show-school-logo,#show-school-name,#broadcast-tts-enabled,#broadcast-sound-enabled,#schedule-pills-toggle,#weather-reflect-toggle,#weather-time-reflect-toggle,#weather-aurora-toggle,#always-show-clock,#auto-darken-bg,#low-performance-mode,#show-music-bar-toggle,.bell-event-editor input[type="checkbox"]) .glass-checkbox-input:checked+.glass-checkbox-box:after{transform:translateX(20px)}
+.glass-checkbox-label:has(#dev-media-enabled,#pip-enable-toggle,#auto-update-toggle,#fullscreen-on-start,#show-school-logo,#show-school-name,#broadcast-tts-enabled,#broadcast-sound-enabled,#schedule-pills-toggle,#weather-reflect-toggle,#weather-time-reflect-toggle,#weather-aurora-toggle,#always-show-clock,#auto-darken-bg,#low-performance-mode,#show-music-bar-toggle,.bell-event-editor input[type="checkbox"]) .glass-checkbox-box{position:relative;width:48px!important;height:28px!important;flex:0 0 48px!important;margin-left:auto;border:0!important;border-radius:999px!important;background:#a1a1a6!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;display:block!important}
+.glass-checkbox-label:has(#dev-media-enabled,#pip-enable-toggle,#auto-update-toggle,#fullscreen-on-start,#show-school-logo,#show-school-name,#broadcast-tts-enabled,#broadcast-sound-enabled,#schedule-pills-toggle,#weather-reflect-toggle,#weather-time-reflect-toggle,#weather-aurora-toggle,#always-show-clock,#auto-darken-bg,#low-performance-mode,#show-music-bar-toggle,.bell-event-editor input[type="checkbox"]) .glass-checkbox-box:after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border:0;border-radius:50%;background:#fff;opacity:1;transform:none;transition:transform .18s ease}
+.glass-checkbox-label:has(#dev-media-enabled,#pip-enable-toggle,#auto-update-toggle,#fullscreen-on-start,#show-school-logo,#show-school-name,#broadcast-tts-enabled,#broadcast-sound-enabled,#schedule-pills-toggle,#weather-reflect-toggle,#weather-time-reflect-toggle,#weather-aurora-toggle,#always-show-clock,#auto-darken-bg,#low-performance-mode,#show-music-bar-toggle,.bell-event-editor input[type="checkbox"]) .glass-checkbox-input:checked+.glass-checkbox-box{background:var(--settings-accent)!important}
+.glass-checkbox-label:has(#dev-media-enabled,#pip-enable-toggle,#auto-update-toggle,#fullscreen-on-start,#show-school-logo,#show-school-name,#broadcast-tts-enabled,#broadcast-sound-enabled,#schedule-pills-toggle,#weather-reflect-toggle,#weather-time-reflect-toggle,#weather-aurora-toggle,#always-show-clock,#auto-darken-bg,#low-performance-mode,#show-music-bar-toggle,.bell-event-editor input[type="checkbox"]) .glass-checkbox-input:checked+.glass-checkbox-box:after{transform:translateX(20px)}
 :root[data-theme="light"] .notification-list.open:before{background:rgba(32,36,37,.36)}
 :root[data-theme="light"] .notification-card{background:#fff!important;border-color:#e5e6e8!important;color:#171918!important}
 :root[data-theme="light"] .notification-card p{color:#303432!important}
@@ -10495,8 +10511,8 @@ input[type="checkbox"]:not(.glass-checkbox-input):focus-visible{outline:2px soli
 #info-view #info-developer{order:1}
 #info-view #info-languages{order:2}
 #info-view #info-developer h5{cursor:pointer}
-#settings-modal .glass-checkbox-label:has(#pip-enable-toggle,#auto-update-toggle,#fullscreen-on-start,#show-school-logo,#show-school-name,#broadcast-tts-enabled,#broadcast-sound-enabled,#schedule-pills-toggle,#weather-reflect-toggle,#weather-time-reflect-toggle,#weather-aurora-toggle,#always-show-clock,#auto-darken-bg,#low-performance-mode,#show-music-bar-toggle,.bell-event-editor input[type="checkbox"]) .glass-checkbox-input:checked+.glass-checkbox-box{border:0!important;border-radius:999px!important;background:var(--settings-accent)!important;box-shadow:none!important}
-#settings-modal .glass-checkbox-label:has(#pip-enable-toggle,#auto-update-toggle,#fullscreen-on-start,#show-school-logo,#show-school-name,#broadcast-tts-enabled,#broadcast-sound-enabled,#schedule-pills-toggle,#weather-reflect-toggle,#weather-time-reflect-toggle,#weather-aurora-toggle,#always-show-clock,#auto-darken-bg,#low-performance-mode,#show-music-bar-toggle,.bell-event-editor input[type="checkbox"]) .glass-checkbox-input:checked+.glass-checkbox-box:after{left:3px!important;top:3px!important;right:auto!important;bottom:auto!important;inset:3px auto auto 3px!important;width:22px!important;height:22px!important;border-radius:50%!important;background:#fff!important;background-image:none!important;transform:translateX(20px)!important}
+#settings-modal .glass-checkbox-label:has(#dev-media-enabled,#pip-enable-toggle,#auto-update-toggle,#fullscreen-on-start,#show-school-logo,#show-school-name,#broadcast-tts-enabled,#broadcast-sound-enabled,#schedule-pills-toggle,#weather-reflect-toggle,#weather-time-reflect-toggle,#weather-aurora-toggle,#always-show-clock,#auto-darken-bg,#low-performance-mode,#show-music-bar-toggle,.bell-event-editor input[type="checkbox"]) .glass-checkbox-input:checked+.glass-checkbox-box{border:0!important;border-radius:999px!important;background:var(--settings-accent)!important;box-shadow:none!important}
+#settings-modal .glass-checkbox-label:has(#dev-media-enabled,#pip-enable-toggle,#auto-update-toggle,#fullscreen-on-start,#show-school-logo,#show-school-name,#broadcast-tts-enabled,#broadcast-sound-enabled,#schedule-pills-toggle,#weather-reflect-toggle,#weather-time-reflect-toggle,#weather-aurora-toggle,#always-show-clock,#auto-darken-bg,#low-performance-mode,#show-music-bar-toggle,.bell-event-editor input[type="checkbox"]) .glass-checkbox-input:checked+.glass-checkbox-box:after{left:3px!important;top:3px!important;right:auto!important;bottom:auto!important;inset:3px auto auto 3px!important;width:22px!important;height:22px!important;border-radius:50%!important;background:#fff!important;background-image:none!important;transform:translateX(20px)!important}
 #settings-modal :is(#pip-enable-toggle,#auto-update-toggle,#fullscreen-on-start,#show-school-logo,#show-school-name,#broadcast-tts-enabled,#broadcast-sound-enabled,#schedule-pills-toggle,#weather-reflect-toggle,#weather-time-reflect-toggle,#weather-aurora-toggle,#always-show-clock,#auto-darken-bg,#low-performance-mode,#show-music-bar-toggle):checked+.glass-checkbox-box{border:0!important;border-radius:999px!important;background:var(--settings-accent)!important;box-shadow:none!important}
 #settings-modal :is(#pip-enable-toggle,#auto-update-toggle,#fullscreen-on-start,#show-school-logo,#show-school-name,#broadcast-tts-enabled,#broadcast-sound-enabled,#schedule-pills-toggle,#weather-reflect-toggle,#weather-time-reflect-toggle,#weather-aurora-toggle,#always-show-clock,#auto-darken-bg,#low-performance-mode,#show-music-bar-toggle):checked+.glass-checkbox-box:after{left:3px!important;top:3px!important;right:auto!important;bottom:auto!important;inset:3px auto auto 3px!important;width:22px!important;height:22px!important;border:0!important;border-radius:50%!important;background:#fff!important;background-image:none!important;transform:translateX(20px)!important}
 /* Notification surfaces are floating pills; the list itself stays invisible and never scrolls. */
