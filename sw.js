@@ -21,6 +21,8 @@ self.addEventListener('fetch', event => {
     const request=event.request,url=new URL(request.url);
     if(request.method!=='GET'||!/^https?:$/.test(url.protocol))return;
     if(request.mode!=='navigate'&&!['style','script','font','image','manifest'].includes(request.destination))return;
+    // Cross-origin YouTube API scripts have opaque responses. They are not part of the offline package.
+    if(request.destination==='script'&&url.origin==='https://www.youtube.com')return;
     event.respondWith((async()=>{
         // Explicit refreshes from the cache manager must reach the server.
         if(request.cache==='reload'||request.cache==='no-store')return fetch(request);

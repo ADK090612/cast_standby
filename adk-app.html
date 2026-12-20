@@ -420,11 +420,16 @@
         #pip-yt-display iframe { display:block;width:100%;height:100%;border:0; }
         #pip-yt-display { min-height:200px;background:#111;color:white; }
         #pip-yt-display .player-status { display:grid;place-content:center;min-height:200px;padding:14px;text-align:center; }
+        #pip-yt-display .player-status :is(button,a) { justify-self:center;margin-top:12px;padding:6px 14px;border:1px solid currentColor;border-radius:20px; }
+        #pip-play-hint { max-width:calc(100% - 76px);color:white;font-size:12px;text-shadow:0 1px 3px #000; }
+        #pip-drag-handle:has(#pip-play-hint:not([hidden])) > div:first-child { display:none; }
         #pip-content-wrapper { overflow:hidden; }
         #pip-drag-handle,#pip-resize-handle { touch-action:none; }
         #settings-modal:has(:is(#play-view,#pip-view):not(.hidden)) .settings-details { overflow-y:auto!important; }
         #settings-modal:has(:is(#play-view,#pip-view):not(.hidden)) .settings-details>.glass-section { height:auto!important;overflow:visible!important; }
         #yt-music-url-input { min-width:0; }
+        #settings-modal #pip-view .glass-checkbox-label[hidden] { display:none!important; }
+        #settings-modal #pip-view label:has(#pip-show-all:disabled) { grid-column:1/-1;cursor:default; }
         #settings-modal #pip-view button[aria-pressed="true"] { box-shadow:inset 0 0 0 2px var(--settings-accent,#70c4df)!important; }
         @media(max-width:520px) {
             #playlist-container>div { flex-wrap:wrap; }
@@ -1164,6 +1169,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
     <div id="pip-container" class="fixed z-[100] hidden shadow-2xl overflow-hidden group glass-card flex-col" style="width: 320px; top: 0; left: 0; padding: 0; backdrop-filter: blur(16px) saturate(180%); -webkit-backdrop-filter: blur(16px) saturate(180%); background: rgba(0,0,0,0.4); border-radius: 16px;">
         <div id="pip-drag-handle" class="w-full h-8 flex items-center justify-center cursor-move bg-white/10 hover:bg-white/20 transition-colors relative shrink-0">
             <div class="w-12 h-1 bg-white/40 rounded-full"></div>
+            <span id="pip-play-hint" role="status" hidden>영상에서 ▶를 누르세요</span>
             <div id="pip-resize-handle" class="absolute left-3 w-6 h-6 cursor-nwse-resize flex items-center justify-center" title="크기 조절" aria-hidden="true">⤡</div>
             <button id="pip-close-btn" aria-label="미디어 창 닫기" class="absolute right-3 text-white/50 hover:text-red-400 w-5 h-5 flex items-center justify-center rounded-full transition-colors z-20">
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
@@ -1375,7 +1381,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">3.0.9</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">3.0.10</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1419,6 +1425,18 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
+                                <!-- release-v3.0.10-start -->
+                                <div>
+                                    <h5 class="font-bold text-blue-300 text-lg">v3.0.10</h5>
+                                    <p class="text-xs text-gray-400 mt-1">2026.12.20 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.10-1</p>
+                                    <ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1">
+                                        <li>오프라인 캐시가 있는 브라우저에서 YouTube 플레이어를 불러오지 못하던 문제를 수정했습니다.</li>
+                                        <li>PC에서 index.html을 직접 열어도 인터넷에 연결되어 있으면 ADK Dash의 HTTPS 플레이어로 음악과 영상을 재생할 수 있습니다.</li>
+                                        <li>자동 재생이 차단되면 영상에서 직접 재생하는 방법을 안내합니다. 외부 재생이 제한된 영상은 YouTube에서 열 수 있습니다.</li>
+                                        <li>PiP 설정에 현재 테마와 화면 전환 설정에 맞는 항목만 표시합니다. 심플 디자인에서도 기존 화면 선택은 유지됩니다.</li>
+                                    </ul>
+                                </div>
+                                <!-- release-v3.0.10-end -->
                                 <!-- release-v3.0.9-start -->
                                 <div>
                                     <h5 class="font-bold text-blue-300 text-lg">v3.0.9</h5>
@@ -2230,13 +2248,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.9</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.10</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.9">3.0.9</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.9-1">Ko-Kr-Daeryun-hs-v.3.0.9-1</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.10">3.0.10</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.10-1">Ko-Kr-Daeryun-hs-v.3.0.10-1</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -3924,7 +3942,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         let ytMusicPlaylist=[],currentMusicIndex=0,isMusicPlaying=false;
         let mediaEnabled=false,playlistActive=false,mediaPlayer=null,mediaReady=false,mediaVideoId='',resumeMedia=false;
         let mediaScript=null,mediaRequest=null;
+        const MEDIA_STATE={ENDED:0,PLAYING:1,BUFFERING:3}; // YouTube IFrame API state codes
         const mediaToggle=document.getElementById('dev-media-enabled');
+        const mediaPlayHint=document.getElementById('pip-play-hint');
         const validVideoId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{11}$/.test(id);
         function youtubeVideoId(value){
             try{
@@ -3990,6 +4010,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         function releaseMediaPlayer(){
             const player=mediaPlayer;
             mediaPlayer=null;mediaReady=false;resumeMedia=false;mediaVideoId='';
+            mediaPlayHint.hidden=true;
             try{player?.destroy()}catch{}
             pipYtDisplay.replaceChildren();
             setMusicPlaying(false);
@@ -3998,6 +4019,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const message=document.createElement('div');
             message.className='player-status';message.setAttribute('role','status');message.textContent=text;
             pipYtDisplay.replaceChildren(message);
+            return message;
         }
         function onYouTubeIframeAPIReady(){
             if(mediaEnabled&&!window.ADKRuntime?.stopped)updatePipVisibility(currentScreenIndex);
@@ -4005,9 +4027,50 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         function mediaBlocked(){
             return !mediaEnabled||document.hidden||!settingsModal.classList.contains('hidden')||!!broadcastActiveMessage||broadcastMenuOpen||window.ADKRuntime?.stopped;
         }
+        function mediaConnectionError(){
+            const failedId=playlistActive?ytMusicPlaylist[currentMusicIndex]?.id:pipState.src;
+            releaseMediaPlayer();
+            if(!mediaEnabled||window.ADKRuntime?.stopped)return;
+            if(!validVideoId(failedId))return;
+            mediaVideoId=failedId;
+            const message=mediaStatus('YouTube 플레이어에 연결하지 못했습니다. 네트워크와 브라우저의 사이트 설정을 확인하세요.');
+            const retry=document.createElement('button');
+            retry.type='button';retry.textContent='다시 시도';
+            retry.addEventListener('click',()=>{releaseMediaPlayer();updatePipVisibility(currentScreenIndex)},{once:true});
+            message.append(retry);
+        }
+        // A file: document has no HTTP origin. The hosted player supplies its own real site origin to YouTube.
+        function createFileMediaPlayer(mount,id,events){
+            const url=new URL('adk-media.html',UPDATE_URL);
+            const frame=document.createElement('iframe'),channel=new MessageChannel();
+            let state=-1;
+            const send=(command,id)=>channel.port1.postMessage({command,id});
+            const player={
+                playVideo:()=>send('play'),pauseVideo:()=>send('pause'),mute:()=>send('mute'),
+                loadVideoById:id=>send('load',id),getPlayerState:()=>state,
+                destroy(){clearTimeout(timeout);channel.port1.close();frame.remove()}
+            };
+            const timeout=setTimeout(()=>events.onError({target:player,data:'network'}),20000);
+            channel.port1.onmessage=({data:message})=>{
+                const event={target:player,data:message.data};
+                if(message.type==='ready'){clearTimeout(timeout);events.onReady(event)}
+                if(message.type==='state'){state=message.data;events.onStateChange(event)}
+                if(message.type==='blocked')events.onAutoplayBlocked(event);
+                if(message.type==='error')events.onError(event);
+            };
+            frame.title='ADK Dash YouTube 플레이어';
+            frame.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';
+            frame.addEventListener('load',()=>{
+                frame.contentWindow?.postMessage({type:'adk-media',id},url.origin,[channel.port2]);
+            },{once:true});
+            frame.src=url.href;
+            mount.replaceWith(frame);
+            return player;
+        }
         function showVideo(id){
-            if(!validVideoId(id)||mediaBlocked())return;
-            if(!window.YT?.Player){
+            if(!validVideoId(id)||mediaBlocked()||(!mediaPlayer&&mediaVideoId===id))return;
+            const local=location.protocol==='file:';
+            if(!local&&!window.YT?.Player){
                 if(mediaScript)return;
                 mediaStatus('YouTube 플레이어를 불러오는 중…');
                 mediaScript=document.createElement('script');
@@ -4015,7 +4078,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 mediaScript.referrerPolicy='strict-origin-when-cross-origin';
                 mediaScript.onerror=()=>{
                     mediaScript.remove();mediaScript=null;
-                    if(mediaEnabled)mediaStatus('YouTube에 연결하지 못했습니다. 인터넷 연결을 확인한 후 다시 재생하세요.');
+                    mediaConnectionError();
                 };
                 document.head.append(mediaScript);
                 return;
@@ -4025,15 +4088,14 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 return;
             }
             if(mediaPlayer&&mediaReady&&playlistActive){
+                mediaPlayHint.hidden=true;
                 mediaVideoId=id;resumeMedia=false;mediaPlayer.loadVideoById(id);
                 return;
             }
             releaseMediaPlayer();
             const mount=document.createElement('div');
             pipYtDisplay.append(mount);mediaVideoId=id;
-            const playerVars={playsinline:1,controls:1,autoplay:0};
-            if(location.protocol!=='file:')playerVars.origin=location.origin;
-            mediaPlayer=new YT.Player(mount,{videoId:id,width:'100%',height:'100%',playerVars,events:{
+            const events={
                 onReady({target}){
                     if(target!==mediaPlayer)return;
                     mediaReady=true;
@@ -4041,21 +4103,40 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     if(mediaBlocked()||pipContainer.classList.contains('hidden')){resumeMedia=true;return}
                     target.playVideo();
                 },
+                onAutoplayBlocked({target}){
+                    if(target===mediaPlayer)mediaPlayHint.hidden=false;
+                },
                 onStateChange({target,data}){
                     if(target!==mediaPlayer)return;
-                    if(data===YT.PlayerState.PLAYING&&(mediaBlocked()||pipContainer.classList.contains('hidden'))){
+                    if(data===MEDIA_STATE.PLAYING)mediaPlayHint.hidden=true;
+                    if(data===MEDIA_STATE.PLAYING&&(mediaBlocked()||pipContainer.classList.contains('hidden'))){
                         resumeMedia=true;target.pauseVideo();return;
                     }
                     if(!playlistActive)return;
-                    setMusicPlaying(data===YT.PlayerState.PLAYING);
-                    if(data===YT.PlayerState.ENDED&&!mediaBlocked())playNextMusic();
+                    setMusicPlaying(data===MEDIA_STATE.PLAYING);
+                    if(data===MEDIA_STATE.ENDED&&!mediaBlocked())playNextMusic();
                 },
                 onError({target,data}){
                     if(target!==mediaPlayer)return;
+                    if(data==='network'){mediaConnectionError();return}
+                    const failedId=mediaVideoId;
                     releaseMediaPlayer();
+                    mediaVideoId=failedId; // Do not retry failed videos on each screen change.
+                    if(data===101||data===150){
+                        const message=mediaStatus('YouTube에서 이 영상의 외부 재생을 허용하지 않습니다. ('+data+')');
+                        const link=document.createElement('a');
+                        link.href='https://www.youtube.com/watch?v='+failedId;
+                        link.target='_blank';link.rel='noopener noreferrer';link.textContent='YouTube에서 열기';
+                        message.append(link);
+                        return;
+                    }
                     mediaStatus(data===153?'웹 주소로 대시보드를 열어 주세요. YouTube에서 사이트 정보를 확인할 수 없습니다.':'이 영상은 재생할 수 없습니다. 다른 YouTube 영상을 선택하세요. ('+data+')');
                 }
-            }});
+            };
+            mediaPlayer=local?createFileMediaPlayer(mount,id,events):new YT.Player(mount,{
+                videoId:id,width:'100%',height:'100%',events,
+                playerVars:{origin:location.origin,playsinline:1,controls:1,autoplay:0}
+            });
         }
 
         function playNextMusic() {
@@ -4072,7 +4153,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
         function loadAndPlayCurrentMusic(){
             if(!mediaEnabled||!ytMusicPlaylist[currentMusicIndex])return;
-            if(!playlistActive)releaseMediaPlayer();
+            if(!playlistActive||(!mediaPlayer&&mediaVideoId))releaseMediaPlayer();
             playlistActive=true;
             settingsModal.classList.add('hidden');
             updateMusicBarUI();
@@ -5320,7 +5401,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             } else if (viewName === 'release-notes') {
                 titleText = '릴리즈 노트'; showBackButton = true; targetView = releaseNotesView;
             } else if (viewName === 'pip') {
-                titleText = 'PiP 모드 설정'; showBackButton = true; targetView = pipView;
+                titleText = 'PiP 모드 설정'; showBackButton = true; targetView = pipView; syncPipScreens();
             }
 
             settingsTitle.textContent = titleText;
@@ -6212,6 +6293,38 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         }
 
         // --- PiP 관련 기능 구현 ---
+        function activePipScreens(){
+            if(isSimpleDesignMode())return ['simple'];
+            const screens=[];
+            screenDurations.forEach((duration,index)=>{
+                if(duration>0&&(index!==2||!isSchedulePillsEnabled()))screens.push(String(index));
+            });
+            return screens.length?screens:[String(currentScreenIndex)];
+        }
+        function selectedPipScreens(active){
+            const saved=pipState.screens.filter(value=>active.includes(value));
+            return active.length===1||pipState.screens.includes('all')||!saved.length?['all']:saved;
+        }
+        function syncPipScreens(){
+            const active=activePipScreens(),selected=selectedPipScreens(active);
+            const {theme,transitLayout}=document.documentElement.dataset;
+            const meal=theme==='weather'&&transitLayout==='replace'?'대중교통':'오늘의 급식';
+            const labels={simple:'심플 대기 화면',0:'날씨 및 시계',1:meal,2:'학사 일정',3:'커스텀 메시지'};
+            const single=active.length===1;
+            labels.all=single?labels[active[0]]+' (항상 표시)':'모든 활성 화면';
+            pipScreenCbs.forEach(cb=>{
+                const label=cb.closest('label');
+                label.hidden=cb!==pipShowAllCb&&(single||!active.includes(cb.value));
+                label.lastElementChild.textContent=labels[cb.value];
+                cb.disabled=label.hidden||single;
+                cb.checked=selected.includes(cb.value);
+            });
+        }
+        function readPipScreens(){
+            // Keep the user's rotation choices while the current design only has one screen.
+            if(pipShowAllCb.disabled)return pipState.screens;
+            return Array.from(pipScreenCbs).filter(cb=>!cb.disabled&&cb.checked).map(cb=>cb.value);
+        }
         function loadPipSettings() {
             const savedPip = localStorage.getItem('dashboardPipState');
             if (savedPip) {
@@ -6230,10 +6343,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             // UI 업데이트
             pipEnableToggle.checked = pipState.enabled;
             
-            pipScreenCbs.forEach(cb => {
-                cb.checked = pipState.screens.includes(cb.value);
-            });
-
+            syncPipScreens();
             selectPipSource(pipState.type);
             pipYtUrl.value=pipState.type==='yt'&&pipState.src?'https://youtu.be/'+pipState.src:'';
             const image=pipState.type==='img'&&pipState.src;
@@ -6259,13 +6369,14 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(!mediaEnabled)return;
             const video=playlistActive||pipState.type==='yt';
             const src=playlistActive?ytMusicPlaylist[currentMusicIndex]?.id:pipState.src;
-            const enabled=playlistActive||(pipState.enabled&&!pipState.tempHidden&&
-                (pipState.screens.includes('all')||pipState.screens.includes(String(isSimpleDesignMode()?0:screenIdx))));
+            const screens=!playlistActive&&pipState.enabled?selectedPipScreens(activePipScreens()):null;
+            const enabled=playlistActive||(screens&&!pipState.tempHidden&&
+                (screens.includes('all')||screens.includes(String(screenIdx))));
             const visible=enabled&&!!src&&!mediaBlocked()&&(!video||(innerWidth>=200&&innerHeight>=232));
             if(!visible){
                 if(mediaReady&&!pipContainer.classList.contains('hidden')){
                     const state=mediaPlayer.getPlayerState();
-                    resumeMedia=state===YT.PlayerState.PLAYING||state===YT.PlayerState.BUFFERING;
+                    resumeMedia=state===MEDIA_STATE.PLAYING||state===MEDIA_STATE.BUFFERING;
                     mediaPlayer.pauseVideo();
                 }
                 pipContainer.classList.add('hidden');pipContainer.classList.remove('flex');
@@ -6328,7 +6439,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(pipEnableToggle.checked&&(video?!src:!/^data:image\//.test(src))){
                 ADKDialog.notify(video?'올바른 YouTube 링크를 입력하세요.':'표시할 이미지 파일을 선택하세요.',{source:'pip'});return;
             }
-            const screens=Array.from(pipScreenCbs).filter(cb=>cb.checked).map(cb=>cb.value);
+            const screens=readPipScreens();
             const aspectRatio=!video&&pipImgPreview.naturalHeight?pipImgPreview.naturalWidth/pipImgPreview.naturalHeight:16/9;
             const saved={...pipState,type:video?'yt':'img',aspectRatio,enabled:pipEnableToggle.checked,tempHidden:false,src:src||'',screens:screens.length?screens:['all']};
             try{localStorage.setItem('dashboardPipState',JSON.stringify(saved))}
