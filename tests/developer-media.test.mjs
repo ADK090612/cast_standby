@@ -138,6 +138,26 @@ test('오프라인 서비스 워커는 YouTube 로더와 플레이어 스크립�
     assert.equal(await request(scope+'adk-shell.js'),result);
 });
 
+test('재생 오류 5는 현재 영상의 원본과 수동 재시도를 제공하고 자동으로 반복 요청하지 않는다',()=>{
+    const {c,ready,players}=dashboard();
+    c.developerOptionsEnabled=true;c.setMediaEnabled(true);c.loadAndPlayCurrentMusic();ready();
+    const target=players[0];target.events.onReady({target});c.playNextMusic();
+    const create=c.document.createElement;
+    let retry;
+    c.document.createElement=tag=>{
+        const node=create(tag);
+        if(tag==='button')node.addEventListener=(type,fn,opts)=>{assert.equal(type,'click');assert.ok(opts.once);retry=fn;};
+        return node;
+    };
+    target.events.onError({target,data:5});
+    assert.ok(target.destroyed);assert.equal(c.ADKServiceStatus.fill,null);
+    const message=c.pipYtDisplay.child;
+    assert.match(message.textContent,/오류.*5/);
+    assert.equal(message.child.href,'https://www.youtube.com/watch?v=ABCDEFGHIJK');
+    c.updatePipVisibility(1);c.updatePipVisibility(0);assert.equal(players.length,1);
+    retry();assert.equal(players.length,2);assert.equal(players[1].id,'ABCDEFGHIJK');
+});
+
 test('외부 재생 제한은 현재 곡의 원본 링크를 안내하고 화면 전환으로 다시 요청하지 않는다',()=>{
     for(const data of [101,150]){
         const {c,ready,players}=dashboard();

@@ -1578,12 +1578,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <!-- release-v3.0.12-start -->
                                 <div>
                                     <h5 class="font-bold text-blue-300 text-lg">v3.0.12</h5>
-                                    <p class="text-xs text-gray-400 mt-1">2026.12.21 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.12-1</p>
+                                    <p class="text-xs text-gray-400 mt-1">2026.12.21 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.12-2</p>
                                     <ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1">
                                         <li>음악 바와 영상 PiP 아래쪽에 강제 업데이트와 같은 물결로 재생 위치를 표시합니다. 경과 시간과 남은 시간도 함께 볼 수 있습니다.</li>
                                         <li>앨범 아트나 영상 썸네일에 맞춰 물결과 배경 색이 바뀝니다. 색을 읽을 수 없으면 기본 색을 사용합니다.</li>
                                         <li>PiP의 둥근 모서리와 유리 배경을 음악 바에 맞췄습니다. 마우스를 올리면 닫기 버튼과 PiP 크기 조절 아이콘이 나타납니다.</li>
-                                        <li>일시 정지하거나 방송이 나올 때는 물결이 멈춥니다. 저사양 모드와 동작 줄이기 설정에서는 물결 애니메이션 없이 재생 위치를 표시합니다.</li>
+                                        <li>일시 정지, 방송, 저사양 모드, 동작 줄이기 설정에서는 물결이 멈춥니다. YouTube 오류 5가 발생하면 재생을 다시 시도하거나 원본 영상을 열 수 있습니다.</li>
                                     </ul>
                                 </div>
                                 <!-- release-v3.0.12-end -->
@@ -2428,7 +2428,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
                                     <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.12">3.0.12</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.12-1">Ko-Kr-Daeryun-hs-v.3.0.12-1</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.12-2">Ko-Kr-Daeryun-hs-v.3.0.12-2</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -4305,6 +4305,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(!validVideoId(failedId))return;
             mediaVideoId=failedId;
             const message=mediaStatus('YouTube 플레이어에 연결하지 못했습니다. 네트워크와 브라우저의 사이트 설정을 확인하세요.');
+            addMediaRetry(message);
+        }
+        function addMediaRetry(message){
             const retry=document.createElement('button');
             retry.type='button';retry.textContent='다시 시도';
             retry.addEventListener('click',()=>{releaseMediaPlayer();updatePipVisibility(currentScreenIndex)},{once:true});
@@ -4399,8 +4402,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     const failedId=mediaVideoId;
                     releaseMediaPlayer();
                     mediaVideoId=failedId; // Do not retry failed videos on each screen change.
-                    if(data===101||data===150){
-                        const message=mediaStatus('YouTube에서 이 영상의 외부 재생을 허용하지 않습니다. ('+data+')');
+                    if(data===5||data===101||data===150){
+                        const message=mediaStatus(data===5?'YouTube 재생 중 오류가 발생했습니다. (5)':'YouTube에서 이 영상의 외부 재생을 허용하지 않습니다. ('+data+')');
+                        if(data===5)addMediaRetry(message);
                         const link=document.createElement('a');
                         link.href='https://www.youtube.com/watch?v='+failedId;
                         link.target='_blank';link.rel='noopener noreferrer';link.textContent='YouTube에서 열기';
