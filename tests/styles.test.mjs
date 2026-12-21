@@ -16,5 +16,5 @@ test('the application uses packaged static CSS and never loads the browser utili
 test('an offline rebuild preserves styles for responsive layouts, preference choices and runtime templates',async()=>{
     const file=new URL('../adk-assets/tailwind.css',import.meta.url),before=await readFile(file,'utf8');
     await buildStyles();const after=await readFile(file,'utf8');assert.equal(after,before);
-    for(const selector of ['.hidden','.flex','.text-4xl','.font-light','.font-bold','.text-red-400','.bg-blue-600\\/80','.sm\\:text-6xl','.max-h-\\[50vh\\]','.animate-\\[spin_10s_linear_infinite\\]'])assert.ok(after.includes(selector),'Missing utility: '+selector);
+    for(const selector of ['.hidden','.flex','.text-4xl','.font-light','.font-bold','.text-red-400','.bg-blue-600\\/80','.sm\\:text-6xl','.max-h-\\[50vh\\]','.text-\\[11px\\]'])assert.ok(after.includes(selector),'Missing utility: '+selector);
 });

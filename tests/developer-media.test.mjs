@@ -28,13 +28,14 @@ function dashboard(){
         const label={lastElementChild:{}};
         return {value,label,closest:()=>label};
     });
-    const c={document,pipScreenCbs,pipShowAllCb:pipScreenCbs[0],screenDurations:[8000,8000,6000,0],isSchedulePillsEnabled:()=>false,
+    const c={document,showMusicBarToggle:{checked:false},pipScreenCbs,pipShowAllCb:pipScreenCbs[0],screenDurations:[8000,8000,6000,0],isSchedulePillsEnabled:()=>false,
         developerOptionsEnabled:false,settingsModal:node(),currentSettingsView:'main-menu',currentScreenIndex:0,
         broadcastActiveMessage:null,broadcastMenuOpen:false,innerWidth:1280,innerHeight:720,URL,
         pipContainer:node(),pipImgDisplay:node(),pipImgPreview:node(),pipImgUpload:node(),pipYtDisplay:node(),playlistContainer:node(),
         sessionStorage:{setItem:(key,value)=>session.set(key,value),removeItem:key=>session.delete(key)},
         localStorage:{getItem:()=>JSON.stringify([{id:'01234567890'},{id:'ABCDEFGHIJK'}])},
         location:{protocol:'https:',origin:'https://example.test'},loadPipSettings(){},updateMusicBarUI(){},updateMusicBarVisibility(){},isSimpleDesignMode:()=>true};
+    c.pipContainer.parentElement=node();
     c.window=c;c.settingsModal.classList.add('hidden');c.pipContainer.classList.add('hidden');
     vm.createContext(c);vm.runInContext(code,c);
     function ready(){
@@ -155,6 +156,9 @@ test('로컬 파일의 HTTPS 플레이어는 부모가 연 전용 채널에서�
     const document={createElement:()=>({}),head:{append:s=>calls.push(s.src)}};
     const YT={Player:class{
         constructor(_,options){calls.push(options.videoId);options.events.onReady();}
+        getVideoData(){return {video_id:'abcdefghijk'};}
+        getDuration(){return 142;}
+        getCurrentTime(){return 42;}
         playVideo(){calls.push('play');}
         loadVideoById(id){calls.push(id);}
     }};
@@ -166,4 +170,66 @@ test('로컬 파일의 HTTPS 플레이어는 부모가 연 전용 채널에서�
     port.onmessage({data:{command:'play'}});port.onmessage({data:{command:'load',id:'invalid'}});
     port.onmessage({data:{command:'load',id:'abcdefghijk'}});
     assert.deepEqual(calls,['https://www.youtube.com/iframe_api','01234567890','play','abcdefghijk']);
+    port.onmessage({data:{command:'progress',id:'01234567890'}});
+    assert.deepEqual(sent,['ready']);
+    port.onmessage({data:{command:'progress',id:'abcdefghijk'}});
+    assert.deepEqual(sent,['ready','progress']);
+});
+
+test('음악 커버를 펼치고 접어도 플레이어 하나로 진행률과 남은 시간을 갱신하고 중지 시 타이머를 해제한다',()=>{
+    const {c,ready,players}=dashboard();
+    const dock=c.document.getElementById('music-view'),progress=c.document.getElementById('music-progress');
+    const intervals=new Set();
+    c.setInterval=(fn,ms)=>{assert.equal(ms,1000);const key={fn};intervals.add(key);return key;};
+    c.clearInterval=key=>intervals.delete(key);
+    c.pipYtDisplay.matches=()=>false;
+    c.showMusicBarToggle.checked=true;
+    c.developerOptionsEnabled=true;c.setMediaEnabled(true);c.loadAndPlayCurrentMusic();ready();
+    const player=players[0];
+    player.getDuration=()=>142;player.getCurrentTime=()=>42;
+    player.events.onReady({target:player});
+    assert.equal(dock.child,c.pipContainer);assert.ok(dock.classList.contains('music-docked'));
+    assert.equal(c.document.getElementById('music-elapsed').textContent,'0:42');
+    assert.equal(c.document.getElementById('music-remaining').textContent,'−1:40');
+    assert.equal(c.document.getElementById('music-progress-fill').style.transform,'scaleX('+(42/142)+')');
+    assert.equal(c.formatMusicTime(3661),'1:01:01');
+    c.expandMusicCover(true);assert.ok(dock.classList.contains('expanded'));
+    c.expandMusicCover(false);assert.ok(!dock.classList.contains('expanded'));
+    player.emit(1);assert.equal(intervals.size,1);assert.equal(players.length,1);
+    player.getCurrentTime=()=>71;[...intervals][0].fn();
+    assert.equal(c.document.getElementById('music-progress-fill').style.transform,'scaleX(0.5)');
+    player.pauseVideo();assert.equal(intervals.size,0);assert.equal(progress.hidden,false);
+    player.emit(1);c.broadcastActiveMessage={text:'교시'};c.updatePipVisibility(0);
+    assert.equal(intervals.size,0);
+    c.broadcastActiveMessage=null;c.updatePipVisibility(0);assert.equal(intervals.size,1);
+    player.getDuration=()=>0;[...intervals][0].fn();assert.equal(progress.hidden,true);
+    c.setMediaEnabled(false);assert.equal(intervals.size,0);assert.ok(!dock.classList.contains('music-docked'));
+    assert.ok(!html.match(/id="music-thumb"[^>]*spin/));
+});
+
+test('일반 PiP는 QR 카드 편집처럼 시작 위치와 포인터 이동량을 바로 적용하고 놓을 때만 저장한다',()=>{
+    const {c}=dashboard(),listeners={},saved=[],rect={left:270,top:230,width:384,height:248,right:654,bottom:478};
+    const handle=c.document.getElementById('pip-drag-handle');
+    handle.addEventListener=(type,fn)=>{listeners[type]=fn;};
+    handle.setPointerCapture=id=>handle.capture=id;handle.hasPointerCapture=id=>handle.capture===id;
+    handle.releasePointerCapture=()=>{handle.capture=null;};
+    c.localStorage.setItem=(key,value)=>saved.push(JSON.parse(value));
+    c.pipContainer.getBoundingClientRect=()=>rect;
+    c.pipContainer.classList.remove('hidden');
+    vm.runInContext("mediaEnabled=true;pipState.type='yt';pipState.w=384;"+section("        const dragHandle=document.getElementById('pip-drag-handle');","        pipCloseBtn.addEventListener("),c);
+    const event={button:0,pointerId:3,clientX:380,clientY:240,target:{closest:()=>false},preventDefault(){}};
+    listeners.pointerdown(event);assert.equal(handle.capture,3);
+    listeners.pointermove({...event,clientX:732,clientY:380});
+    assert.equal(c.pipContainer.style.left,'622px');assert.equal(c.pipContainer.style.top,'370px');
+    listeners.pointermove({...event,clientX:320,clientY:330});
+    assert.equal(c.pipContainer.style.left,'210px');assert.equal(c.pipContainer.style.top,'320px');
+    assert.equal(saved.length,0);
+    listeners.pointerup({...event,type:'pointerup'});listeners.lostpointercapture(event);
+    assert.equal(saved.length,1);assert.equal(handle.capture,null);
+    listeners.pointerdown({...event,target:{closest:selector=>selector==='#pip-resize-handle'}});
+    listeners.pointermove({...event,clientX:300,clientY:195});
+    assert.equal(c.pipContainer.style.width,'464px');
+    assert.equal(c.pipContainer.style.left,'190px');assert.equal(c.pipContainer.style.top,'185px');
+    listeners.pointercancel(event);assert.equal(handle.capture,null);
+    assert.ok(!c.pipContainer.classList.contains('is-dragging'));
 });

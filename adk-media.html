@@ -39,6 +39,12 @@
                     case 'play': player.playVideo();break;
                     case 'pause': player.pauseVideo();break;
                     case 'load': if(validId(data.id))player.loadVideoById(data.id);break;
+                    case 'progress': {
+                        const video=player.getVideoData();
+                        if(validId(data.id)&&video.video_id===data.id)
+                            send('progress',{id:data.id,time:player.getCurrentTime(),duration:video.isLive?0:player.getDuration()});
+                        break;
+                    }
                 }
             };
         };
