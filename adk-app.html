@@ -428,13 +428,52 @@
         /* The same live iframe stays mounted while the cover expands above the pill. */
         #pip-container,#pip-content-wrapper { transition:none!important; }
         #pip-container { min-width:0;max-width:none;box-sizing:border-box;border:0; }
+        /* Floating PiP and the dock share an inset player, glass surface and controls. */
+        #pip-container.pip-floating {
+            padding:0 10px 10px;border-radius:30px;
+            background:linear-gradient(145deg,#ffffff12,transparent 55%),rgba(23,29,36,.48);
+            backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+            box-shadow:inset 0 1px 1px #ffffff42,inset 0 0 0 1px #ffffff17,0 12px 34px #0003;
+            color:#fff;
+        }
+        :root[data-theme="light"] #pip-container.pip-floating { background:rgba(248,250,253,.84);color:#172033; }
+        #pip-container.pip-floating #pip-content-wrapper { border-radius:20px;flex-shrink:0;box-shadow:0 3px 12px #0002; }
+        #pip-container.pip-floating #pip-drag-handle { height:32px;cursor:grab;color:inherit; }
+        #pip-container.pip-floating.is-dragging #pip-drag-handle { cursor:grabbing; }
+        #pip-container.pip-floating #pip-drag-handle>div:first-child { background:currentColor;opacity:.36; }
+        #pip-container.pip-floating #pip-resize-handle { left:1px; }
+        #pip-container.pip-floating #pip-close-btn { right:1px; }
+        #pip-container.pip-floating #pip-play-hint { color:inherit;text-shadow:none;max-width:calc(100% - 52px); }
+        #pip-container.pip-floating #music-progress { margin:8px 10px 0;height:18px;flex-shrink:0; }
+        #pip-container.pip-floating.pip-video #music-progress[hidden] { display:block!important;visibility:hidden; }
+        #pip-close-btn,#pip-resize-handle { color:inherit;border-radius:50%;transition:opacity .16s ease,background-color .16s ease; }
+        #pip-close-btn:hover,#pip-resize-handle:hover { background:rgba(160,170,185,.28); }
+        @media(hover:hover) {
+            #pip-close-btn,#pip-resize-handle { opacity:0;pointer-events:none; }
+            #dynamic-bottom-bar:hover #music-view.music-docked #pip-close-btn,
+            #pip-container.pip-floating:is(:hover,.is-dragging) :is(#pip-close-btn,#pip-resize-handle),
+            #pip-close-btn:focus-visible { opacity:1;pointer-events:auto; }
+        }
         #pip-container.is-dragging { user-select:none; }
         #pip-container.is-dragging iframe { pointer-events:none; }
         #pip-drag-handle { user-select:none; }
         #music-progress { margin-top:7px;color:inherit; }
-        #music-progress .operation-progress-time { font-size:10px;letter-spacing:.02em; }
-        #music-progress-fill { width:100%;transform:scaleX(0);transform-origin:left;transition:transform .9s linear; }
-        #music-progress-fill.is-still { transition:none; }
+        #music-progress .operation-progress-time { font-size:11px;line-height:14px;letter-spacing:.02em; }
+        /* The media light field follows the card edge, independently of the time labels. */
+        #media-progress-wave {
+            --service-panel-radius:30px;--service-expand-width:100cqw;
+            --wave-rgb:var(--art-rgb,255 255 255);
+            position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+            container-type:inline-size;border-radius:var(--service-panel-radius);
+            background:linear-gradient(145deg,rgb(var(--art-rgb) / .23),rgb(var(--art-rgb) / .07) 70%);
+        }
+        #music-view.music-docked #media-progress-wave { --service-panel-radius:32px;inset:-10px -12px; }
+        #media-progress-wave .service-operation-track { position:absolute;bottom:0;height:var(--service-panel-radius); }
+        #media-progress-wave .service-operation-fill::before {
+            --light-stops:transparent,rgb(var(--wave-rgb) / .23) 58%,rgb(var(--wave-rgb) / .69) 84%,rgb(var(--wave-rgb)) calc(100% - 2px),#fff;
+        }
+        :root[data-theme="light"] #media-progress-wave { --wave-rgb:var(--art-rgb,55 108 183); }
+        #media-progress-wave #music-progress-fill.is-still { transition:none; }
         #music-view.music-docked {
             --music-width:var(--music-space,min(424px,calc(100vw - var(--safe-left) - var(--safe-right) - 72px)));
             --music-motion:.32s cubic-bezier(.22,.74,.22,1);
@@ -499,27 +538,36 @@
         }
         @media(min-width:641px) and (max-width:1023px) and (min-height:600px) {
             :root[data-theme][data-weather-design="simple"] body.media-enabled #dynamic-bottom-bar:has(#music-view.music-docked:not(.hidden)):not(.broadcast-active) {
-                bottom:calc(var(--safe-bottom) + 168px)!important;
-                left:min(max(50%,420px),calc(100vw - 236px))!important;
+                --music-space:clamp(246px,calc(100vw - clamp(320px,48vw,440px) - 76px),424px);
+                left:calc(var(--safe-left) + 28px + var(--music-space) / 2)!important;
+                bottom:calc(var(--safe-bottom) + 288px)!important;
+            }
+            :root[data-weather-design="simple"] #music-view.music-docked.expanded #pip-content-wrapper {
+                width:min(100%,max(200px,50vw - 108px));height:200px;
+            }
+        }
+        @media(max-width:640px) and (min-height:740px) {
+            :root[data-theme="weather"][data-weather-design="simple"][data-transit-layout="replace"] body:has(#transit-info:not([hidden])) #music-view.music-docked.expanded {
+                --music-video-gap:min(292px,calc(79vh - 380px));
             }
         }
         @media(max-width:640px) and (min-height:640px) {
             :root[data-weather-design="simple"] #music-view.music-docked.expanded #pip-content-wrapper {
-                left:auto;right:-24px;bottom:calc(100% + 130px);
+                left:auto;right:-24px;bottom:calc(100% + var(--music-video-gap,130px));
                 width:clamp(200px,calc(100vw - 196px),var(--music-width));height:200px;
             }
             :root[data-weather-design="simple"] #music-view.music-docked.expanded #pip-play-hint:not([hidden]) {
-                bottom:calc(100% + 340px);right:0;transform:none;
+                bottom:calc(100% + var(--music-video-gap,130px) + 210px);right:0;transform:none;
             }
         }
         #music-view.music-docked #pip-yt-display .player-status { font-size:13px;line-height:1.45; }
         #music-view.music-docked #pip-yt-display a { color:white; }
         :root[data-theme="light"] #music-progress { --progress-text:currentColor;--progress-fill:#2863b7;--progress-track:#243d642e;color:#172033; }
-        @media(max-width:430px) {
+        @media(max-width:430px),(min-width:641px) and (max-width:751px) {
             #music-view.music-docked.expanded .music-details { left:48px;right:122px; }
             #music-view.music-docked #music-thumb { left:0;width:40px;height:40px; }
             #music-view.music-docked.expanded .music-controls { right:19px;width:98px;gap:0; }
-            #music-view.music-docked .music-controls button { width:30px; }
+            #music-view.music-docked .music-controls button { width:30px;height:30px; }
         }
         @media(prefers-reduced-motion:reduce) {
             #music-view.music-docked,#music-view.music-docked :is(.music-details,.music-controls,#pip-content-wrapper),#music-progress-fill { transition:none!important; }
@@ -1266,11 +1314,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             <span id="notification-badge" class="notification-badge" aria-live="polite">0</span>
         </button>
     </div>
-    <div id="pip-container" class="fixed z-[100] hidden shadow-2xl overflow-hidden group glass-card flex-col" style="width: 320px; top: 0; left: 0; padding: 0; backdrop-filter: blur(16px) saturate(180%); -webkit-backdrop-filter: blur(16px) saturate(180%); background: rgba(0,0,0,0.4); border-radius: 16px;">
-        <div id="pip-drag-handle" class="w-full h-8 flex items-center justify-center cursor-move bg-white/10 hover:bg-white/20 transition-colors relative shrink-0">
+    <div id="pip-container" class="pip-floating fixed z-[100] hidden shadow-2xl overflow-hidden group glass-card flex-col" style="width:320px;top:0;left:0">
+        <div id="pip-drag-handle" class="w-full h-8 flex items-center justify-center relative shrink-0">
             <div class="w-12 h-1 bg-white/40 rounded-full"></div>
             <span id="pip-play-hint" role="status" hidden>영상에서 ▶를 누르세요</span>
-            <div id="pip-resize-handle" class="absolute left-3 w-6 h-6 cursor-nwse-resize flex items-center justify-center" title="크기 조절" aria-hidden="true">⤡</div>
+            <div id="pip-resize-handle" class="absolute left-3 w-6 h-6 cursor-nwse-resize flex items-center justify-center" title="크기 조절" aria-hidden="true">
+                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V5h6M5 5l14 14m-6 0h6v-6"/></svg>
+            </div>
             <button id="pip-close-btn" aria-label="미디어 창 닫기" class="absolute right-3 text-white/50 hover:text-red-400 w-5 h-5 flex items-center justify-center rounded-full transition-colors z-20">
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -1481,7 +1531,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <h4 class="text-xl font-semibold border-b border-white/30 pb-2">업데이트 설정 및 확인</h4>
                             <div class="software-version-hero update-version-hero">
                                 <div class="software-version-glow" aria-hidden="true"></div>
-                                <h2>ADK Dash <span id="update-version-hero-value">3.0.11</span></h2>
+                                <h2>ADK Dash <span id="update-version-hero-value">3.0.12</span></h2>
                                 <p id="update-status-text">최신 버전을 확인하는 중입니다...</p>
                             </div>
                             
@@ -1525,6 +1575,18 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                                 <span>📝</span> 릴리즈 노트
                             </h4>
                             <div class="glass-section p-4 max-h-[50vh] overflow-y-auto space-y-6">
+                                <!-- release-v3.0.12-start -->
+                                <div>
+                                    <h5 class="font-bold text-blue-300 text-lg">v3.0.12</h5>
+                                    <p class="text-xs text-gray-400 mt-1">2026.12.21 · 빌드 Ko-Kr-Daeryun-hs-v.3.0.12-1</p>
+                                    <ul class="list-disc pl-5 text-sm text-gray-300 mt-2 space-y-1">
+                                        <li>음악 바와 영상 PiP 아래쪽에 강제 업데이트와 같은 물결로 재생 위치를 표시합니다. 경과 시간과 남은 시간도 함께 볼 수 있습니다.</li>
+                                        <li>앨범 아트나 영상 썸네일에 맞춰 물결과 배경 색이 바뀝니다. 색을 읽을 수 없으면 기본 색을 사용합니다.</li>
+                                        <li>PiP의 둥근 모서리와 유리 배경을 음악 바에 맞췄습니다. 마우스를 올리면 닫기 버튼과 PiP 크기 조절 아이콘이 나타납니다.</li>
+                                        <li>일시 정지하거나 방송이 나올 때는 물결이 멈춥니다. 저사양 모드와 동작 줄이기 설정에서는 물결 애니메이션 없이 재생 위치를 표시합니다.</li>
+                                    </ul>
+                                </div>
+                                <!-- release-v3.0.12-end -->
                                 <!-- release-v3.0.11-start -->
                                 <div>
                                     <h5 class="font-bold text-blue-300 text-lg">v3.0.11</h5>
@@ -2360,13 +2422,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                             <div id="info-version" class="info-tab-content">
                                 <div class="software-version-hero">
                                     <div class="software-version-glow" aria-hidden="true"></div>
-                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.11</span></h2>
+                                    <h2>ADK Dash <span id="software-version-hero-value">3.0.12</span></h2>
                                     <p id="software-school-name">대륜고등학교</p>
                                 </div>
                                 <h5 class="software-info-title">소프트웨어 정보</h5>
                                 <div class="software-info-list">
-                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.11">3.0.11</p></div>
-                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.11-1">Ko-Kr-Daeryun-hs-v.3.0.11-1</p></div>
+                                    <div class="software-info-row"><span>ADK Dash 버전</span><p id="app-version-text" data-version="3.0.12">3.0.12</p></div>
+                                    <div class="software-info-row"><span>빌드 번호</span><p id="app-build-number" data-build="Ko-Kr-Daeryun-hs-v.3.0.12-1">Ko-Kr-Daeryun-hs-v.3.0.12-1</p></div>
                                     <div class="software-info-row"><span>커널 버전 · 파티션 C</span><p id="kernel-version-text" data-version="1.1.0">1.1.0</p></div>
                                     <div class="software-info-row"><span>커널 빌드</span><p id="kernel-build-number" data-build="ADK-Kernel-v.1.1.0-1">ADK-Kernel-v.1.1.0-1</p></div>
                                     <div class="software-info-row"><span>시작 무결성 검사</span><p id="kernel-integrity-info">확인 대기</p></div>
@@ -2796,14 +2858,16 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         <div id="broadcast-view" class="hidden items-center" hidden><div id="broadcast-text-viewport" class="font-family-notosanskr" role="status" aria-live="assertive" aria-atomic="true"><div id="broadcast-marquee-track"><span class="broadcast-copy"></span><span class="broadcast-copy" aria-hidden="true"></span></div></div></div>
         <div id="broadcast-menu" class="glass-section" aria-label="긴급·기타 방송 목록"><h3>긴급 방송</h3><div id="broadcast-menu-list"><div id="broadcast-menu-hint">긴급 방송을 설정에서 등록하세요.</div></div><div class="broadcast-quick-compose"><label for="broadcast-quick-message">기타 메시지 바로 방송</label><div class="broadcast-quick-compose-row"><input id="broadcast-quick-message" type="text" maxlength="180" autocomplete="off" placeholder="방송할 내용을 입력하세요"><button id="broadcast-quick-send-btn" type="button">송출</button></div></div><button id="broadcast-open-settings-btn" type="button">긴급·예약 방송 설정</button></div>
         <div id="music-view" class="hidden items-center gap-4 transition-all duration-300">
-            <img id="music-thumb" src="" alt="앨범 커버" class="h-10 w-10 rounded-full object-cover cursor-pointer border border-white/20 hover:border-blue-300 transition-colors">
+            <div id="media-progress-wave" aria-hidden="true" hidden>
+                <div class="service-operation-track"><span id="music-progress-fill" class="operation-progress-fill service-operation-fill"></span></div>
+            </div>
+            <img id="music-thumb" crossorigin="anonymous" alt="앨범 커버" class="h-10 w-10 rounded-full object-cover cursor-pointer border border-white/20 hover:border-blue-300 transition-colors">
             
             <div class="music-details flex flex-col justify-center overflow-hidden">
                 <span id="music-title-display" class="text-white text-sm font-bold truncate">제목 없음</span>
                 <span id="music-artist-display" class="text-gray-300 text-[11px] truncate">-</span>
                 <div id="music-progress" class="operation-progress" hidden>
                     <div class="operation-progress-time"><span id="music-elapsed" class="operation-progress-value" aria-label="재생 시간">0:00</span><span id="music-remaining" class="operation-progress-value" aria-label="남은 시간"></span></div>
-                    <div class="operation-progress-track" aria-hidden="true"><span id="music-progress-fill" class="operation-progress-fill"></span></div>
                 </div>
             </div>
             
@@ -4089,41 +4153,80 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         const musicDock=document.getElementById('music-view'),pipHome=pipContainer.parentElement;
         const musicProgress=document.getElementById('music-progress'),musicFill=document.getElementById('music-progress-fill');
         const musicElapsed=document.getElementById('music-elapsed'),musicRemaining=document.getElementById('music-remaining');
+        const musicProgressHome=musicProgress.parentElement,mediaWave=document.getElementById('media-progress-wave');
         let musicDocked=false,musicProgressTimer=null;
+        // Group by hue so the thumbnail's black bars and grey lettering cannot drown out the artwork.
+        function artworkAccent(pixels){
+            const hues=Array.from({length:12},()=>({weight:0,red:0,green:0,blue:0}));
+            for(let i=0;i<pixels.length;i+=4){
+                const r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+                const high=Math.max(r,g,b),low=Math.min(r,g,b),range=high-low;
+                if(pixels[i+3]<128||high<42||range<22)continue;
+                const hue=high===r?(g-b)/range:high===g?2+(b-r)/range:4+(r-g)/range;
+                const bucket=hues[(Math.round(hue*2)+12)%12];
+                bucket.weight+=range;
+                bucket.red+=r-low;bucket.green+=g-low;bucket.blue+=b-low;
+            }
+            const best=hues.reduce((a,b)=>a.weight>=b.weight?a:b);
+            if(!best.weight)return '';
+            // Keep the highlight bright enough for the frosted glass, even with dark cover art.
+            return [best.red,best.green,best.blue].map(channel=>Math.round(74+181*channel/best.weight)).join(' ');
+        }
+        async function updateArtworkAccent(id){
+            mediaWave.style.removeProperty('--art-rgb');
+            if(!id)return;
+            const image=playlistActive?document.getElementById('music-thumb'):document.createElement('img');
+            const src=mediaThumbnail(id);
+            if(image.src!==src){image.crossOrigin='anonymous';image.src=src}
+            try{
+                await image.decode();
+                if(id!==mediaVideoId||image.src!==src)return;
+                const canvas=document.createElement('canvas');
+                canvas.width=canvas.height=20;
+                const ctx=canvas.getContext('2d'),size=Math.min(image.naturalWidth,image.naturalHeight);
+                ctx.drawImage(image,(image.naturalWidth-size)/2,(image.naturalHeight-size)/2,size,size,0,0,20,20);
+                const rgb=artworkAccent(ctx.getImageData(0,0,20,20).data);
+                if(rgb)mediaWave.style.setProperty('--art-rgb',rgb);
+            }catch{ /* Keep the standard progress light if the thumbnail is unavailable. */ }
+        }
         function formatMusicTime(seconds){
             const s=Math.max(0,Math.floor(seconds)),minutes=Math.floor(s/60);
             return (minutes>=60?Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0'):minutes)+':'+String(s%60).padStart(2,'0');
         }
         function paintMusicProgress(time,duration){
-            if(!musicDocked||!playlistActive||!mediaPlayer||!Number.isFinite(duration)||duration<=0||!Number.isFinite(time)){
-                musicProgress.hidden=true;return;
+            if(!mediaPlayer||!Number.isFinite(duration)||duration<=0||!Number.isFinite(time)){
+                musicProgress.hidden=mediaWave.hidden=true;
+                window.ADKServiceStatus?.setMediaProgress?.(null);
+                return;
             }
             const elapsed=Math.min(duration,Math.max(0,time));
-            musicFill.classList.toggle('is-still',musicProgress.hidden||!isMusicPlaying);
+            musicFill.classList.toggle('is-still',musicProgress.hidden||musicProgressTimer===null);
             musicElapsed.textContent=formatMusicTime(elapsed);
             musicRemaining.textContent='−'+formatMusicTime(Math.ceil(duration-elapsed));
-            musicFill.style.transform='scaleX('+(elapsed/duration)+')';
-            musicProgress.hidden=false;
+            musicFill.style.width=(100*elapsed/duration)+'%';
+            musicProgress.hidden=mediaWave.hidden=false;
+            window.ADKServiceStatus?.setMediaProgress?.(musicProgressTimer===null?null:musicFill);
         }
         function sampleMusicProgress(){
-            if(!mediaReady||!musicDocked||!playlistActive||!mediaPlayer||mediaBlocked())return;
+            if(!mediaReady||!mediaPlayer||mediaBlocked())return;
             if(mediaPlayer.requestProgress){mediaPlayer.requestProgress();return}
             paintMusicProgress(mediaPlayer.getCurrentTime?.(),mediaPlayer.getVideoData?.()?.isLive?0:mediaPlayer.getDuration?.());
         }
         function stopMusicProgress(reset=false){
             if(musicProgressTimer!==null){clearInterval(musicProgressTimer);musicProgressTimer=null}
-            if(reset)musicProgress.hidden=true;
+            window.ADKServiceStatus?.setMediaProgress?.(null);
+            if(reset)musicProgress.hidden=mediaWave.hidden=true;
         }
-        function syncMusicProgress(){
-            const active=musicDocked&&mediaReady&&playlistActive&&!mediaBlocked();
-            if(!active||!isMusicPlaying)stopMusicProgress();
+        function syncMusicProgress(playing=mediaPlayer?.getPlayerState()===MEDIA_STATE.PLAYING){
+            const active=mediaReady&&!mediaBlocked();
+            if(!active||!playing)stopMusicProgress();
             if(!active)return;
+            if(playing&&musicProgressTimer===null)musicProgressTimer=setInterval(sampleMusicProgress,1000);
             sampleMusicProgress();
-            if(isMusicPlaying&&musicProgressTimer===null)musicProgressTimer=setInterval(sampleMusicProgress,1000);
         }
         function expandMusicCover(hovering){
             // On narrow screens keep the player above the controls even without a mouse.
-            const expanded=musicDocked&&(hovering||innerWidth<=640);
+            const expanded=musicDocked&&(hovering||innerWidth<=640||(isSimpleDesignMode()&&innerWidth<=751&&innerHeight>=600));
             musicDock.classList.toggle('expanded',expanded);
         }
         function setMusicDocked(docked){
@@ -4131,6 +4234,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             // The player stays in this container throughout hover transitions.
             musicDocked=docked;
             musicDock.classList.toggle('music-docked',docked);
+            pipContainer.classList.toggle('pip-floating',!docked);
             (docked?musicDock:pipHome).append(pipContainer);
             expandMusicCover(false);
         }
@@ -4169,12 +4273,13 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             isMusicPlaying=playing;
             document.getElementById('icon-play-music').classList.toggle('hidden',playing);
             document.getElementById('icon-pause-music').classList.toggle('hidden',!playing);
-            syncMusicProgress();
+            syncMusicProgress(playing);
         }
         function releaseMediaPlayer(){
             stopMusicProgress(true);
             const player=mediaPlayer;
             mediaPlayer=null;mediaReady=false;resumeMedia=false;mediaVideoId='';
+            updateArtworkAccent(null);
             mediaPlayHint.hidden=true;
             try{player?.destroy()}catch{}
             pipYtDisplay.replaceChildren();
@@ -4208,6 +4313,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
         // A file: document has no HTTP origin. The hosted player supplies its own real site origin to YouTube.
         function createFileMediaPlayer(mount,id,events){
             const url=new URL('adk-media.html',UPDATE_URL);
+            url.searchParams.set('build',document.getElementById('app-build-number').dataset.build);
             const frame=document.createElement('iframe'),channel=new MessageChannel();
             let state=-1;
             const send=(command,id)=>channel.port1.postMessage({command,id});
@@ -4260,12 +4366,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(mediaPlayer&&mediaReady&&playlistActive){
                 mediaPlayHint.hidden=true;
                 stopMusicProgress(true);
-                mediaVideoId=id;resumeMedia=false;mediaPlayer.loadVideoById(id);
+                mediaVideoId=id;resumeMedia=false;updateArtworkAccent(id);mediaPlayer.loadVideoById(id);
                 return;
             }
             releaseMediaPlayer();
             const mount=document.createElement('div');
-            pipYtDisplay.append(mount);mediaVideoId=id;
+            pipYtDisplay.append(mount);mediaVideoId=id;updateArtworkAccent(id);
             const events={
                 onReady({target}){
                     if(target!==mediaPlayer)return;
@@ -4283,7 +4389,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                     if(data===MEDIA_STATE.PLAYING&&(mediaBlocked()||pipContainer.classList.contains('hidden'))){
                         resumeMedia=true;target.pauseVideo();return;
                     }
-                    if(!playlistActive)return;
+                    if(!playlistActive){syncMusicProgress(data===MEDIA_STATE.PLAYING);return}
                     setMusicPlaying(data===MEDIA_STATE.PLAYING);
                     if(data===MEDIA_STATE.ENDED&&!mediaBlocked())playNextMusic();
                 },
@@ -4968,7 +5074,12 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if (!mediaEnabled || ytMusicPlaylist.length === 0) return;
             const current = ytMusicPlaylist[currentMusicIndex];
             if(current) {
-                document.getElementById('music-thumb').src = current.thumb;
+                const thumb=document.getElementById('music-thumb');
+                if(thumb.src!==current.thumb){
+                    thumb.crossOrigin='anonymous';
+                    thumb.onerror=()=>{thumb.onerror=null;thumb.removeAttribute('crossorigin');thumb.src=current.thumb};
+                    thumb.src=current.thumb;
+                }
                 document.getElementById('music-title-display').textContent = current.title;
                 document.getElementById('music-artist-display').textContent = current.artist;
             }
@@ -6514,7 +6625,7 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             if(pipState.x===-1||pipState.y===-1){
                 pipState.w=384;
                 pipState.x=(window.innerWidth-pipState.w)/2;
-                pipState.y=Math.max(20,(window.innerHeight-248)/2);
+                pipState.y=Math.max(20,(window.innerHeight-pipWindowHeight(pipState.w,pipState.type==='yt',16/9))/2);
             }
             // UI 업데이트
             pipEnableToggle.checked = pipState.enabled;
@@ -6529,16 +6640,27 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
 
         function applyPipAspectRatio(){
             const video=playlistActive||pipState.type==='yt',wrapper=document.getElementById('pip-content-wrapper');
+            const progressHome=musicDocked?musicProgressHome:pipContainer;
+            if(musicProgress.parentElement!==progressHome)progressHome.append(musicProgress);
+            const waveHome=musicDocked?musicDock:pipContainer;
+            if(mediaWave.parentElement!==waveHome)waveHome.append(mediaWave);
+            pipContainer.classList.toggle('pip-video',video);
             if(musicDocked){expandMusicCover(false);return}
             wrapper.style.aspectRatio=video?'16 / 9':String(pipState.aspectRatio||16/9);
             wrapper.style.minHeight=video?'200px':'';
             applyPipContainerStyle();
         }
+        // Outer frame includes two 10px sides, a 32px grip, a 10px base and the video timeline.
+        const PIP_SIDES=20,PIP_IMAGE_HEIGHT=42,PIP_VIDEO_HEIGHT=68;
+        function pipWindowHeight(width,video,ratio){
+            return Math.max(video?200:0,(width-PIP_SIDES)/ratio)+(video?PIP_VIDEO_HEIGHT:PIP_IMAGE_HEIGHT);
+        }
         function applyPipContainerStyle(){
             if(musicDocked){expandMusicCover(musicDock.matches(':hover'));return}
             const video=playlistActive||pipState.type==='yt',ratio=video?16/9:pipState.aspectRatio||16/9;
-            const w=Math.max(video?200:150,Math.min(Number(pipState.w)||384,innerWidth-16,(innerHeight-48)*ratio));
-            const h=Math.max(video?200:0,w/ratio)+32;
+            const maxWidth=(innerHeight-16-(video?PIP_VIDEO_HEIGHT:PIP_IMAGE_HEIGHT))*ratio+PIP_SIDES;
+            const w=Math.max(video?200+PIP_SIDES:150,Math.min(Number(pipState.w)||384,innerWidth-16,maxWidth));
+            const h=pipWindowHeight(w,video,ratio);
             pipContainer.style.width=w+'px';
             pipContainer.style.left=Math.max(0,Math.min(pipState.x,innerWidth-w-8))+'px';
             pipContainer.style.top=Math.max(0,Math.min(pipState.y,innerHeight-h-8))+'px';
@@ -6550,7 +6672,9 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
             const screens=!playlistActive&&pipState.enabled?selectedPipScreens(activePipScreens()):null;
             const enabled=playlistActive||(screens&&!pipState.tempHidden&&
                 (screens.includes('all')||screens.includes(String(screenIdx))));
-            const visible=enabled&&!!src&&!mediaBlocked()&&(!video||(innerWidth>=200&&innerHeight>=232));
+            const docked=playlistActive&&showMusicBarToggle.checked;
+            const fits=docked?innerWidth>=272&&innerHeight>=320:innerWidth>=200+PIP_SIDES&&innerHeight>=200+PIP_VIDEO_HEIGHT;
+            const visible=enabled&&!!src&&!mediaBlocked()&&(!video||fits);
             if(!visible){
                 stopMusicProgress();
                 if(mediaReady&&!pipContainer.classList.contains('hidden')){
@@ -6561,7 +6685,6 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 pipContainer.classList.add('hidden');pipContainer.classList.remove('flex');
                 return;
             }
-            const docked=playlistActive&&showMusicBarToggle.checked;
             if(musicDocked!==docked&&mediaPlayer)releaseMediaPlayer();
             setMusicDocked(docked);
             if(!pipContainer.classList.contains('hidden')&&((video&&mediaVideoId===src)||(!video&&pipImgDisplay.src===src)))return;
@@ -6651,9 +6774,10 @@ body:has(#settings-modal:not(.hidden)) #weather-render-diagnostics{display:none}
                 // The handle is at the top left. Keep the opposite corner anchored.
                 const video=playlistActive||pipState.type==='yt',ratio=video?16/9:pipState.aspectRatio||16/9;
                 const change=Math.abs(dx)>Math.abs(dy*ratio)?dx:dy*ratio;
-                pipState.w=Math.max(video?200:150,Math.min(rect.right,(rect.bottom-32)*ratio,rect.width-change));
+                const maxWidth=(rect.bottom-(video?PIP_VIDEO_HEIGHT:PIP_IMAGE_HEIGHT))*ratio+PIP_SIDES;
+                pipState.w=Math.max(video?200+PIP_SIDES:150,Math.min(rect.right,maxWidth,rect.width-change));
                 pipState.x=rect.right-pipState.w;
-                pipState.y=rect.bottom-32-Math.max(video?200:0,pipState.w/ratio);
+                pipState.y=rect.bottom-pipWindowHeight(pipState.w,video,ratio);
             }else{
                 pipState.x=rect.left+dx;
                 pipState.y=rect.top+dy;

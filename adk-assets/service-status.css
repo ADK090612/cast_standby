@@ -142,8 +142,8 @@ body.low-performance-mode #service-status:where(:not([data-history-open="true"])
 }
 #service-status:not([data-history-open="true"]):has(>#update-notification:not(.hidden))>#update-notification-progress:not(.hidden){display:block!important}
 #service-status #update-notification-time{display:none!important}
-#service-status .service-operation-track{width:calc(100% - var(--service-panel-radius));height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
-#service-status .service-operation-fill{
+:is(#service-status,#media-progress-wave) .service-operation-track{width:calc(100% - var(--service-panel-radius));height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+:is(#service-status,#media-progress-wave) .service-operation-fill{
  --progress-softness:12px;
  position:relative;overflow:hidden;box-sizing:content-box;padding:0 var(--progress-softness) 0 var(--service-panel-radius);
  height:100%;border-radius:0;background:none;box-shadow:none;transition:width .8s linear;
@@ -154,7 +154,7 @@ body.low-performance-mode #service-status:where(:not([data-history-open="true"])
  #service-status #cache-notification .service-operation-fill{transition-duration:.15s}
 }
 /* Reveal a fixed light field so the curved ends stay aligned as the fill grows. */
-#service-status .service-operation-fill::before{
+:is(#service-status,#media-progress-wave) .service-operation-fill::before{
  content:"";position:absolute;inset:0 auto 0 0;width:var(--service-expand-width);
  --light-stops:transparent,rgba(255,255,255,.21) 58%,rgba(255,255,255,.56) 84%,rgba(255,255,255,.94) calc(100% - 1.5px),#fff;
  background:
@@ -164,12 +164,12 @@ body.low-performance-mode #service-status:where(:not([data-history-open="true"])
  mask-image:linear-gradient(transparent,#000 56%)
 }
 @media(max-width:640px){#service-status .service-operation-value{right:20px;font-size:26px}}
-@media(prefers-reduced-motion:reduce){#service-status .service-operation-fill{transition:none}}
+@media(prefers-reduced-motion:reduce){:is(#service-status,#media-progress-wave) .service-operation-fill{transition:none}}
 
 /* Three small compositor layers vary the white wash; the original fill still owns progress. */
-#service-status .service-progress-wave{position:absolute;left:0;bottom:-12%;width:58%;height:110%;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 105%,rgba(255,255,255,.38),rgba(255,255,255,.12) 45%,transparent 74%);transform-origin:50% 100%;pointer-events:none}
-@media(prefers-reduced-motion:reduce){#service-status .service-progress-wave{display:none}}
-body.low-performance-mode #service-status .service-progress-wave{display:none}
+:is(#service-status,#media-progress-wave) .service-progress-wave{position:absolute;left:0;bottom:-12%;width:58%;height:110%;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 105%,rgb(var(--wave-rgb,255 255 255) / .38),rgb(var(--wave-rgb,255 255 255) / .12) 45%,transparent 74%);transform-origin:50% 100%;pointer-events:none}
+@media(prefers-reduced-motion:reduce){:is(#service-status,#media-progress-wave) .service-progress-wave{display:none}}
+body.low-performance-mode :is(#service-status,#media-progress-wave) .service-progress-wave{display:none}
 
 /* Mirror the countdown's inset and centreline while the icon retains the centre. */
 #service-status .service-update-status{display:none!important;position:absolute;inset:44px auto auto 24px;width:calc(50% - 78px);height:auto;min-height:32px;margin:0;padding:0;transform:translateY(-50%);justify-content:flex-start;align-items:center;gap:6px;z-index:1;color:#fff;opacity:var(--service-content);white-space:normal}

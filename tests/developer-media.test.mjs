@@ -17,9 +17,9 @@ function dashboard(){
     const elements=new Map(),session=new Map(),players=[],scripts=[];
     function node(){
         const classes=new Set();
-        return {style:{},classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),
+        return {style:{setProperty(k,v){this[k]=v},removeProperty(k){delete this[k]}},classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),
             contains:name=>classes.has(name),toggle(name,on){if(on)classes.add(name);else classes.delete(name);}},
-            append(child){this.child=child;},replaceChildren(child){this.child=child;},setAttribute(){},removeAttribute(){}};
+            append(child){child.parentElement=this;this.child=child;},replaceChildren(child){this.child=child;},setAttribute(){},removeAttribute(){}};
     }
     const document={hidden:false,body:node(),createElement:node,head:{append:script=>scripts.push(script)},
         documentElement:{dataset:{theme:'weather'}},
@@ -36,6 +36,10 @@ function dashboard(){
         localStorage:{getItem:()=>JSON.stringify([{id:'01234567890'},{id:'ABCDEFGHIJK'}])},
         location:{protocol:'https:',origin:'https://example.test'},loadPipSettings(){},updateMusicBarUI(){},updateMusicBarVisibility(){},isSimpleDesignMode:()=>true};
     c.pipContainer.parentElement=node();
+    c.document.getElementById('music-progress').parentElement=node();
+    c.document.getElementById('media-progress-wave').parentElement=c.document.getElementById('music-view');
+    c.ADKServiceStatus={setMediaProgress(fill){this.fill=fill;}};
+    c.setInterval=()=>1;c.clearInterval=()=>{};
     c.window=c;c.settingsModal.classList.add('hidden');c.pipContainer.classList.add('hidden');
     vm.createContext(c);vm.runInContext(code,c);
     function ready(){
@@ -191,24 +195,28 @@ test('음악 커버를 펼치고 접어도 플레이어 하나로 진행률과 �
     assert.equal(dock.child,c.pipContainer);assert.ok(dock.classList.contains('music-docked'));
     assert.equal(c.document.getElementById('music-elapsed').textContent,'0:42');
     assert.equal(c.document.getElementById('music-remaining').textContent,'−1:40');
-    assert.equal(c.document.getElementById('music-progress-fill').style.transform,'scaleX('+(42/142)+')');
+    assert.equal(c.document.getElementById('music-progress-fill').style.width,(100*42/142)+'%');
     assert.equal(c.formatMusicTime(3661),'1:01:01');
     c.expandMusicCover(true);assert.ok(dock.classList.contains('expanded'));
     c.expandMusicCover(false);assert.ok(!dock.classList.contains('expanded'));
     player.emit(1);assert.equal(intervals.size,1);assert.equal(players.length,1);
     player.getCurrentTime=()=>71;[...intervals][0].fn();
-    assert.equal(c.document.getElementById('music-progress-fill').style.transform,'scaleX(0.5)');
+    assert.equal(c.document.getElementById('music-progress-fill').style.width,'50%');
+    const wave=c.document.getElementById('media-progress-wave');
+    assert.equal(wave.parentElement,dock);assert.equal(wave.hidden,false);
+    assert.equal(c.ADKServiceStatus.fill,c.document.getElementById('music-progress-fill'));
     player.pauseVideo();assert.equal(intervals.size,0);assert.equal(progress.hidden,false);
+    assert.equal(c.ADKServiceStatus.fill,null);assert.equal(wave.hidden,false);
     player.emit(1);c.broadcastActiveMessage={text:'교시'};c.updatePipVisibility(0);
     assert.equal(intervals.size,0);
     c.broadcastActiveMessage=null;c.updatePipVisibility(0);assert.equal(intervals.size,1);
-    player.getDuration=()=>0;[...intervals][0].fn();assert.equal(progress.hidden,true);
+    player.getDuration=()=>0;[...intervals][0].fn();assert.equal(progress.hidden,true);assert.equal(wave.hidden,true);assert.equal(c.ADKServiceStatus.fill,null);
     c.setMediaEnabled(false);assert.equal(intervals.size,0);assert.ok(!dock.classList.contains('music-docked'));
     assert.ok(!html.match(/id="music-thumb"[^>]*spin/));
 });
 
 test('일반 PiP는 QR 카드 편집처럼 시작 위치와 포인터 이동량을 바로 적용하고 놓을 때만 저장한다',()=>{
-    const {c}=dashboard(),listeners={},saved=[],rect={left:270,top:230,width:384,height:248,right:654,bottom:478};
+    const {c}=dashboard(),listeners={},saved=[],rect={left:270,top:230,width:384,height:272.75,right:654,bottom:502.75};
     const handle=c.document.getElementById('pip-drag-handle');
     handle.addEventListener=(type,fn)=>{listeners[type]=fn;};
     handle.setPointerCapture=id=>handle.capture=id;handle.hasPointerCapture=id=>handle.capture===id;
@@ -232,4 +240,38 @@ test('일반 PiP는 QR 카드 편집처럼 시작 위치와 포인터 이동량�
     assert.equal(c.pipContainer.style.left,'190px');assert.equal(c.pipContainer.style.top,'185px');
     listeners.pointercancel(event);assert.equal(handle.capture,null);
     assert.ok(!c.pipContainer.classList.contains('is-dragging'));
+});
+
+test('앨범 색은 검정 여백과 회색을 제외하고 가장 두드러지는 색상을 밝게 표시한다',()=>{
+    const {c}=dashboard(),grey=[9,9,9,255,240,241,240,255,250,30,20,0];
+    assert.equal(c.artworkAccent(grey),'');
+    assert.equal(c.artworkAccent([...grey,100,5,5,255,185,35,35,255,5,5,95,255]),'255 74 74');
+    assert.equal(c.artworkAccent([35,35,220,255]),'74 74 255');
+});
+
+test('일반 영상 PiP도 같은 진행 표시를 쓰며 이전 영상의 늦은 썸네일 응답을 무시한다',async()=>{
+    const {c,ready,players}=dashboard(),pending=[];
+    const create=c.document.createElement;
+    c.document.createElement=tag=>{
+        if(tag==='img')return {decode:()=>new Promise(resolve=>pending.push(resolve)),naturalWidth:320,naturalHeight:180};
+        if(tag==='canvas')return {getContext:()=>({drawImage(){},getImageData:()=>({data:[12,235,12,255]})})};
+        return create(tag);
+    };
+    c.developerOptionsEnabled=true;c.setMediaEnabled(true);
+    vm.runInContext("Object.assign(pipState,{enabled:true,src:'01234567890',type:'yt'});updatePipVisibility(0)",c);
+    ready();
+    const wave=c.document.getElementById('media-progress-wave');
+    assert.equal(wave.parentElement,c.pipContainer);
+    assert.equal(c.document.getElementById('music-progress').parentElement,c.pipContainer);
+    vm.runInContext("pipState.src='ABCDEFGHIJK';updatePipVisibility(0)",c);
+    const player=players.at(-1);
+    player.mute=()=>{};player.getDuration=()=>120;player.getCurrentTime=()=>90;
+    player.events.onReady({target:player});
+    assert.equal(c.ADKServiceStatus.fill.style.width,'75%');
+    pending[0]();await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(wave.style['--art-rgb'],undefined);
+    pending[1]();await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(wave.style['--art-rgb'],'74 255 74');
+    c.setMediaEnabled(false);
+    assert.equal(wave.style['--art-rgb'],undefined);assert.equal(c.ADKServiceStatus.fill,null);
 });

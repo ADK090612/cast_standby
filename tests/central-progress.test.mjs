@@ -37,3 +37,19 @@ test('cache uses the same three waves, yielding to the update and stopping while
  cache.hidden=true;assert.equal(active(),0);assert.equal(cacheFill.style.width,'43%');
  assert.ok(h.children.every(child=>child.removed));
 });
+
+test('simultaneous media and update waves have independent progress and lifetimes',()=>{
+ const h=harness(),media={...h.fill,style:{width:'68%'}};
+ h.c.mediaWaves=[];h.c.mediaProgressFill=null;
+ h.c.syncProgressWaves();h.c.setMediaProgress(media);h.c.setMediaProgress(media);
+ assert.equal(h.animations.length,6);assert.equal(h.c.mediaWaves.length,3);
+ h.c.historyOpen=true;h.c.refreshWaves();
+ assert.equal(h.c.progressWaves.length,0);assert.equal(h.c.mediaWaves.length,3);
+ h.c.historyOpen=false;h.c.refreshWaves();h.c.setMediaProgress(null);
+ assert.equal(h.c.progressWaves.length,3);assert.equal(h.c.mediaWaves.length,0);
+ h.c.setMediaProgress(media);h.classes.add('low-performance-mode');h.c.refreshWaves();
+ assert.equal(h.c.progressWaves.length+h.c.mediaWaves.length,0);
+ h.classes.clear();h.c.refreshWaves();assert.equal(h.c.mediaWaves.length,3);
+ h.c.progressMotion.matches=true;h.c.refreshWaves();assert.equal(h.c.mediaWaves.length,0);
+ assert.equal(media.style.width,'68%');assert.equal(h.fill.style.width,'37%');
+});
